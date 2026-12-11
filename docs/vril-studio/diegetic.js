@@ -590,8 +590,26 @@
     ]);
   }
 
+  // ---------- Voice & Repair: 500-series rack modules ----------
+  function decorateRepair() {
+    const v = document.getElementById('view-repair');
+    if (!v) return;
+    v.classList.add('dg-repair');
+    v.querySelectorAll('.rk-mod').forEach((m) => {
+      if (m.dataset.dg) return;
+      m.dataset.dg = '1';
+      const d = m.querySelector('.rk-desc');
+      if (d) { m.title = d.textContent.trim(); }
+      m.insertAdjacentHTML('beforeend', '<i class="dg-screw rs-tl"></i><i class="dg-screw rs-tr"></i><i class="dg-screw rs-bl"></i><i class="dg-screw rs-br"></i>');
+    });
+    monitor(document.getElementById('nrCanvas'), 'NOISE PRINT · REDUCTION MASK');
+    monitor(document.getElementById('lufsCanvas'), 'LOUDNESS HISTORY');
+    monitor(document.getElementById('vectorCanvas'), 'STEREO FIELD');
+  }
+
   function init() {
     sharedDefs();
+    try { decorateRepair(); setTimeout(decorateRepair, 1500); } catch (e) { console.warn('repair', e); }
     try { rebuildAmp(); } catch (e) { console.warn('amp rebuild', e); }
     try { rebuildComp(); } catch (e) { console.warn('comp rebuild', e); }
     wireSlide();

@@ -854,7 +854,7 @@
 
     wrap.addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      const faderMode = document.body.classList.contains('ctrl-faders') && !wrap.closest('.stompbox');
+      const faderMode = document.body.classList.contains('ctrl-faders') && !wrap.closest('.stompbox, .rk-mod');
       const sens = e.shiftKey ? 0.0012 : (faderMode ? 1 / (fsvg.getBoundingClientRect().height * 0.826 || 150) : 0.0055);
       const next = clamp(startVal + (startY - e.clientY) * sens, 0, 1);
       setParam(slot, param, next);

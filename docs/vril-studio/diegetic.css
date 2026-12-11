@@ -390,9 +390,9 @@ body {
 
 /* ==================== FADER MODE (TouchOSC-size, Eurorack-real) ==================== */
 .v-knob .k-fader { display: none; }
-body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob) > svg:first-child { display: none; }
-body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob) .k-fader { display: block; width: 58px; height: 190px; overflow: visible; }
-body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob) { width: 74px; cursor: ns-resize; }
+body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) > svg:first-child { display: none; }
+body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) .k-fader { display: block; width: 58px; height: 190px; overflow: visible; }
+body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) { width: 74px; cursor: ns-resize; }
 .k-fader .f-bezel { fill: url(#vfBezel); stroke: #000; stroke-width: 1; }
 .k-fader .f-well { fill: #06080c; }
 .k-fader .f-fill { fill: color-mix(in srgb, var(--knob-color, #38bdf8) 30%, transparent); }
@@ -1045,3 +1045,70 @@ body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .v-knob svg {
 .deck-grid-all .dg-amp-sec .v-knob svg { width: 86px !important; height: 86px !important; }
 .deck-grid-all #view-comp .vm-faceplate, .deck-grid-all #view-comp .dg-rig-main { justify-content: flex-start !important; flex: 0 0 auto !important; }
 .deck-grid-all #view-comp .vm-faceplate > * { flex: 0 0 auto !important; }
+
+/* ==================== VOICE & REPAIR: 500-series rack, dense big knobs ==================== */
+.dg-repair .repair-grid { grid-template-columns: 280px minmax(0, 1fr) 270px !important; gap: 8px !important; align-items: start !important; }
+.dg-repair .repair-print, .dg-repair .repair-master { height: auto !important; }
+.dg-repair .repair-modules {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)) !important; gap: 6px !important;
+  padding: 8px !important; border-radius: 10px; align-items: stretch;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(0,0,0,.5) calc(100% - 1px)),
+    linear-gradient(180deg, #0c0e12, #07080b);
+  box-shadow: inset 0 0 0 1px #000, inset 0 2px 14px rgba(0,0,0,.9);
+}
+.dg-repair .rk-mod {
+  position: relative; display: flex !important; flex-direction: column; gap: 2px !important;
+  min-height: 0 !important; height: auto !important; padding: 8px 8px 10px !important; border-radius: 6px !important;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #2e333c, #20242b 55%, #181b21) !important;
+  border: 1px solid #050607 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.6), 0 6px 14px rgba(0,0,0,.55) !important;
+  opacity: .78; transition: opacity .15s;
+}
+.dg-repair .rk-mod.on { opacity: 1; box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 1px rgba(56,189,248,.35), 0 6px 18px rgba(0,0,0,.6), 0 0 18px rgba(56,189,248,.12) !important; }
+.dg-repair .rk-wide { grid-column: 1 / -1; }
+.dg-repair .rk-mod > .dg-screw { position: absolute; width: 8px; height: 8px; }
+.rs-tl { top: 4px; left: 4px; } .rs-tr { top: 4px; right: 4px; } .rs-bl { bottom: 4px; left: 4px; } .rs-br { bottom: 4px; right: 4px; }
+.dg-repair .rk-head { display: flex !important; align-items: center; gap: 8px; padding: 0 8px !important; justify-content: center; }
+.dg-repair .rk-name { flex: 0 1 auto !important; font: 750 12px var(--font-sans) !important; letter-spacing: .08em; color: #e6ebf2 !important; text-shadow: 0 1px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dg-repair .rk-pwr {
+  order: 2; width: 14px !important; height: 14px !important; min-height: 0 !important; padding: 0 !important; border-radius: 50% !important; flex: 0 0 auto;
+  background: radial-gradient(circle at 40% 35%, #5a1d1d, #2a0b0b) !important; border: 1px solid #000 !important;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.15) !important;
+}
+.dg-repair .rk-mod.on .rk-pwr { background: radial-gradient(circle at 40% 35%, #fff1f1, #ef4444 45%, #7f1d1d) !important; box-shadow: 0 0 10px #ef4444, 0 0 3px #fca5a5 !important; }
+.dg-repair .rk-pwr::before, .dg-repair .rk-pwr::after { display: none !important; }
+.dg-repair .rk-desc { display: none !important; }
+.dg-repair .rk-ctrls { display: flex !important; flex-direction: column; align-items: stretch; gap: 4px !important; height: auto !important; }
+.dg-repair .rk-seg, .dg-repair .rk-select { align-self: center; }
+.dg-repair .rk-knobs {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 !important;
+  justify-items: center; width: 100% !important; height: auto !important;
+}
+.dg-repair .rk-knobs:has(> .v-knob:only-child) { grid-template-columns: 1fr !important; }
+.dg-repair .rk-wide .rk-knobs { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important; }
+.dg-repair .rk-mod .v-knob { width: 100% !important; max-width: none !important; padding: 0 !important; gap: 0 !important; height: auto !important; }
+.dg-repair .rk-mod .v-knob > svg:first-child { display: block !important; width: 92px !important; height: 92px !important; max-width: 100%; }
+.dg-repair .rk-mod .v-knob .k-fader { display: none !important; }
+.dg-repair .rk-mod .k-val { font-size: 11px !important; padding: 1px 6px !important; margin-top: -6px !important; }
+.dg-repair .rk-mod .k-lbl { font-size: 10px !important; margin-top: 1px !important; color: #e2e8f0 !important; }
+.dg-repair .rk-mod .kw-strip { display: none !important; }
+/* side cards as hardware with monitor screens */
+.dg-repair .repair-print, .dg-repair .master-card {
+  border-radius: 10px !important; padding: 8px !important;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 3px), linear-gradient(180deg, #2a2f38, #181b21) !important;
+  border: 1px solid #050607 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 20px rgba(0,0,0,.55) !important;
+}
+.dg-repair .repair-print .dg-monitor { height: 300px; }
+.dg-repair .master-card:has(#lufsCanvas) .dg-monitor { height: 110px; }
+.dg-repair .master-card:has(#vectorCanvas) .dg-monitor { height: 230px; }
+.dg-repair .lufs-big b { font-weight: 750 !important; color: #fbbf24 !important; text-shadow: 0 0 12px rgba(251,191,36,.5); }
+.dg-repair .lufs-grid > div { background: #05070a !important; border: 1px solid #000 !important; box-shadow: inset 0 0 10px rgba(0,0,0,.9) !important; border-radius: 6px; }
+.dg-repair .lufs-grid b, .dg-repair .lufs-grid strong { color: #7dd3fc !important; text-shadow: 0 0 8px rgba(56,189,248,.5); }
+.dg-repair .dg-monitor { padding-top: 10px; }
+.dg-repair .dg-monitor-label { display: none; }
+.dg-repair .dg-monitor-glass { inset: 10px 10px 10px; }
+.dg-repair .rk-wide { grid-column: span 2 !important; }
+.dg-repair .rk-wide .rk-name { font-size: 11px !important; }
