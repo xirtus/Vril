@@ -1,0 +1,20 @@
+[package]
+name = "vril"
+version = "0.1.0"
+edition = "2021"
+description = "VRIL — Modular Signal Chain, Neural Amp (.nam/.aidax), THR-II Amp Deck, IR Cab, Analog Pedalboard, Dynamics, Dynamic EQ & Studio FX Engine"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "vril-cli"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

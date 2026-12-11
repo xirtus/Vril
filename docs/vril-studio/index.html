@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VRIL Studio — Modular Rig &amp; Deck</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="workstation.css" />
+  <script src="presets_bank.js" defer></script>
+  <script src="voice_presets.js" defer></script>
+  <script src="studio.js" defer></script>
+  <script src="workstation.js" defer></script>
+</head>
+<body>
+  <div class="volt-chassis ws-app">
+    <!-- ==================== TOP HEADER BAR ==================== -->
+    <header class="volt-topbar">
+      <div class="brand-block">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28">
+            <defs>
+              <linearGradient id="voltGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="55%" stop-color="#60a5fa" />
+                <stop offset="100%" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+            <polygon points="18,2 33,10.5 33,25.5 18,34 3,25.5 3,10.5" fill="#0c1220" stroke="url(#voltGrad)" stroke-width="1.8" />
+            <path d="M20.5 7.5 L11.5 19.5 L17.5 19.5 L15.5 28.5 L24.5 16.5 L18.5 16.5 Z" fill="url(#voltGrad)" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">VRIL</span>
+          <span class="brand-sub">SIGNAL WORKSTATION</span>
+        </div>
+      </div>
+
+      <!-- Master OLED Preset Screen + Preset Deck Browser + Quick Select + A/B -->
+      <div class="topbar-group preset-group">
+        <button class="icon-btn" id="presetPrev" title="Previous Preset" aria-label="Previous Preset">&#9664;</button>
+        <div class="oled-preset-screen" id="oledPresetScreen" role="button" tabindex="0" title="Click to open VRIL Preset Deck (360+)">
+          <div class="oled-top-row">
+            <span class="oled-genre-pill" id="oledPresetGenre">Funk / Disco</span>
+            <span class="oled-cat-tag" id="oledPresetCategory">Flangers &amp; Mod</span>
+            <span class="oled-counter" id="oledPresetCounter">001 / 360</span>
+          </div>
+          <div class="oled-name-row">
+            <span class="oled-preset-name" id="oledPresetName">Daft Punk Discovery Jet Flanger</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="presetNext" title="Next Preset" aria-label="Next Preset">&#9654;</button>
+        <button class="preset-deck-btn" id="openPresetDeckBtn" title="Open Genre &amp; Device Preset Browser">
+          <span class="deck-btn-dot"></span>
+          <span>PRESET DECK</span>
+          <span class="deck-btn-count" id="presetDeckCount">360+</span>
+        </button>
+        <div class="select-wrap quick-preset-wrap">
+          <span class="select-label">QUICK</span>
+          <select id="presetSelect" aria-label="Master Preset">
+            <option value="0">001 · Daft Punk Discovery Jet Flanger</option>
+          </select>
+        </div>
+        <div class="ab-group" role="group" aria-label="A/B Compare">
+          <button class="ab-btn active" id="btnSlotA" title="Load Snapshot A">A</button>
+          <button class="ab-btn" id="btnSlotB" title="Load Snapshot B">B</button>
+          <button class="ab-copy" id="btnCopyAB" title="Copy current state to alternate A/B slot">A&#8644;B</button>
+        </div>
+      </div>
+
+      <!-- Input Source & Transport -->
+      <div class="topbar-group source-group">
+        <button class="play-btn" id="playBtn" title="Start / Stop Audio Engine & Test Signal">
+          <span class="play-led"></span>
+          <span class="play-label">PLAY</span>
+        </button>
+        <div class="select-wrap">
+          <span class="select-label">INPUT</span>
+          <select id="sourceSelect" aria-label="Input Source">
+            <option value="0">Live Input (Mic / Guitar)</option>
+            <option value="1" selected>Funk / Disco Guitar (Daft Punk / Talking Heads)</option>
+            <option value="2">Heavy Rock / Metal Chug &amp; Power Chords</option>
+            <option value="3">New Wave Post-Punk Arpeggio (Cure / Police)</option>
+            <option value="4">Blues Lead &amp; Double-Stops</option>
+            <option value="5">Studio Drum Groove (VM-COMP / 1176 test)</option>
+            <option value="6">Club Techno Synth Bass &amp; Stabs</option>
+            <option value="7">Full Studio Mix Loop</option>
+            <option value="8">Your Audio File (drop / load)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="topbar-group file-group">
+        <button class="ws-chip-btn" id="wsLoadAudioBtn" title="Load a WAV / MP3 / FLAC / M4A file to process (or drop it anywhere)">&#9650; LOAD AUDIO</button>
+        <button class="ws-chip-btn accent" id="wsExportBtn" title="Render the loaded file through the full chain and download a 24-bit WAV" disabled>&#9660; EXPORT WAV</button>
+        <input type="file" id="wsAudioFileInput" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.aac" hidden />
+      </div>
+
+      <!-- Global Analog Wear & Output -->
+      <div class="topbar-group global-group">
+        <label class="mini-slider-wrap" title="Global Analog Component Wear & Drift">
+          <span>WEAR</span>
+          <input type="range" id="globalWear" min="0" max="1" step="0.01" value="0.08" />
+          <b id="globalWearVal">22%</b>
+        </label>
+        <label class="mini-slider-wrap" title="Master Output Gain">
+          <span>OUT</span>
+          <input type="range" id="globalOut" min="0" max="1" step="0.005" value="0.5" />
+          <b id="globalOutVal">0.0 dB</b>
+        </label>
+      </div>
+
+      <!-- Engine Status + Stereo I/O LED Meters -->
+      <div class="topbar-group meters-group">
+        <div class="status-pill" id="engineStatus" title="DSP Engine Runtime Status">
+          <span class="status-dot"></span>
+          <span id="engineStatusText">STANDBY</span>
+        </div>
+        <div class="io-meter-box">
+          <div class="io-meter-col">
+            <span class="io-lbl">IN</span>
+            <canvas id="topInMeter" width="38" height="28"></canvas>
+          </div>
+          <div class="io-meter-col">
+            <span class="io-lbl">OUT</span>
+            <canvas id="topOutMeter" width="38" height="28"></canvas>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="ws-body">
+    <!-- ==================== LIBRARY / PRESET BROWSER ==================== -->
+    <aside class="ws-browser" id="presetBrowser" aria-label="Preset Library">
+      <div class="lib-head">
+        <span class="lib-title">LIBRARY</span>
+        <span class="lib-count" id="presetMatchCount">0</span>
+        <button class="lib-collapse" id="libCollapseBtn" title="Collapse library">&#10094;</button>
+      </div>
+      <div class="lib-search">
+        <span class="deck-search-icon" aria-hidden="true">&#9906;</span>
+        <input type="search" id="presetSearchInput" placeholder="Search presets, rigs, voices…  ( / )" autocomplete="off" />
+        <button class="deck-clear-btn" id="presetSearchClear" title="Clear search" aria-label="Clear search">&times;</button>
+      </div>
+      <div class="lib-scopes" id="libScopes">
+        <button class="lib-scope active" data-scope="all">All</button>
+        <button class="lib-scope" data-scope="fav">&#9733; Favs</button>
+        <button class="lib-scope" data-scope="recent">Recent</button>
+        <button class="lib-scope" data-scope="user">User</button>
+      </div>
+      <details class="lib-facet" open>
+        <summary>GENRE</summary>
+        <div class="deck-pills" id="presetGenrePills"></div>
+      </details>
+      <details class="lib-facet">
+        <summary>DEVICE</summary>
+        <div class="deck-pills" id="presetCategoryPills"></div>
+      </details>
+      <div class="lib-list" id="presetCardGrid"></div>
+    </aside>
+
+    <div class="ws-center">
+    <!-- ==================== HERO VISUALIZER ==================== -->
+    <section class="ws-hero" id="wsHero">
+      <canvas id="heroCanvas"></canvas>
+      <div class="hero-hud">
+        <div class="hero-title">
+          <span class="hero-genre" id="heroGenre">—</span>
+          <span class="hero-name" id="heroName">VRIL</span>
+          <span class="hero-device" id="heroDevice"></span>
+        </div>
+        <div class="hero-modes" id="heroModes">
+          <button class="hero-mode active" data-mode="aurora">Aurora</button>
+          <button class="hero-mode" data-mode="spectrogram">Spectrogram</button>
+          <button class="hero-mode" data-mode="wave">Waveform</button>
+          <button class="hero-mode" data-mode="orbit">Orbit</button>
+        </div>
+      </div>
+      <div class="hero-file" id="heroFile" hidden>
+        <span class="hero-file-name" id="heroFileName"></span>
+        <div class="hero-file-bar" id="heroFileBar"><canvas id="heroFileWave"></canvas><i id="heroFileHead"></i></div>
+        <span class="hero-file-time" id="heroFileTime"></span>
+      </div>
+      <div class="hero-drop" id="heroDrop">Drop audio to process it</div>
+    </section>
+
+    <!-- ==================== INTERACTIVE SIGNAL CHAIN STRIP ==================== -->
+    <nav class="volt-chain-strip" id="signalChain" aria-label="Signal Chain">
+      <div class="rack-pill" id="rackPillRepair" data-view="repair" title="Voice &amp; Restoration rack (runs first)"><span class="pill-led"></span><span class="pill-name">REPAIR</span><span class="rack-act" id="rackPillAct"></span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="0" data-view="pedals"><button class="pill-led on" title="Toggle Noise Gate"></button><span class="pill-name">GATE</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="1" data-view="pedals"><button class="pill-led on" title="Toggle Drive"></button><span class="pill-name">DRIVE</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="2" data-view="amp"><button class="pill-led on" title="Toggle Tube Amp"></button><span class="pill-name">TUBE AMP</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="3" data-view="amp"><button class="pill-led on" title="Toggle Neural Amp"></button><span class="pill-name">NEURAL</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="4" data-view="amp"><button class="pill-led on" title="Toggle Cab IR"></button><span class="pill-name">CAB IR</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="5" data-view="comp"><button class="pill-led on" title="Toggle VM-COMP"></button><span class="pill-name">VM-COMP</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill active-module" data-slot="6" data-view="proq"><button class="pill-led on" title="Toggle Pro-Q EQ"></button><span class="pill-name">PRO-Q EQ</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="7" data-view="pedals"><button class="pill-led on" title="Toggle Flanger"></button><span class="pill-name">FLANGER</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="8" data-view="pedals"><button class="pill-led on" title="Toggle Mod Rack"></button><span class="pill-name">MOD</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="9" data-view="pedals"><button class="pill-led on" title="Toggle Tape Echo"></button><span class="pill-name">TAPE ECHO</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="chain-pill" data-slot="10" data-view="pedals"><button class="pill-led on" title="Toggle Reverb"></button><span class="pill-name">REVERB</span></div>
+      <span class="chain-arrow">&#8250;</span>
+      <div class="rack-pill" id="rackPillLoud" data-view="repair" title="Loudness normaliser &amp; true-peak ceiling (runs last)"><span class="pill-led"></span><span class="pill-name">LOUDNESS</span><span class="rack-act" id="rackPillLufs"></span></div>
+    </nav>
+
+    <!-- ==================== 6 FLAGSHIP STUDIO VIEW TABS ==================== -->
+    <div class="volt-view-tabs" role="tablist">
+      <button class="view-tab" data-view="repair" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#34d399"></span>VOICE &amp; REPAIR
+      </button>
+      <button class="view-tab active" data-view="all" role="tab" aria-selected="true">
+        <span class="tab-dot" style="--c:#e2e8f0"></span>OVERVIEW
+      </button>
+      <button class="view-tab" data-view="proq" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#f59e0b"></span>PRO-Q DYNAMIC EQ
+      </button>
+      <button class="view-tab" data-view="comp" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#38bdf8"></span>VM-COMP DYNAMICS
+      </button>
+      <button class="view-tab" data-view="amp" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#f43f5e"></span>NEURAL AMP &amp; CAB IR
+      </button>
+      <button class="view-tab" data-view="pedals" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#a855f7"></span>FX &amp; SPACE
+      </button>
+      <button class="view-tab" data-view="analyzer" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#10b981"></span>ANALYZER &amp; 3D WATERFALL
+      </button>
+      <button class="view-tab" data-view="hive" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#06b6d4"></span>HIVE SCOPE &amp; MOD MATRIX
+      </button>
+    </div>
+
+    <!-- ==================== MAIN STUDIO STAGE ==================== -->
+    <main class="volt-stage deck-grid-all" id="voltStage">
+      <!-- ==================== VIEW 0: VOICE & RESTORATION RACK ==================== -->
+      <section class="studio-view" id="view-repair">
+        <div class="repair-head">
+          <div class="proq-title-group">
+            <span class="badge-repair">VOICE &amp; REPAIR</span>
+            <span class="sub-hint">Dialogue cleanup · restoration · loudness delivery · worldizer. Runs before (repair) and after (loudness) the main chain.</span>
+          </div>
+          <div class="repair-quick" id="repairQuick"></div>
+        </div>
+        <div class="repair-grid">
+          <div class="repair-print">
+            <div class="glass-card-head">
+              <span>NOISE PRINT &amp; REDUCTION MASK</span>
+              <span class="mono-tag" id="nrStateTag">ADAPTIVE</span>
+            </div>
+            <canvas id="nrCanvas"></canvas>
+            <div class="nr-actions">
+              <button class="wt-btn wt-capture" id="nrLearnBtn" title="Play 1.5 s of room tone / background only, then press to learn its noise print">LEARN NOISE PRINT</button>
+              <button class="wt-btn" id="nrAdaptBtn" title="Continuously track the noise floor automatically">ADAPTIVE</button>
+            </div>
+          </div>
+          <div class="repair-modules" id="repairModules"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 1: PRO-Q DYNAMIC EQ ==================== -->
+      <section class="studio-view active" id="view-proq">
+        <div class="proq-header">
+          <div class="proq-title-group">
+            <span class="badge-proq">PRO-Q 4</span>
+            <span class="sub-hint">Drag nodes (Freq/Gain) · Wheel/Shift (Q) · Alt+Drag (Dynamic Range) · Double-click to add</span>
+          </div>
+          <div class="proq-toolbar">
+            <div class="seg-group" id="eqVoicingSeg" title="Analog EQ Voicing">
+              <button class="seg-btn active" data-val="0">Clean</button>
+              <button class="seg-btn" data-val="0.5">Pultec</button>
+              <button class="seg-btn" data-val="1">Iron</button>
+            </div>
+            <button class="toggle-chip" id="eqMsToggle" title="Stereo / Mid-Side Processing">STEREO</button>
+            <button class="toggle-chip active" id="eqFftToggle" title="Show Pre/Post Live FFT Spectrum">FFT PRE/POST</button>
+            <div class="knob-inline" id="eqOutKnobHost"></div>
+          </div>
+        </div>
+
+        <!-- Wave & Frequency Profile Capture + 1-Click Auto-Tune Toolbar -->
+        <div class="wave-tuner-bar" id="waveTunerBar">
+          <div class="wave-tuner-group">
+            <span class="wave-tuner-badge">WAVE TUNER</span>
+            <label class="wave-select-wrap" title="Select Target Frequency Profile Wave">
+              <span>TARGET</span>
+              <select id="targetProfileSelect" aria-label="Target Frequency Profile">
+                <option value="off">Off (Hide Target Line)</option>
+                <option value="captured">Captured Reference</option>
+                <option value="funk_disco">Funk / Disco Crisp (Daft Punk)</option>
+                <option value="new_wave">New Wave Tight Comb (Talking Heads)</option>
+                <option value="metal_scoop">Metal Modern Scoop</option>
+                <option value="classic_rock">Classic Rock Mid-Push</option>
+                <option value="tweed_blues">Vintage Tweed Blues</option>
+                <option value="alt_90s">90s Alternative Wall</option>
+                <option value="jazz_warm">Jazz Warm Hollowbody</option>
+                <option value="club_techno">Club / Techno Sub Punch</option>
+                <option value="broadcast_vocal">Broadcast Vocal Presence</option>
+                <option value="mastering_balanced">Mastering Balanced (-14 LUFS)</option>
+              </select>
+            </label>
+          </div>
+          <div class="wave-tuner-actions">
+            <button class="wt-btn wt-capture" id="btnCaptureLive" title="Snapshot current live FFT spectrum as Target Reference">CAPTURE LIVE</button>
+            <button class="wt-btn wt-ref" id="btnLoadRefAudio" title="Decode WAV/MP3/OGG/FLAC reference track to Target Wave">LOAD REF AUDIO</button>
+            <input type="file" id="refAudioFile" accept="audio/*" hidden />
+            <button class="wt-btn wt-autotune" id="btnAutoTuneWave" title="Auto-match 8 Pro-Q bands & output loudness to Target Wave">AUTO-TUNE TO WAVE</button>
+            <button class="wt-btn wt-save" id="btnSaveTunedPreset" title="Save tuned 11-slot rig to User Tuned presets">SAVE PRESET</button>
+            <button class="wt-btn wt-export" id="btnExportPresetJson" title="Copy current tuned preset JSON to clipboard">EXPORT JSON</button>
+          </div>
+          <div class="wave-tuner-status" id="waveTunerStatus">SELECT TARGET OR CAPTURE LIVE</div>
+          <span class="wave-tuner-metrics" id="waveTunerMetrics">RMS --.- dB · PK --.- dB · GR -0.0 dB</span>
+        </div>
+
+        <div class="proq-canvas-frame">
+          <canvas id="proqCanvas"></canvas>
+          <div class="proq-hover-tip" id="proqHoverTip"></div>
+
+          <!-- Floating Bottom Dark Glass Control Pod -->
+          <div class="proq-pod" id="proqPod">
+            <div class="pod-band-strip" id="proqBandPills"></div>
+            <div class="pod-divider"></div>
+            <button class="pod-power-btn on" id="proqBandPower" title="Toggle Selected Band">&#9211;</button>
+            <div class="pod-knobs" id="proqBandKnobs"></div>
+            <div class="pod-selects">
+              <label class="pod-field">
+                <span>TYPE</span>
+                <select id="proqBandType">
+                  <option value="0">Bell</option>
+                  <option value="0.167">Low Shelf</option>
+                  <option value="0.333">High Shelf</option>
+                  <option value="0.5">Low Cut</option>
+                  <option value="0.667">High Cut</option>
+                  <option value="0.833">Notch</option>
+                  <option value="1">Bandpass</option>
+                </select>
+              </label>
+              <label class="pod-field">
+                <span>M/S</span>
+                <select id="proqBandPlace">
+                  <option value="0">Stereo</option>
+                  <option value="0.25">Mid</option>
+                  <option value="0.5">Side</option>
+                  <option value="0.75">Left</option>
+                  <option value="1">Right</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: VM-COMP DYNAMICS ==================== -->
+      <section class="studio-view" id="view-comp">
+        <!-- Top Pulsar Blue-Framed Glass Strip -->
+        <div class="vm-glass-strip">
+          <div class="vm-glass-card vm-sc-card">
+            <div class="glass-card-head">
+              <span>SIDECHAIN EQ</span>
+              <span class="mono-tag" id="scReadout">HPF 60Hz · MID 1.2kHz</span>
+            </div>
+            <canvas id="scEqCanvas"></canvas>
+            <div class="vm-sc-knobs" id="vmScKnobs"></div>
+          </div>
+
+          <div class="vm-glass-card vm-gr-card">
+            <div class="glass-card-head">
+              <span>GAIN REDUCTION MONITOR</span>
+              <span class="mono-tag red" id="grLiveReadout">GR 0.0 dB</span>
+            </div>
+            <canvas id="grWaveCanvas"></canvas>
+          </div>
+
+          <div class="vm-glass-card vm-meters-card">
+            <div class="glass-card-head">
+              <span>IN · GR · OUT</span>
+            </div>
+            <canvas id="vmMetersCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom Brushed Blue/Black Hardware Faceplate -->
+        <div class="vm-faceplate">
+          <div class="vm-faceplate-top">
+            <div class="vm-brand-plate">
+              <span class="vm-model">VM-COMP</span>
+              <span class="vm-sub">VARI-MU / MULTI-TOPOLOGY STUDIO DYNAMICS</span>
+            </div>
+            <div class="seg-group pulsar-seg" id="compModeSeg">
+              <button class="seg-btn active" data-val="0">Vari-Mu</button>
+              <button class="seg-btn" data-val="0.25">FET 1176</button>
+              <button class="seg-btn" data-val="0.5">Opto LA-2A</button>
+              <button class="seg-btn" data-val="0.75">VCA Glue</button>
+              <button class="seg-btn" data-val="1">Limiter</button>
+            </div>
+            <div class="vm-push-buttons">
+              <button class="amber-push" id="compHiRatioBtn">HI RATIO</button>
+              <button class="amber-push active" id="compLinkBtn">STEREO LINK</button>
+            </div>
+          </div>
+
+          <div class="vm-vu-row">
+            <canvas id="vuMetersCanvas"></canvas>
+          </div>
+
+          <div class="vm-knobs-row" id="vmMainKnobs"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: NEURAL AMP & CAB IR ==================== -->
+      <section class="studio-view" id="view-amp">
+        <!-- Diegetic THR-II / Boutique Amp Deck Faceplate -->
+        <div class="thr-deck-faceplate" id="thrDeckFaceplate" data-glow="amber">
+          <div class="thr-grille-header" id="thrGrilleMesh">
+            <div class="thr-tube-glow-layer" id="thrTubeGlow" aria-hidden="true">
+              <span class="thr-tube-filament"></span>
+              <span class="thr-tube-filament"></span>
+              <span class="thr-tube-filament"></span>
+              <span class="thr-tube-filament"></span>
+            </div>
+            <div class="thr-deck-brand">
+              <span class="thr-power-jewel" id="thrPowerJewel" aria-hidden="true"></span>
+              <div class="thr-badge-stack">
+                <span class="thr-deck-title">VRIL THR-II // BOUTIQUE TUBE &amp; NEURAL DECK</span>
+                <span class="thr-active-amp" id="thrActiveAmpBadge">PLEXI LEAD · CLASS-AB 12AX7</span>
+              </div>
+            </div>
+            <div class="thr-telemetry-strip">
+              <div class="thr-tele-cell">
+                <span>B+ RAIL</span>
+                <strong id="thrSagReadout">420 V</strong>
+              </div>
+              <div class="thr-tele-cell">
+                <span>TOPOLOGY</span>
+                <strong id="thrTopologyReadout">WDF 12AX7</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="thr-controls-row">
+            <!-- Interactive 8-Mode Amp Voicing Matrix -->
+            <div class="thr-voicing-wrap">
+              <span class="thr-section-label">AMP VOICING MATRIX</span>
+              <div class="thr-voicing-matrix" id="thrVoicingMatrix">
+                <button class="thr-voice-btn" data-val="0" data-glow="cyan" data-badge="CLEAN TWIN · BLACKFACE 6L6">CLEAN TWIN</button>
+                <button class="thr-voice-btn" data-val="0.142857" data-glow="amber" data-badge="TWEED / BOUTIQUE · 5E3 CLASS-A">TWEED / BOUTIQUE</button>
+                <button class="thr-voice-btn" data-val="0.285714" data-glow="gold" data-badge="BRIT CRUNCH / DC30 · EL84 CHIME">BRIT CRUNCH / DC30</button>
+                <button class="thr-voice-btn" data-val="0.428571" data-glow="orange" data-badge="PLEXI LEAD · JCM EL34 STACK">PLEXI LEAD</button>
+                <button class="thr-voice-btn" data-val="0.571429" data-glow="crimson" data-badge="MODERN HI-GAIN · DUAL RECTO">MODERN HI-GAIN</button>
+                <button class="thr-voice-btn" data-val="0.714286" data-glow="ruby" data-badge="STEALTH METAL · 5150 TIGHT">STEALTH METAL</button>
+                <button class="thr-voice-btn" data-val="0.857143" data-glow="emerald" data-badge="BASS EDEN/MESA · SVT TUBE">BASS EDEN/MESA</button>
+                <button class="thr-voice-btn" data-val="1" data-glow="ice" data-badge="ACOUSTIC / FLAT · STUDIO PRE">ACOUSTIC / FLAT</button>
+              </div>
+            </div>
+
+            <!-- .thrl6p THR-II Preset Drag & Drop Zone -->
+            <div class="drop-zone thr-drop-zone" id="thrDropZone" title="Drop a Yamaha THR-II .thrl6p preset file to load live into VRIL">
+              <input type="file" id="thrFileInput" accept=".thrl6p,.json" hidden />
+              <div class="drop-icon thr-icon">&#127898;</div>
+              <div class="drop-text">
+                <strong>Drop <code>.thrl6p</code> THR-II Preset</strong>
+                <span>Parses Amp, Cab, Gate &amp; FX1–4 live</span>
+              </div>
+              <div class="model-badge thr-preset-badge" id="thrPresetBadge">
+                <span class="mb-name" id="thrPresetName">THR-II Engine Ready</span>
+                <span class="mb-meta" id="thrPresetMeta">Drop .thrl6p or pick voicing</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="amp-grid">
+          <!-- Left Column: Neural Capture + Tube Amp Stack -->
+          <div class="amp-col">
+            <div class="hardware-panel neural-panel">
+              <div class="panel-head">
+                <div class="panel-title-wrap">
+                  <span class="badge-neural">NEURAL AMP</span>
+                  <span class="panel-subtitle">NAM / AIDA-X / TONE3000 RT LOADER</span>
+                </div>
+                <a class="tone3000-btn" href="https://www.tone3000.com" target="_blank" rel="noopener noreferrer">
+                  BROWSE TONE3000 &#8599;
+                </a>
+              </div>
+
+              <div class="drop-zone" id="neuralDropZone">
+                <input type="file" id="neuralFileInput" accept=".nam,.aidax,.json" hidden />
+                <div class="drop-icon">&#9889;</div>
+                <div class="drop-text">
+                  <strong>Drop <code>.nam</code> / <code>.aidax</code> / <code>.json</code> Neural Model</strong>
+                  <span>or click to browse local captures</span>
+                </div>
+                <div class="model-badge" id="neuralModelBadge">
+                  <span class="mb-name" id="neuralModelName">Built-in: Modern Recto Capture</span>
+                  <span class="mb-meta" id="neuralModelMeta">WaveNet · 48 kHz · +12 dBu</span>
+                </div>
+              </div>
+
+              <div class="inline-row">
+                <label class="ctrl-select">
+                  <span>BUILT-IN CAPTURE</span>
+                  <select id="neuralPresetSelect">
+                    <option value="0">Clean Boutique</option>
+                    <option value="0.2" selected>Edge of Breakup</option>
+                    <option value="0.4">British Crunch</option>
+                    <option value="0.6">Modern High-Gain</option>
+                    <option value="0.8">Bass SVT</option>
+                    <option value="1">Custom Loaded Capture</option>
+                  </select>
+                </label>
+              </div>
+              <div class="knob-row" id="neuralKnobs"></div>
+            </div>
+
+            <!-- Tube Amp Stack -->
+            <div class="hardware-panel tube-panel">
+              <div class="panel-head">
+                <div class="panel-title-wrap">
+                  <span class="badge-tube">TUBE AMP</span>
+                  <span class="panel-subtitle">WDF CLASS-AB 12AX7 + B+ SAG</span>
+                </div>
+                <div class="tube-glow-strip" aria-hidden="true">
+                  <span class="tube-bulb"></span>
+                  <span class="tube-bulb"></span>
+                  <span class="tube-bulb"></span>
+                  <span class="tube-bulb"></span>
+                </div>
+              </div>
+              <div class="seg-group amp-seg" id="tubeVoicingSeg">
+                <button class="seg-btn" data-val="0">Tweed</button>
+                <button class="seg-btn active" data-val="0.2">Plexi</button>
+                <button class="seg-btn" data-val="0.4">Blackface</button>
+                <button class="seg-btn" data-val="0.6">Rectifier</button>
+                <button class="seg-btn" data-val="0.8">AC30</button>
+                <button class="seg-btn" data-val="1">Dumble</button>
+              </div>
+              <div class="knob-row" id="tubeAmpKnobs"></div>
+            </div>
+          </div>
+
+          <!-- Right Column: Cab IR Convolution & Live Curve -->
+          <div class="amp-col">
+            <div class="hardware-panel cab-panel">
+              <div class="panel-head">
+                <div class="panel-title-wrap">
+                  <span class="badge-cab">CAB IR</span>
+                  <span class="panel-subtitle">ZERO-LATENCY STEREO CONVOLUTION</span>
+                </div>
+                <span class="mono-tag" id="cabIrMeta">4x12 V30 Modern · SM57 On-Axis</span>
+              </div>
+
+              <div class="drop-zone compact" id="cabDropZone">
+                <input type="file" id="cabFileInput" accept=".wav" hidden />
+                <div class="drop-icon">&#128266;</div>
+                <div class="drop-text">
+                  <strong>Drop <code>.wav</code> Cabinet Impulse Response</strong>
+                  <span>16 / 24 / 32-bit PCM WAV · click to load</span>
+                </div>
+              </div>
+
+              <div class="inline-row">
+                <label class="ctrl-select">
+                  <span>CABINET MODEL</span>
+                  <select id="cabSelect">
+                    <option value="0" selected>1x12 Tweed Combo</option>
+                    <option value="0.2">2x12 British Blue</option>
+                    <option value="0.4">4x12 V30 Modern Closed</option>
+                    <option value="0.6">4x10 Bass</option>
+                    <option value="0.8">8x10 Classic Bass</option>
+                    <option value="1">Custom Loaded WAV IR</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="cab-canvas-wrap">
+                <canvas id="cabIrCanvas"></canvas>
+              </div>
+
+              <div class="knob-row" id="cabIrKnobs"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: PEDALBOARD & SPACE ==================== -->
+      <section class="studio-view" id="view-pedals">
+        <div class="pedalboard-deck">
+          <!-- Pedal 1: Noise Gate (Slot 0) -->
+          <article class="stompbox pedal-gate" data-slot="0">
+            <div class="pedal-head">
+              <span class="pedal-name">NOISE GATE</span>
+              <span class="pedal-tag">OPTICAL</span>
+            </div>
+            <div class="pedal-knobs" id="pedalKnobs-0"></div>
+            <div class="pedal-foot">
+              <span class="stomp-led on" id="stompLed-0"></span>
+              <button class="stomp-switch" data-slot="0" title="Bypass Noise Gate"></button>
+            </div>
+          </article>
+
+          <!-- Pedal 2: WDF Drive / Fuzz (Slot 1) -->
+          <article class="stompbox pedal-drive" data-slot="1">
+            <div class="pedal-head">
+              <span class="pedal-name">WDF DRIVE</span>
+              <select class="pedal-select" id="driveModeSelect">
+                <option value="0">Tube Screamer</option>
+                <option value="0.25">Klon Centaur</option>
+                <option value="0.5">RAT Dist</option>
+                <option value="0.75">Big Muff</option>
+                <option value="1">Octave Fuzz</option>
+              </select>
+            </div>
+            <div class="pedal-knobs" id="pedalKnobs-1"></div>
+            <div class="pedal-foot">
+              <span class="stomp-led on" id="stompLed-1"></span>
+              <button class="stomp-switch" data-slot="1" title="Bypass Drive"></button>
+            </div>
+          </article>
+
+          <!-- Pedal 3: 512-Stage BBD Flanger (Slot 7) -->
+          <article class="stompbox pedal-flanger" data-slot="7">
+            <div class="pedal-head">
+              <span class="pedal-name">BBD FLANGER</span>
+              <button class="pedal-mini-toggle" id="flangerTzfBtn" title="Thru-Zero Flanging">TZF</button>
+            </div>
+            <div class="pedal-knobs compact" id="pedalKnobs-7"></div>
+            <div class="pedal-foot">
+              <span class="stomp-led on" id="stompLed-7"></span>
+              <button class="stomp-switch" data-slot="7" title="Bypass Flanger"></button>
+            </div>
+          </article>
+
+          <!-- Pedal 4: Mod Rack (Slot 8) -->
+          <article class="stompbox pedal-mod" data-slot="8">
+            <div class="pedal-head">
+              <span class="pedal-name">MOD RACK</span>
+              <select class="pedal-select" id="modModeSelect">
+                <option value="0">BBD Chorus</option>
+                <option value="0.333">24-Phaser</option>
+                <option value="0.667">Auto-Wah</option>
+                <option value="1">Harm Trem</option>
+              </select>
+            </div>
+            <div class="pedal-knobs compact" id="pedalKnobs-8"></div>
+            <div class="pedal-foot">
+              <span class="stomp-led on" id="stompLed-8"></span>
+              <button class="stomp-switch" data-slot="8" title="Bypass Mod Rack"></button>
+            </div>
+          </article>
+
+          <!-- Pedal 5: 3-Head Tape Echo (Slot 9) -->
+          <article class="stompbox pedal-tape" data-slot="9">
+            <div class="pedal-head">
+              <span class="pedal-name">TAPE ECHO</span>
+              <div class="pedal-head-ctrls">
+                <select class="pedal-select" id="tapeHeadSelect">
+                  <option value="0">Head 1</option>
+                  <option value="0.167">Head 2</option>
+                  <option value="0.333">Head 3</option>
+                  <option value="0.5">H 1+2</option>
+                  <option value="0.667" selected>H 1+3</option>
+                  <option value="0.833">H 2+3</option>
+                  <option value="1">H 1+2+3</option>
+                </select>
+                <button class="pedal-mini-toggle active" id="tapePingPongBtn" title="Stereo Ping-Pong">PP</button>
+              </div>
+            </div>
+            <div class="pedal-knobs compact" id="pedalKnobs-9"></div>
+            <div class="pedal-foot">
+              <span class="stomp-led on" id="stompLed-9"></span>
+              <button class="stomp-switch" data-slot="9" title="Bypass Tape Echo"></button>
+            </div>
+          </article>
+
+          <!-- Pedal 6: Studio Reverb (Slot 10) -->
+          <article class="stompbox pedal-reverb" data-slot="10">
+            <div class="pedal-head">
+              <span class="pedal-name">FDN REVERB</span>
+              <select class="pedal-select" id="reverbModeSelect">
+                <option value="0">FDN Hall</option>
+                <option value="0.25">EMT Plate</option>
+                <option value="0.5">Spring Tank</option>
+                <option value="0.75">Shimmer</option>
+                <option value="1">Studio Room</option>
+              </select>
+            </div>
+            <div class="pedal-knobs compact" id="pedalKnobs-10"></div>
+            <div class="pedal-foot">
+              <span class="stomp-led on" id="stompLed-10"></span>
+              <button class="stomp-switch" data-slot="10" title="Bypass Reverb"></button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: ANALYZER & 3D WATERFALL ==================== -->
+      <section class="studio-view" id="view-analyzer">
+        <div class="analyzer-toolbar">
+          <div class="proq-title-group">
+            <span class="badge-analyzer">FREQANALYST + 3D</span>
+            <span class="mono-tag" id="fftCursorReadout">Hover spectrum for Hz / Note / dB</span>
+          </div>
+          <div class="proq-toolbar">
+            <div class="seg-group" id="analyzerLayoutSeg">
+              <button class="seg-btn active" data-layout="split">Split</button>
+              <button class="seg-btn" data-layout="fft">FFT Only</button>
+              <button class="seg-btn" data-layout="waterfall">3D Waterfall</button>
+            </div>
+            <button class="toggle-chip" id="fftFreezeBtn">FREEZE</button>
+            <button class="toggle-chip" id="fftResetPeakBtn">RESET PEAKS</button>
+          </div>
+        </div>
+        <div class="analyzer-grid" id="analyzerGrid">
+          <div class="analyzer-pane" id="fftPane">
+            <div class="pane-legend">
+              <span class="leg-item"><i style="background:#38bdf8"></i>INSTANT</span>
+              <span class="leg-item"><i style="background:#f43f5e"></i>PEAK HOLD</span>
+              <span class="leg-item"><i style="background:#10b981"></i>AVERAGE</span>
+            </div>
+            <canvas id="fftCanvas"></canvas>
+          </div>
+          <div class="analyzer-pane" id="waterfallPane">
+            <div class="pane-legend">
+              <span class="leg-item"><i style="background:#34d399"></i>3D PERSPECTIVE SPECTRAL SURFACE</span>
+            </div>
+            <canvas id="waterfallCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 6: HIVE SCOPE & MOD MATRIX ==================== -->
+      <section class="studio-view" id="view-hive">
+        <div class="hive-layout">
+          <div class="hive-scope-chassis">
+            <div class="hive-side-hud left">
+              <div class="hud-metric">
+                <span>TRIGGER</span>
+                <strong>ZERO-X RISING</strong>
+              </div>
+              <div class="hud-metric">
+                <span>PRE-FX</span>
+                <strong class="emerald" id="hivePreDb">-inf dB</strong>
+              </div>
+              <div class="hud-metric">
+                <span>POST-FX</span>
+                <strong class="cyan" id="hivePostDb">-inf dB</strong>
+              </div>
+            </div>
+
+            <div class="hive-hex-bezel">
+              <canvas id="hiveScopeCanvas"></canvas>
+            </div>
+
+            <div class="hive-side-hud right">
+              <div class="hud-metric">
+                <span>GAIN RED</span>
+                <strong class="red" id="hiveGrDb">0.0 dB</strong>
+              </div>
+              <div class="hud-metric">
+                <span>ANALOG WEAR</span>
+                <strong class="amber" id="hiveWearPct">22%</strong>
+              </div>
+              <div class="hud-metric">
+                <span>MOD ENGINE</span>
+                <strong class="cyan">60 Hz LIVE</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="mod-matrix-panel">
+            <div class="panel-head">
+              <div class="panel-title-wrap">
+                <span class="badge-hive">MOD MATRIX</span>
+                <span class="panel-subtitle">4-SLOT LIVE LFO &amp; ENVELOPE FOLLOWER ROUTING</span>
+              </div>
+            </div>
+            <div class="mod-slots" id="modMatrix"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    </div>
+
+    <!-- ==================== MASTER SECTION ==================== -->
+    <aside class="ws-master" aria-label="Master Section">
+      <div class="master-card">
+        <div class="master-head"><span>LOUDNESS</span><span class="mono-tag" id="lufsStd">BS.1770-4</span></div>
+        <div class="lufs-big"><b id="lufsInt">--.-</b><small>LUFS-I</small></div>
+        <canvas id="lufsCanvas"></canvas>
+        <div class="lufs-grid">
+          <div><span>MOMENTARY</span><b id="lufsM">--.-</b></div>
+          <div><span>SHORT-TERM</span><b id="lufsS">--.-</b></div>
+          <div><span>LRA</span><b id="lufsLra">-.-</b></div>
+          <div><span>TRUE PEAK</span><b id="lufsTp">--.-</b></div>
+        </div>
+        <div class="lufs-targets" id="lufsTargets"></div>
+        <button class="lib-scope" id="lufsResetBtn" title="Reset integrated loudness / LRA / true-peak hold">RESET</button>
+      </div>
+      <div class="master-card">
+        <div class="master-head"><span>STEREO FIELD</span><span class="mono-tag" id="corrTag">CORR +1.00</span></div>
+        <canvas id="vectorCanvas"></canvas>
+      </div>
+      <div class="master-card">
+        <div class="master-head"><span>REPAIR ACTIVITY</span></div>
+        <div class="act-list" id="actList"></div>
+      </div>
+    </aside>
+    </div>
+  </div>
+
+</body>
+</html>
