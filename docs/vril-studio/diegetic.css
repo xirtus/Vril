@@ -604,3 +604,132 @@ code, kbd, samp, pre { font-family: var(--font-sans) !important; }
 .dg-dots { display: flex; gap: 6px; justify-content: center; padding: 2px 0 0; }
 .dg-dots i { width: 6px; height: 6px; border-radius: 50%; background: #2a3140; transition: all 0.2s; cursor: pointer; }
 .dg-dots i.on { background: #e2e8f0; width: 18px; border-radius: 3px; box-shadow: 0 0 8px rgba(167, 139, 250, 0.6); }
+
+/* ==================== RIG WORKSTATIONS: tree + big hardware ==================== */
+.studio-view.dg-rig.active { display: grid !important; grid-template-columns: 210px minmax(0, 1fr); gap: 8px !important; align-items: start; }
+.dg-rig-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.deck-grid-all .dg-rig.active { display: flex !important; }
+.deck-grid-all .dg-tree, .deck-grid-all .dg-chips { display: none !important; }
+
+.dg-tree {
+  position: sticky; top: 8px;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px; border-radius: 10px;
+  background: linear-gradient(180deg, #161a22, #0d1016);
+  border: 1px solid #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  max-height: calc(100vh - 210px); overflow: auto;
+}
+.dg-tree-title { font: 750 11px var(--font-sans); letter-spacing: 0.12em; color: #e2e8f0; padding: 2px 6px 6px; }
+.dg-tree details { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.dg-tree summary {
+  list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  font: 700 10px var(--font-sans); letter-spacing: 0.1em; color: #8d9ab0; padding: 7px 6px;
+}
+.dg-tree summary::-webkit-details-marker { display: none; }
+.dg-tree summary::before { content: '▸'; color: #556070; transition: transform 0.15s; }
+.dg-tree details[open] summary::before { transform: rotate(90deg); }
+.dg-tree summary em { font-style: normal; font-weight: 600; letter-spacing: 0; color: #7dd3fc; margin-left: auto; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-tree-items { display: flex; flex-direction: column; gap: 1px; padding: 0 0 6px 10px; }
+.dg-leaf {
+  text-align: left; border: 0; cursor: pointer; border-radius: 6px;
+  font: 600 12.5px var(--font-sans); color: #c3cddc; background: transparent; padding: 7px 9px;
+  border-left: 2px solid transparent;
+}
+.dg-leaf:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.dg-leaf.on {
+  color: #fff; background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(167, 139, 250, 0.08));
+  border-left-color: #38bdf8; box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.12);
+}
+
+/* monitor windows (CRT bezel, scanlines, glass) */
+.dg-monitor {
+  position: relative; border-radius: 12px; padding: 22px 10px 10px;
+  background: linear-gradient(180deg, #2a2f38, #15181e);
+  border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 24px rgba(0, 0, 0, 0.5);
+  display: flex; flex-direction: column; min-height: 0;
+}
+.dg-monitor-label { position: absolute; top: 5px; left: 12px; font: 700 9.5px var(--font-sans); letter-spacing: 0.12em; color: #8fa2bb; }
+.dg-monitor-screen {
+  position: relative; flex: 1; border-radius: 8px; overflow: hidden; min-height: 120px;
+  background: radial-gradient(ellipse at 50% 40%, #0b1a24, #03070b 75%);
+  box-shadow: inset 0 0 0 2px #000, inset 0 0 30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.dg-monitor-screen > * { width: 100% !important; height: 100% !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.dg-monitor-screen::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+.dg-monitor-glass {
+  position: absolute; inset: 22px 10px 10px; border-radius: 8px; pointer-events: none;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.09), transparent 35%);
+}
+
+/* AMP: big head with tubes + monitor, one silver control strip */
+.dg-amp-head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
+.dg-amp-head .thr-grille-header { min-height: 300px !important; border-radius: 12px; align-items: flex-start; }
+.dg-amp-head .thr-tube-glow-layer { gap: 4% !important; padding: 0 6% 10px; }
+.dg-amp-head .thr-tube-filament { width: 64px !important; height: 160px !important; }
+.dg-amp-head .dg-monitor { min-height: 300px; }
+.dg-amp-panel {
+  display: grid; grid-template-columns: 1.4fr 1.2fr 1fr; gap: 0;
+  border-radius: 12px; padding: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #2b313b, #191d24 60%, #12151a);
+  border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+.dg-amp-sec { position: relative; padding: 18px 6px 4px; border-right: 1px solid rgba(0, 0, 0, 0.6); box-shadow: 1px 0 0 rgba(255, 255, 255, 0.04); }
+.dg-amp-sec:last-child { border-right: 0; box-shadow: none; }
+.dg-sec-lbl { position: absolute; top: 4px; left: 10px; font: 750 10px var(--font-sans); letter-spacing: 0.14em; color: #aab6c8; }
+.dg-amp-sec .knob-row { justify-content: space-evenly; gap: 2px; }
+.dg-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dg-chip.drop-zone {
+  display: flex !important; align-items: center; gap: 8px; padding: 6px 10px !important; min-height: 0 !important;
+  border-radius: 999px !important; flex: 0 1 auto !important;
+}
+.dg-chip .drop-icon { font-size: 14px !important; }
+.dg-chip .drop-text span, .dg-chip .model-badge .mb-meta { display: none; }
+.dg-chip .drop-text strong { font-size: 11.5px !important; font-weight: 600; }
+.dg-chip .model-badge { padding: 2px 8px !important; }
+
+/* COMP: bigger VUs with glowing vari-mu tubes, monitor row */
+#view-comp.dg-rig .vm-faceplate { --glow-rgb: 255, 160, 70; --glow-hi: #ffe2b0; }
+#view-comp .vm-vu-row { position: relative; min-height: 230px; }
+#view-comp .vm-vu-row #vuMetersCanvas { height: 230px !important; }
+.dg-comp-tubes {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; gap: 10px; pointer-events: none; z-index: 2;
+}
+.dg-comp-tubes .thr-tube-filament { width: 30px !important; height: 92px !important; }
+#view-comp .vm-glass-strip { grid-template-columns: 1fr 2fr 0.8fr !important; gap: 8px !important; }
+#view-comp .vm-glass-card { padding: 6px !important; }
+#view-comp .vm-glass-card > .glass-card-head { display: none; }
+#view-comp .vm-gr-card .dg-monitor, #view-comp .vm-meters-card .dg-monitor { height: 220px; }
+#view-comp .vm-sc-card .dg-monitor { height: 120px; }
+#view-comp #compModeSeg { display: none; }
+.dg-amp-head { height: 320px; }
+.dg-amp-head > * { min-height: 0 !important; height: 100% !important; }
+.dg-amp-head .thr-grille-header { min-height: 0 !important; }
+.dg-amp-head .dg-monitor-screen { min-height: 0; }
+.dg-amp-head .thr-tube-glow-layer { align-items: center !important; padding-top: 40px; }
+.dg-amp-head .thr-tube-filament .tube-glow { opacity: calc(0.6 + var(--tube-glow, 0.4) * 0.4); }
+.dg-tree details[open] summary em { display: none; }
+#view-comp .vm-vu-row { height: 230px; }
+.dg-monitor { overflow: hidden; }
+.dg-comp-tubes {
+  position: static !important; transform: none !important; margin: 0 auto;
+  padding: 6px 18px 2px; border-radius: 10px; gap: 16px !important;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 60%, rgba(var(--glow-rgb), calc(0.08 + var(--tube-glow, 0.3) * 0.25)), transparent 75%),
+    radial-gradient(circle, rgba(0, 0, 0, 0.9) 1.4px, transparent 1.8px) 0 0 / 5px 5px,
+    #0a0c10;
+  box-shadow: inset 0 0 0 2px #000, inset 0 0 0 3px rgba(255, 255, 255, 0.06), inset 0 8px 20px rgba(0, 0, 0, 0.8);
+}
+.dg-comp-tubes .thr-tube-filament { width: 36px !important; height: 96px !important; }
+#view-comp.dg-rig .vm-push-buttons { display: none; }
+#view-comp .vm-faceplate-top { align-items: center; }
+.deck-grid-all #view-amp.dg-rig .amp-grid, .deck-grid-all #view-amp.dg-rig .thr-deck-faceplate { display: none !important; }
+.deck-grid-all .dg-amp-head { height: 230px; grid-template-columns: 1.3fr 1fr; }
+.deck-grid-all .dg-amp-head .thr-tube-filament { width: 40px !important; height: 100px !important; }
+.deck-grid-all .thr-telemetry-strip { display: none; }

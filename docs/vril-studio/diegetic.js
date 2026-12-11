@@ -404,8 +404,150 @@
     });
   }
 
+  // ---------- one clickable preset tree per workstation ----------
+  // groups: [{title, items: () => [{label, active, pick}]}]
+  function buildTree(host, title, groups) {
+    const tree = document.createElement('nav');
+    tree.className = 'dg-tree';
+    tree.innerHTML = `<div class="dg-tree-title">${title}</div>`;
+    const lists = [];
+    for (const g of groups) {
+      const det = document.createElement('details');
+      det.open = true;
+      det.innerHTML = `<summary>${g.title}<em></em></summary><div class="dg-tree-items"></div>`;
+      tree.appendChild(det);
+      lists.push({ g, box: det.querySelector('.dg-tree-items'), cur: det.querySelector('em') });
+    }
+    const render = () => {
+      for (const { g, box, cur } of lists) {
+        const items = g.items();
+        const sig = items.map((i) => i.label + (i.active ? '*' : '')).join('|');
+        if (box.dataset.sig === sig) continue;
+        box.dataset.sig = sig;
+        box.innerHTML = '';
+        items.forEach((it) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `dg-leaf${it.active ? ' on' : ''}`;
+          b.textContent = it.label;
+          b.addEventListener('click', () => { it.pick(); setTimeout(render, 30); });
+          box.appendChild(b);
+        });
+        const a = items.filter((i) => i.active).map((i) => i.label);
+        cur.textContent = g.multi ? '' : (a[0] || '');
+      }
+    };
+    host.prepend(tree);
+    render();
+    setInterval(render, 400);
+    return tree;
+  }
+  const fromButtons = (sel) => () => [...document.querySelectorAll(sel)].map((b) => ({
+    label: b.textContent.trim(), active: b.classList.contains('active'), pick: () => b.click(),
+  }));
+  const fromSelect = (id) => () => {
+    const el = document.getElementById(id);
+    if (!el) return [];
+    return [...el.options].map((o) => ({
+      label: o.text, active: el.value === o.value,
+      pick: () => { el.value = o.value; el.dispatchEvent(new Event('change', { bubbles: true })); },
+    }));
+  };
+
+  function monitor(el, label) {
+    if (!el || el.closest('.dg-monitor')) return;
+    const m = document.createElement('div');
+    m.className = 'dg-monitor';
+    m.innerHTML = `<div class="dg-monitor-label">${label}</div><div class="dg-monitor-screen"></div><i class="dg-monitor-glass"></i>`;
+    el.parentNode.insertBefore(m, el);
+    m.querySelector('.dg-monitor-screen').appendChild(el);
+    return m;
+  }
+
+  function rebuildAmp() {
+    const v = document.getElementById('view-amp');
+    if (!v || v.dataset.dg2) return;
+    v.dataset.dg2 = '1';
+    v.classList.add('dg-rig');
+    const main = document.createElement('div');
+    main.className = 'dg-rig-main';
+    // amp head: grille (tubes) + monitor window with the cab IR curve
+    const head = document.createElement('div');
+    head.className = 'dg-amp-head';
+    const plate = document.getElementById('thrDeckFaceplate');
+    const grille = plate.querySelector('.thr-grille-header');
+    head.appendChild(grille);
+    const cabWrap = v.querySelector('.cab-canvas-wrap');
+    head.appendChild(cabWrap);
+    monitor(cabWrap, 'CAB IR · FREQUENCY RESPONSE');
+    // control panel: tube amp + neural + cab knobs in one silver strip
+    const panel = document.createElement('div');
+    panel.className = 'dg-amp-panel';
+    for (const [id, lbl] of [['tubeAmpKnobs', 'TUBE AMP'], ['neuralKnobs', 'NEURAL'], ['cabIrKnobs', 'CABINET']]) {
+      const k = document.getElementById(id);
+      if (!k) continue;
+      const sec = document.createElement('div');
+      sec.className = 'dg-amp-sec';
+      sec.innerHTML = `<span class="dg-sec-lbl">${lbl}</span>`;
+      sec.appendChild(k);
+      panel.appendChild(sec);
+    }
+    // loaders as compact chips
+    const chips = document.createElement('div');
+    chips.className = 'dg-chips';
+    for (const id of ['neuralDropZone', 'cabDropZone', 'thrDropZone']) {
+      const z = document.getElementById(id);
+      if (z) { z.classList.add('dg-chip'); chips.appendChild(z); }
+    }
+    const t3 = v.querySelector('.tone3000-btn');
+    if (t3) chips.appendChild(t3);
+    main.append(head, panel, chips);
+    v.appendChild(main);
+    plate.style.display = 'none';
+    v.querySelector('.amp-grid').style.display = 'none';
+    buildTree(v, 'AMP RIG', [
+      { title: 'AMP MODEL', items: fromButtons('#thrVoicingMatrix .thr-voice-btn') },
+      { title: 'NEURAL CAPTURE', items: fromSelect('neuralPresetSelect') },
+      { title: 'CABINET', items: fromSelect('cabSelect') },
+    ]);
+  }
+
+  function rebuildComp() {
+    const v = document.getElementById('view-comp');
+    if (!v || v.dataset.dg2) return;
+    v.dataset.dg2 = '1';
+    v.classList.add('dg-rig');
+    const main = document.createElement('div');
+    main.className = 'dg-rig-main';
+    const face = v.querySelector('.vm-faceplate');
+    const strip = v.querySelector('.vm-glass-strip');
+    // glowing vari-mu tubes between the VU meters
+    const top = face.querySelector('.vm-faceplate-top');
+    const tubes = document.createElement('div');
+    tubes.className = 'dg-comp-tubes';
+    tubes.innerHTML = Array.from({ length: 4 }, () => `<span class="thr-tube-filament">${TUBE}</span>`).join('');
+    top.insertBefore(tubes, top.querySelector('.vm-push-buttons'));
+    monitor(document.getElementById('grWaveCanvas'), 'GAIN REDUCTION');
+    monitor(document.getElementById('scEqCanvas'), 'SIDECHAIN EQ');
+    monitor(document.getElementById('vmMetersCanvas'), 'IN · GR · OUT');
+    main.append(face, strip);
+    v.appendChild(main);
+    buildTree(v, 'DYNAMICS', [
+      { title: 'TOPOLOGY', items: fromButtons('#compModeSeg .seg-btn') },
+      { title: 'SWITCHES', multi: true, items: fromButtons('#compHiRatioBtn, #compLinkBtn') },
+    ]);
+    const loop = () => {
+      const T = window.VRIL_API && window.VRIL_API.TELEM;
+      if (T) face.style.setProperty('--tube-glow', Math.min(1, 0.25 + (T.grSmooth || 0) / 10).toFixed(3));
+      requestAnimationFrame(loop);
+    };
+    loop();
+  }
+
   function init() {
     sharedDefs();
+    try { rebuildAmp(); } catch (e) { console.warn('amp rebuild', e); }
+    try { rebuildComp(); } catch (e) { console.warn('comp rebuild', e); }
     wireSlide();
     wireMagnify();
     enhanceRanges();
