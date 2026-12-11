@@ -534,3 +534,73 @@ input[type="range"]::-webkit-slider-thumb {
 .mini-slider-wrap { height: 54px !important; }
 .mod-sliders label { gap: 8px !important; }
 .mod-sliders .dg-slider { height: 40px; }
+
+/* ==================== TYPE: natural Geist everywhere, a touch heavier ==================== */
+html, body { font-weight: 520; font-variant-numeric: tabular-nums; }
+body * { font-variant-numeric: tabular-nums; }
+code, kbd, samp, pre { font-family: var(--font-sans) !important; }
+.k-val, .k-lbl, .pedal-tag, .pc-num, .deck-match-count, .hud-metric span, .hud-metric strong, .mono-tag,
+.oled-counter, .brand-sub, .badge-deck, .lib-scope, .wt-btn, .toggle-chip, .seg-btn, .view-tab, .chain-pill,
+.rack-pill, .dg-status, .dg-status b { font-family: var(--font-sans) !important; }
+.k-val { font-weight: 650 !important; letter-spacing: 0 !important; }
+.k-lbl { font-weight: 700 !important; letter-spacing: 0.06em !important; }
+.view-tab, .chain-pill .pill-name { font-weight: 650 !important; letter-spacing: 0.04em !important; }
+
+/* ==================== TIGHTER SPACING ==================== */
+.volt-chassis { padding: 8px 30px 0 !important; gap: 6px !important; }
+.volt-topbar { padding: 6px 10px !important; gap: 8px !important; }
+.volt-chain-strip { padding: 4px 8px !important; gap: 4px !important; }
+.volt-view-tabs { gap: 4px !important; padding: 0 !important; }
+.view-tab { padding: 7px 10px !important; }
+.volt-stage { gap: 8px !important; padding: 0 !important; }
+.volt-stage.deck-grid-all { gap: 8px !important; padding: 0 0 8px !important; }
+.volt-stage.deck-grid-all .studio-view { padding: 36px 8px 8px !important; }
+.volt-stage.deck-grid-all .studio-view::before { height: 28px; }
+.studio-view.active { gap: 8px !important; }
+.hardware-panel { padding: 10px 12px !important; gap: 8px !important; }
+.hardware-panel > .panel-head { margin: -10px -12px 0 !important; }
+
+/* ==================== PEDALS: maximum knob, minimum enclosure ==================== */
+.stompbox { padding: 8px 6px 10px !important; gap: 4px !important; }
+.stompbox .pedal-head { min-height: 20px; }
+.stompbox .pedal-knobs { gap: 0 !important; justify-content: center !important; padding: 0 !important; }
+.stompbox .v-knob, .stompbox .v-knob.sm, .stompbox .v-knob.lg { width: 50% !important; max-width: 112px; padding: 0 0 2px !important; gap: 1px !important; }
+.stompbox .v-knob svg, .stompbox .v-knob.sm svg, .stompbox .v-knob.lg svg { width: 92px !important; height: 92px !important; max-width: 100%; }
+.stompbox .k-val { font-size: 11px !important; padding: 1px 5px !important; }
+.stompbox .k-lbl { font-size: 10px !important; }
+.stompbox .dg-brand b { font-size: 15px; }
+.stompbox .dg-brand i { font-size: 8.5px; }
+.stompbox .stomp-switch { width: 46px !important; height: 46px !important; }
+.stompbox .pedal-foot { gap: 6px !important; }
+.stomp-led { width: 10px !important; height: 10px !important; }
+.pedalboard-deck { gap: 18px 22px !important; padding: 20px 22px 24px !important; }
+.stompbox { flex: 1 1 0; min-width: 206px !important; max-width: 250px !important; }
+
+/* ==================== MAGNIFY + SLIDE ==================== */
+.dg-zoom-backdrop {
+  position: fixed; inset: 0; z-index: 900; background: rgba(2, 3, 6, 0.72);
+  backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.22s; pointer-events: none;
+}
+.dg-zoom-backdrop.on { opacity: 1; pointer-events: auto; cursor: zoom-out; }
+.dg-zoomed {
+  position: relative; z-index: 901 !important;
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.9) !important;
+}
+.dg-zoom-hint {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 902;
+  font: 600 11px var(--font-sans); letter-spacing: 0.08em; color: #cbd5e1;
+  background: rgba(10, 13, 19, 0.85); border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 12px; border-radius: 999px; pointer-events: none;
+}
+.deck-grid-all .studio-view { cursor: zoom-in; }
+.deck-grid-all .studio-view :is(button, input, select, canvas, .v-knob, a, label) { cursor: auto; }
+.volt-stage.dg-slide-l { animation: dgSlideL 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.volt-stage.dg-slide-r { animation: dgSlideR 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.volt-stage.dg-zoom-in { animation: dgZoomIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes dgSlideL { from { transform: translateX(60px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes dgSlideR { from { transform: translateX(-60px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes dgZoomIn { from { transform: scale(0.94); opacity: 0.3; } to { transform: none; opacity: 1; } }
+.dg-dots { display: flex; gap: 6px; justify-content: center; padding: 2px 0 0; }
+.dg-dots i { width: 6px; height: 6px; border-radius: 50%; background: #2a3140; transition: all 0.2s; cursor: pointer; }
+.dg-dots i.on { background: #e2e8f0; width: 18px; border-radius: 3px; box-shadow: 0 0 8px rgba(167, 139, 250, 0.6); }

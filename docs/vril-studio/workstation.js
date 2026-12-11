@@ -169,7 +169,7 @@
     // Frequency grid
     ctx.strokeStyle = 'rgba(148,163,184,0.06)';
     ctx.lineWidth = 1;
-    ctx.font = '10px "SF Mono", ui-monospace, monospace';
+    ctx.font = '10px "SF Mono", Geist, -apple-system, sans-serif';
     ctx.fillStyle = 'rgba(148,163,184,0.35)';
     for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
       const x = (Math.log(f / 25) / Math.log(20000 / 25)) * w;
@@ -267,7 +267,7 @@
     }
     ctx.drawImage(sc, 0, 0, w, h);
     ctx.fillStyle = 'rgba(226,232,240,0.5)';
-    ctx.font = '10px "SF Mono", ui-monospace, monospace';
+    ctx.font = '10px "SF Mono", Geist, -apple-system, sans-serif';
     for (const f of [100, 1000, 10000]) {
       const y = h - (Math.log(f / 25) / Math.log(20000 / 25)) * h;
       ctx.fillText(f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`, 8, y);
@@ -471,7 +471,7 @@
     }
     ctx.stroke();
     ctx.fillStyle = 'rgba(148,163,184,0.5)';
-    ctx.font = '9px "SF Mono", ui-monospace, monospace';
+    ctx.font = '9px "SF Mono", Geist, -apple-system, sans-serif';
     for (const l of [-12, -24, -36]) ctx.fillText(`${l}`, 3, y(l) - 2);
   }
 
@@ -731,7 +731,7 @@
       const x = (Math.log(f / 30) / Math.log(20000 / 30)) * w;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       ctx.fillStyle = 'rgba(148,163,184,0.45)';
-      ctx.font = '9px "SF Mono", ui-monospace, monospace';
+      ctx.font = '9px "SF Mono", Geist, -apple-system, sans-serif';
       ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x + 3, h - 3);
     }
     if (!r || r.length < S + 3 * B) return;
@@ -749,7 +749,7 @@
     }
     if (!nrOn) {
       ctx.fillStyle = 'rgba(148,163,184,0.6)';
-      ctx.font = '11px "SF Mono", ui-monospace, monospace';
+      ctx.font = '11px "SF Mono", Geist, -apple-system, sans-serif';
       ctx.fillText('Enable SPECTRAL DENOISE to see the noise print', 12, 20);
       return;
     }
@@ -773,7 +773,7 @@
       ctx.fillRect(i * bw + 1, 0, bw - 2, g * h * 0.35);
     }
     ctx.fillStyle = 'rgba(244,63,94,0.85)';
-    ctx.font = '9px "SF Mono", ui-monospace, monospace';
+    ctx.font = '9px "SF Mono", Geist, -apple-system, sans-serif';
     ctx.fillText('REMOVED ▼', 6, 11);
     ctx.fillStyle = '#f59e0b';
     ctx.fillText('NOISE PRINT ─', w - 84, 11);

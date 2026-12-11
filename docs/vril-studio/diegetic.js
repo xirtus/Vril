@@ -282,8 +282,132 @@
     });
   }
 
+  // ---------- slide between workstations ----------
+  function viewOrder() { return [...document.querySelectorAll('.view-tab')].map((t) => t.dataset.view); }
+  function goView(name, anim) {
+    const tab = document.querySelector(`.view-tab[data-view="${name}"]`);
+    if (!tab) return;
+    unzoom();
+    tab.click();
+    const st = document.getElementById('voltStage');
+    if (st && anim) {
+      st.classList.remove('dg-slide-l', 'dg-slide-r', 'dg-zoom-in');
+      void st.offsetWidth;
+      st.classList.add(anim);
+    }
+    syncDots();
+    requestAnimationFrame(drawCables);
+  }
+  function step(dir) {
+    const order = viewOrder();
+    const cur = window.VRIL_API ? window.VRIL_API.STATE.activeView : order[0];
+    const i = order.indexOf(cur);
+    const n = order[(i + dir + order.length) % order.length];
+    goView(n, dir > 0 ? 'dg-slide-l' : 'dg-slide-r');
+  }
+  let dots = null;
+  function syncDots() {
+    if (!dots) return;
+    const cur = window.VRIL_API ? window.VRIL_API.STATE.activeView : '';
+    dots.querySelectorAll('i').forEach((d) => d.classList.toggle('on', d.dataset.v === cur));
+  }
+  function wireSlide() {
+    const st = document.getElementById('voltStage');
+    if (!st) return;
+    dots = document.createElement('div');
+    dots.className = 'dg-dots';
+    dots.innerHTML = viewOrder().map((v) => `<i data-v="${v}" title="${v}"></i>`).join('');
+    dots.addEventListener('click', (e) => { const d = e.target.closest('i'); if (d) goView(d.dataset.v, 'dg-zoom-in'); });
+    st.parentNode.insertBefore(dots, st);
+    document.querySelectorAll('.view-tab').forEach((t) => t.addEventListener('click', () => setTimeout(syncDots, 0)));
+    syncDots();
+    // trackpad two-finger horizontal swipe
+    let acc = 0, lock = 0;
+    window.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5 || e.target.closest('.v-knob, input, .dg-slider, canvas')) return;
+      const now = performance.now();
+      if (now < lock) return;
+      acc += e.deltaX;
+      if (Math.abs(acc) > 140) { step(acc > 0 ? 1 : -1); acc = 0; lock = now + 650; }
+    }, { passive: true });
+    // touch / pen swipe
+    let sx = 0, sy = 0, ok = false;
+    st.addEventListener('pointerdown', (e) => {
+      ok = e.pointerType !== 'mouse' && !e.target.closest('.v-knob, input, .dg-slider, canvas, button, select');
+      sx = e.clientX; sy = e.clientY;
+    });
+    st.addEventListener('pointerup', (e) => {
+      if (!ok) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2) step(dx < 0 ? 1 : -1);
+    });
+    // keyboard: Alt/Option + arrows
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') unzoom();
+      if (!e.altKey || e.target.closest('input, textarea, select')) return;
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
+    });
+  }
+
+  // ---------- magnify a module / panel / pedal ----------
+  let zoomed = null, backdrop = null, hint = null;
+  const INTERACTIVE = 'button, input, select, textarea, a, label, canvas, .v-knob, .dg-slider, .proq-pod, .lz-layer, .stomp-switch, .seg-btn, [contenteditable]';
+  function unzoom() {
+    if (!zoomed) return;
+    zoomed.style.transform = '';
+    const z = zoomed;
+    zoomed = null;
+    setTimeout(() => { if (zoomed !== z) z.classList.remove('dg-zoomed'); }, 330);
+    backdrop.classList.remove('on');
+    if (hint) hint.hidden = true;
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 340);
+  }
+  function zoom(el) {
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.className = 'dg-zoom-backdrop';
+      backdrop.addEventListener('click', unzoom);
+      document.body.appendChild(backdrop);
+      hint = document.createElement('div');
+      hint.className = 'dg-zoom-hint';
+      hint.textContent = 'CLICK OUTSIDE OR PRESS ESC TO CLOSE';
+      document.body.appendChild(hint);
+    }
+    if (zoomed) unzoom();
+    el.classList.add('dg-zoomed');
+    el.style.transform = '';
+    const r = el.getBoundingClientRect();
+    const k = Math.max(1, Math.min((window.innerWidth * 0.92) / r.width, (window.innerHeight * 0.86) / r.height, 2.6));
+    const dx = window.innerWidth / 2 - (r.left + r.width / 2);
+    const dy = window.innerHeight / 2 - (r.top + r.height / 2);
+    el.style.transformOrigin = '50% 50%';
+    requestAnimationFrame(() => { el.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`; });
+    zoomed = el;
+    backdrop.classList.add('on');
+    hint.hidden = false;
+  }
+  function wireMagnify() {
+    document.addEventListener('click', (e) => {
+      if (e.target.closest(INTERACTIVE) || e.target.closest('.dg-zoom-backdrop')) return;
+      if (zoomed) { if (!zoomed.contains(e.target)) unzoom(); return; }
+      const stage = document.getElementById('voltStage');
+      if (!stage || !stage.contains(e.target)) return;
+      // front deck: a module opens its own workstation
+      if (stage.classList.contains('deck-grid-all')) {
+        const v = e.target.closest('.studio-view');
+        if (v && v.id.startsWith('view-')) goView(v.id.slice(5), 'dg-zoom-in');
+        return;
+      }
+      const target = e.target.closest('.stompbox, .hardware-panel, .vm-faceplate, .vm-glass-card, .thr-deck-faceplate, .hive-scope-chassis, .mod-matrix-panel, .analyzer-pane, .proq-canvas-frame, .rk-mod, .master-card, .repair-print');
+      if (target) zoom(target);
+    });
+  }
+
   function init() {
     sharedDefs();
+    wireSlide();
+    wireMagnify();
     enhanceRanges();
     new MutationObserver(() => enhanceRanges()).observe(document.body, { childList: true, subtree: true });
     ctrlSwitch();

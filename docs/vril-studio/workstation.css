@@ -6,7 +6,7 @@
 
 :root {
   --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "Geist Mono", "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-mono: "Geist", -apple-system, "SF Pro Text", sans-serif;
   --ws-line: rgba(160, 185, 225, 0.14);
   --ws-line-hi: rgba(167, 139, 250, 0.4);
   --metal-hi: rgba(255, 255, 255, 0.07);

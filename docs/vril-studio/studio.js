@@ -2959,7 +2959,7 @@
 
     // Log Frequency Grid
     const freqs = [30, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 16000];
-    ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
+    ctx.font = '600 10px Geist, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     for (const f of freqs) {
       const x = logFreqToNorm(f) * w;
@@ -3229,7 +3229,7 @@
 
       // Subtle Target HUD Label in top-left of Pro-Q plot
       ctx.shadowBlur = 0;
-      ctx.font = '700 9.5px ui-monospace, SFMono-Regular, monospace';
+      ctx.font = '700 9.5px Geist, -apple-system, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(103, 232, 249, 0.92)';
       ctx.fillText(`TARGET WAVE · ${activeTarget.label.toUpperCase()}`, 12, padT + 12);
@@ -3308,7 +3308,7 @@
       ctx.restore();
 
       ctx.fillStyle = '#05070b';
-      ctx.font = '800 9.5px ui-monospace, monospace';
+      ctx.font = '800 9.5px Geist, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(b + 1), bx, by + 0.5);
@@ -3515,7 +3515,7 @@
     ];
     const barW = 20;
     const gap = (mw - bars.length * barW) / (bars.length + 1);
-    mctx.font = '700 9px ui-monospace, monospace';
+    mctx.font = '700 9px Geist, -apple-system, sans-serif';
     mctx.textAlign = 'center';
     bars.forEach((b, i) => {
       const x = gap + i * (barW + gap);
@@ -3568,7 +3568,7 @@
       ];
       vctx.strokeStyle = '#1c1917';
       vctx.fillStyle = '#1c1917';
-      vctx.font = '700 10px ui-monospace, monospace';
+      vctx.font = '700 10px Geist, -apple-system, sans-serif';
       vctx.textAlign = 'center';
       for (const tk of ticks) {
         const norm = 1 - tk.db / 20; // 0 = -20dB (left), 1 = 0dB (right)
@@ -3584,7 +3584,7 @@
         vctx.fillText(tk.lbl, lx, ly + 3);
       }
 
-      vctx.font = '800 11px ui-monospace, monospace';
+      vctx.font = '800 11px Geist, -apple-system, sans-serif';
       vctx.fillStyle = 'rgba(28, 25, 23, 0.72)';
       vctx.fillText(`GAIN REDUCTION · ${chLabel}`, pivX, y + boxH - 22);
 
@@ -3737,7 +3737,7 @@
       ctx.clearRect(0, 0, w, h);
 
       // dB & Log Hz grid
-      ctx.font = '600 9.5px ui-monospace, monospace';
+      ctx.font = '600 9.5px Geist, -apple-system, sans-serif';
       for (const db of [-15, -30, -45, -60, -75]) {
         const y = (-db / 90) * h;
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
