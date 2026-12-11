@@ -638,6 +638,17 @@
     svg.style.position = 'absolute';
     svg.innerHTML = `
       <defs>
+        <radialGradient id="knobKnurlGrad" cx="40%" cy="28%" r="75%">
+          <stop offset="0%" stop-color="#5b6577" />
+          <stop offset="38%" stop-color="#2a3242" />
+          <stop offset="80%" stop-color="#121722" />
+          <stop offset="100%" stop-color="#07090e" />
+        </radialGradient>
+        <radialGradient id="knobShineGrad" cx="35%" cy="22%" r="55%">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.38)" />
+          <stop offset="60%" stop-color="rgba(255,255,255,0.04)" />
+          <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+        </radialGradient>
         <radialGradient id="knobMetalGrad" cx="38%" cy="30%" r="68%">
           <stop offset="0%" stop-color="#475569" />
           <stop offset="45%" stop-color="#1e293b" />
@@ -676,12 +687,38 @@
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 60 60');
 
+    // Scale ticks (11 positions, majors at ends/centre)
+    const ticks = document.createElementNS(svgNS, 'g');
+    ticks.setAttribute('class', 'k-ticks');
+    for (let i = 0; i <= 10; i++) {
+      const deg = -135 + i * 27;
+      const rad = ((deg - 90) * Math.PI) / 180;
+      const major = i === 0 || i === 5 || i === 10;
+      const r0 = major ? 28.2 : 28.8;
+      const ln = document.createElementNS(svgNS, 'line');
+      ln.setAttribute('x1', (30 + r0 * Math.cos(rad)).toFixed(2));
+      ln.setAttribute('y1', (30 + r0 * Math.sin(rad)).toFixed(2));
+      ln.setAttribute('x2', (30 + 31 * Math.cos(rad)).toFixed(2));
+      ln.setAttribute('y2', (30 + 31 * Math.sin(rad)).toFixed(2));
+      if (major) ln.setAttribute('class', 'major');
+      ticks.appendChild(ln);
+    }
+
     const track = document.createElementNS(svgNS, 'path');
     track.setAttribute('class', 'k-track');
     track.setAttribute('d', arcPath(30, 30, 24, -135, 135));
+    const trackHi = document.createElementNS(svgNS, 'path');
+    trackHi.setAttribute('class', 'k-track-hi');
+    trackHi.setAttribute('d', arcPath(30, 30, 24, -135, 135));
 
     const arc = document.createElementNS(svgNS, 'path');
     arc.setAttribute('class', 'k-arc');
+
+    const skirt = document.createElementNS(svgNS, 'circle');
+    skirt.setAttribute('class', 'k-skirt');
+    skirt.setAttribute('cx', '30');
+    skirt.setAttribute('cy', '31');
+    skirt.setAttribute('r', '19.5');
 
     const cap = document.createElementNS(svgNS, 'circle');
     cap.setAttribute('class', 'k-cap');
@@ -689,12 +726,24 @@
     cap.setAttribute('cy', '30');
     cap.setAttribute('r', '17.5');
 
+    const knurl = document.createElementNS(svgNS, 'circle');
+    knurl.setAttribute('class', 'k-knurl');
+    knurl.setAttribute('cx', '30');
+    knurl.setAttribute('cy', '30');
+    knurl.setAttribute('r', '16.2');
+
+    const shine = document.createElementNS(svgNS, 'circle');
+    shine.setAttribute('class', 'k-shine');
+    shine.setAttribute('cx', '30');
+    shine.setAttribute('cy', '30');
+    shine.setAttribute('r', '13');
+
     const ptr = document.createElementNS(svgNS, 'line');
     ptr.setAttribute('class', 'k-ptr');
     ptr.setAttribute('x1', '30');
     ptr.setAttribute('y1', '30');
 
-    svg.append(track, arc, cap, ptr);
+    svg.append(ticks, track, trackHi, arc, skirt, cap, knurl, shine, ptr);
 
     const valEl = document.createElement('span');
     valEl.className = 'k-val';
@@ -1188,89 +1237,93 @@
   function renderPresetDeckGrid() {
     const grid = document.getElementById('presetCardGrid');
     const matchEl = document.getElementById('presetMatchCount');
-    let filtered = getFilteredPresets();
-    const scope = STATE.deckFilter.scope || 'all';
-    if (scope === 'fav') filtered = filtered.filter((p) => LIB.fav.has(p.name));
-    else if (scope === 'user') filtered = filtered.filter((p) => p.userTuned);
-    else if (scope === 'recent') {
-      const order = new Map(LIB.recent.map((n, i) => [n, i]));
-      filtered = filtered.filter((p) => order.has(p.name)).sort((x, y) => order.get(x.name) - order.get(y.name));
-    }
+    const filtered = getFilteredPresets();
     populateQuickPresetSelect(filtered);
-    if (matchEl) matchEl.textContent = `${filtered.length} / ${PRESETS.length}`;
+    if (matchEl) {
+      matchEl.textContent = `${filtered.length} / ${PRESETS.length} presets`;
+    }
     if (!grid) return;
     grid.innerHTML = '';
     if (filtered.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'preset-empty';
-      empty.textContent = scope === 'fav' ? 'No favourites yet. Click ☆ on any preset to pin it here.' : 'No presets match. Try clearing filters.';
+      empty.textContent = 'No presets match your current search & filter. Try clearing filters.';
       grid.appendChild(empty);
       return;
     }
 
     const frag = document.createDocumentFragment();
-    const LIMIT = 400;
-    for (const p of filtered.slice(0, LIMIT)) {
-      const row = document.createElement('div');
-      row.className = `lib-row${p.index === STATE.presetIndex ? ' active' : ''}`;
-      row.setAttribute('role', 'button');
-      row.tabIndex = 0;
-      row.style.setProperty('--h', presetHue(p));
-      row.dataset.idx = String(p.index);
+    for (const p of filtered) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `preset-card${p.index === STATE.presetIndex ? ' active' : ''}`;
+      card.style.setProperty('--h', presetHue(p));
       const b = p.bypass;
-      const chain = [!b[0], !b[1], !b[2] || !b[3], !b[4], !b[5], !b[6], !b[7] || !b[8], !b[9], !b[10]];
       const rackOn = p.patch && p.patch[12] && Object.keys(p.patch[12]).length > 0;
-      row.innerHTML = `
-        <span class="lib-swatch"></span>
-        <span class="lib-main">
-          <span class="lib-name"></span>
-          <span class="lib-meta"><span class="lib-genre"></span> · <span class="lib-cat"></span></span>
-        </span>
-        <span class="lib-chain">${chain.map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('')}${rackOn ? '<i class="on rack"></i>' : ''}</span>
-        <button class="lib-fav${LIB.fav.has(p.name) ? ' on' : ''}" title="Favourite">${LIB.fav.has(p.name) ? '★' : '☆'}</button>`;
-      row.querySelector('.lib-name').textContent = p.name;
-      row.querySelector('.lib-genre').textContent = p.genre;
-      row.querySelector('.lib-cat').textContent = p.category;
-      row.title = `${p.name}\n${p.device}\n${p.desc}`;
-      const fav = row.querySelector('.lib-fav');
-      fav.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleFavourite(p.name);
-        fav.classList.toggle('on', LIB.fav.has(p.name));
-        fav.textContent = LIB.fav.has(p.name) ? '★' : '☆';
-        if (scope === 'fav') renderPresetDeckGrid();
-      });
-      const pick = () => {
+      const dots = [
+        ['GATE', !b[0]],
+        ['OD', !b[1]],
+        ['AMP', !b[2] || !b[3]],
+        ['CAB', !b[4]],
+        ['COMP', !b[5]],
+        ['EQ', !b[6]],
+        ['FLG', !b[7] || !b[8]],
+        ['ECHO', !b[9]],
+        ['REV', !b[10]],
+      ];
+      if (rackOn) dots.unshift(['REPAIR', true]);
+      const dotsHtml = dots
+        .map(([lbl, on]) => `<span class="pc-dot${on ? ' on' : ''}">${lbl}</span>`)
+        .join('');
+
+      card.innerHTML = `
+        <div class="pc-top">
+          <span class="pc-name"></span>
+          <span class="pc-num">#${pad3(p.index + 1)}</span>
+        </div>
+        <div class="pc-badges">
+          <span class="pc-genre"></span>
+          <span class="pc-cat"></span>
+        </div>
+        <div class="pc-device"></div>
+        <div class="pc-desc"></div>
+        <div class="pc-chain-dots">${dotsHtml}</div>
+      `;
+      card.querySelector('.pc-name').textContent = p.name;
+      card.querySelector('.pc-genre').textContent = p.genre;
+      card.querySelector('.pc-cat').textContent = p.category;
+      card.querySelector('.pc-device').textContent = p.device;
+      card.querySelector('.pc-desc').textContent = p.desc;
+
+      card.addEventListener('click', () => {
         applyPreset(p.index, { switchToView: false });
-        grid.querySelectorAll('.lib-row.active').forEach((el) => el.classList.remove('active'));
-        row.classList.add('active');
-      };
-      row.addEventListener('click', pick);
-      row.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') pick();
-        if (e.key === 'ArrowDown' && row.nextElementSibling) { e.preventDefault(); row.nextElementSibling.focus(); row.nextElementSibling.click(); }
-        if (e.key === 'ArrowUp' && row.previousElementSibling) { e.preventDefault(); row.previousElementSibling.focus(); row.previousElementSibling.click(); }
+        grid.querySelectorAll('.preset-card.active').forEach((el) => el.classList.remove('active'));
+        card.classList.add('active');
       });
-      frag.appendChild(row);
-    }
-    if (filtered.length > LIMIT) {
-      const more = document.createElement('div');
-      more.className = 'preset-empty';
-      more.textContent = `+${filtered.length - LIMIT} more · refine search`;
-      frag.appendChild(more);
+      card.addEventListener('dblclick', () => {
+        applyPreset(p.index, { switchToView: false });
+        closePresetDeck();
+      });
+      frag.appendChild(card);
     }
     grid.appendChild(frag);
   }
 
   function openPresetDeck() {
-    document.body.classList.remove('browser-collapsed');
+    const overlay = document.getElementById('presetDeckOverlay');
+    if (!overlay) return;
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    renderPresetDeckGrid();
     const search = document.getElementById('presetSearchInput');
-    if (search) setTimeout(() => { search.focus(); search.select(); }, 30);
+    if (search) setTimeout(() => search.focus(), 30);
   }
 
   function closePresetDeck() {
-    const search = document.getElementById('presetSearchInput');
-    if (search) search.blur();
+    const overlay = document.getElementById('presetDeckOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
   }
 
   function applyPreset(idx, opts = {}) {

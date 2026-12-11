@@ -355,7 +355,7 @@
   // ===================================================================
   function drawVector() {
     const canvas = $('vectorCanvas');
-    if (!canvas) return;
+    if (!canvas || !canvas.offsetParent) return;
     const { ctx, w, h } = API.prepCanvas(canvas);
     ctx.fillStyle = 'rgba(5,8,14,0.35)';
     ctx.fillRect(0, 0, w, h);
@@ -436,6 +436,7 @@
       WS.lufsHist[WS.lufsHist.length - 1] = r[0];
     }
     const canvas = $('lufsCanvas');
+    if (!canvas || !canvas.offsetParent) return;
     const { ctx, w, h } = API.prepCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
     const y = (l) => h - clamp((l + 48) / 48, 0, 1) * h;
@@ -1075,13 +1076,14 @@
         API.renderPresetDeckGrid();
       });
     });
-    $('libCollapseBtn').addEventListener('click', () => document.body.classList.toggle('browser-collapsed'));
+    const collapse = $('libCollapseBtn');
+    if (collapse) collapse.addEventListener('click', () => document.body.classList.toggle('browser-collapsed'));
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag)) {
         e.preventDefault();
-        document.body.classList.remove('browser-collapsed');
-        $('presetSearchInput').focus();
+        const deckBtn = $('openPresetDeckBtn');
+        if (deckBtn) deckBtn.click();
       }
     });
     document.querySelectorAll('.hero-mode').forEach((b) => {
@@ -1094,9 +1096,11 @@
   }
 
   function onPreset(p) {
-    $('heroName').textContent = p.name;
-    $('heroGenre').textContent = `${p.genre} · ${p.category}`;
-    $('heroDevice').textContent = p.device || '';
+    if ($('heroName')) {
+      $('heroName').textContent = p.name;
+      $('heroGenre').textContent = `${p.genre} · ${p.category}`;
+      $('heroDevice').textContent = p.device || '';
+    }
     document.querySelectorAll('.lib-row').forEach((row) => {
       const on = Number(row.dataset.idx) === API?.STATE.presetIndex;
       row.classList.toggle('active', on);
@@ -1118,9 +1122,22 @@
     updateFileHead();
   }
 
+  // Fill level for the thick faders (CSS var drives the coloured part of the track)
+  function syncFaders() {
+    document.querySelectorAll('input[type="range"]').forEach((el) => {
+      const min = Number(el.min || 0);
+      const max = Number(el.max || 100);
+      const f = ((Number(el.value) - min) / (max - min || 1)) * 100;
+      el.style.setProperty('--fill', `${f.toFixed(1)}%`);
+    });
+  }
+
   function init() {
     API = window.VRIL_API;
     if (!API) return;
+    document.addEventListener('input', (e) => { if (e.target && e.target.type === 'range') syncFaders(); });
+    setInterval(syncFaders, 400);
+    syncFaders();
     buildRack();
     buildLoudnessTargets();
     wireFileUi();

@@ -30,6 +30,21 @@ cargo test --manifest-path crates/vril-clap/Cargo.toml --release
 cargo run --release -- bench --preset 4
 ```
 
+### 4. Preset Pipeline: Build, Level-Match & Audit
+```bash
+python3 tools/build_preset_bank.py                     # regenerate docs/vril-studio/presets_bank.js
+node tools/render_harness.mjs --level                  # loudness-match every preset (writes tools/preset_levels.json)
+python3 tools/build_preset_bank.py                     # bake the measured levels back in
+node tools/render_harness.mjs --sort harsh             # audit: peak, clipping, brightness tilt, fizz per preset
+node tools/render_harness.mjs --filter flang --wav out/renders   # render WAVs to listen
+```
+`render_harness.mjs` drives the real `volt_rt.wasm` with the Studio's own test riffs and applies presets
+exactly like the Studio does, so its numbers match what you hear. Rebuild the WASM after DSP changes:
+`cargo build --release --lib --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/vril.wasm docs/vril-studio/volt_rt.wasm`.
+
+Preset tables use shorthand selectors (amp voicing / neural capture / cab: 0, 0.25, 0.5, 0.75, 1.0);
+`build_preset_bank.py` converts them to the engine's quantization (amp `i/7`, neural `i/5`, cab `i/5`).
+
 ---
 
 ## License

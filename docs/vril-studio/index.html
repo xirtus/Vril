@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VRIL Studio — Modular Rig &amp; Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..700&display=swap" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="workstation.css" />
   <script src="presets_bank.js" defer></script>
@@ -12,7 +15,7 @@
   <script src="workstation.js" defer></script>
 </head>
 <body>
-  <div class="volt-chassis ws-app">
+  <div class="volt-chassis">
     <!-- ==================== TOP HEADER BAR ==================== -->
     <header class="volt-topbar">
       <div class="brand-block">
@@ -31,7 +34,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">VRIL</span>
-          <span class="brand-sub">SIGNAL WORKSTATION</span>
+          <span class="brand-sub">VRIL STUDIO // MODULAR RIG &amp; DECK</span>
         </div>
       </div>
 
@@ -128,60 +131,8 @@
       </div>
     </header>
 
-    <div class="ws-body">
-    <!-- ==================== LIBRARY / PRESET BROWSER ==================== -->
-    <aside class="ws-browser" id="presetBrowser" aria-label="Preset Library">
-      <div class="lib-head">
-        <span class="lib-title">LIBRARY</span>
-        <span class="lib-count" id="presetMatchCount">0</span>
-        <button class="lib-collapse" id="libCollapseBtn" title="Collapse library">&#10094;</button>
-      </div>
-      <div class="lib-search">
-        <span class="deck-search-icon" aria-hidden="true">&#9906;</span>
-        <input type="search" id="presetSearchInput" placeholder="Search presets, rigs, voices…  ( / )" autocomplete="off" />
-        <button class="deck-clear-btn" id="presetSearchClear" title="Clear search" aria-label="Clear search">&times;</button>
-      </div>
-      <div class="lib-scopes" id="libScopes">
-        <button class="lib-scope active" data-scope="all">All</button>
-        <button class="lib-scope" data-scope="fav">&#9733; Favs</button>
-        <button class="lib-scope" data-scope="recent">Recent</button>
-        <button class="lib-scope" data-scope="user">User</button>
-      </div>
-      <details class="lib-facet" open>
-        <summary>GENRE</summary>
-        <div class="deck-pills" id="presetGenrePills"></div>
-      </details>
-      <details class="lib-facet">
-        <summary>DEVICE</summary>
-        <div class="deck-pills" id="presetCategoryPills"></div>
-      </details>
-      <div class="lib-list" id="presetCardGrid"></div>
-    </aside>
-
-    <div class="ws-center">
-    <!-- ==================== HERO VISUALIZER ==================== -->
-    <section class="ws-hero" id="wsHero">
-      <canvas id="heroCanvas"></canvas>
-      <div class="hero-hud">
-        <div class="hero-title">
-          <span class="hero-genre" id="heroGenre">—</span>
-          <span class="hero-name" id="heroName">VRIL</span>
-          <span class="hero-device" id="heroDevice"></span>
-        </div>
-        <div class="hero-modes" id="heroModes">
-          <button class="hero-mode active" data-mode="aurora">Aurora</button>
-          <button class="hero-mode" data-mode="spectrogram">Spectrogram</button>
-          <button class="hero-mode" data-mode="wave">Waveform</button>
-          <button class="hero-mode" data-mode="orbit">Orbit</button>
-        </div>
-      </div>
-      <div class="hero-file" id="heroFile" hidden>
-        <span class="hero-file-name" id="heroFileName"></span>
-        <div class="hero-file-bar" id="heroFileBar"><canvas id="heroFileWave"></canvas><i id="heroFileHead"></i></div>
-        <span class="hero-file-time" id="heroFileTime"></span>
-      </div>
-      <div class="hero-drop" id="heroDrop">Drop audio to process it</div>
-    </section>
+    <!-- Drag & drop overlay for audio files -->
+    <div class="hero-drop" id="heroDrop">Drop audio to process it</div>
 
     <!-- ==================== INTERACTIVE SIGNAL CHAIN STRIP ==================== -->
     <nav class="volt-chain-strip" id="signalChain" aria-label="Signal Chain">
@@ -212,13 +163,17 @@
       <div class="rack-pill" id="rackPillLoud" data-view="repair" title="Loudness normaliser &amp; true-peak ceiling (runs last)"><span class="pill-led"></span><span class="pill-name">LOUDNESS</span><span class="rack-act" id="rackPillLufs"></span></div>
     </nav>
 
+    <!-- ==================== AUDIO FILE DECK (shown when a file is loaded) ==================== -->
+    <section class="file-deck" id="heroFile" hidden>
+      <span class="hero-file-name" id="heroFileName"></span>
+      <div class="hero-file-bar" id="heroFileBar"><canvas id="heroFileWave"></canvas><i id="heroFileHead"></i></div>
+      <span class="hero-file-time" id="heroFileTime"></span>
+    </section>
+
     <!-- ==================== 6 FLAGSHIP STUDIO VIEW TABS ==================== -->
     <div class="volt-view-tabs" role="tablist">
-      <button class="view-tab" data-view="repair" role="tab" aria-selected="false">
-        <span class="tab-dot" style="--c:#34d399"></span>VOICE &amp; REPAIR
-      </button>
       <button class="view-tab active" data-view="all" role="tab" aria-selected="true">
-        <span class="tab-dot" style="--c:#e2e8f0"></span>OVERVIEW
+        <span class="tab-dot" style="--c:#e2e8f0"></span>ALL-IN-ONE DECK
       </button>
       <button class="view-tab" data-view="proq" role="tab" aria-selected="false">
         <span class="tab-dot" style="--c:#f59e0b"></span>PRO-Q DYNAMIC EQ
@@ -230,13 +185,16 @@
         <span class="tab-dot" style="--c:#f43f5e"></span>NEURAL AMP &amp; CAB IR
       </button>
       <button class="view-tab" data-view="pedals" role="tab" aria-selected="false">
-        <span class="tab-dot" style="--c:#a855f7"></span>FX &amp; SPACE
+        <span class="tab-dot" style="--c:#a855f7"></span>PEDALBOARD &amp; SPACE
       </button>
       <button class="view-tab" data-view="analyzer" role="tab" aria-selected="false">
         <span class="tab-dot" style="--c:#10b981"></span>ANALYZER &amp; 3D WATERFALL
       </button>
       <button class="view-tab" data-view="hive" role="tab" aria-selected="false">
         <span class="tab-dot" style="--c:#06b6d4"></span>HIVE SCOPE &amp; MOD MATRIX
+      </button>
+      <button class="view-tab" data-view="repair" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#34d399"></span>VOICE &amp; REPAIR
       </button>
     </div>
 
@@ -264,6 +222,29 @@
             </div>
           </div>
           <div class="repair-modules" id="repairModules"></div>
+          <div class="repair-master">
+            <div class="master-card">
+        <div class="master-head"><span>LOUDNESS</span><span class="mono-tag" id="lufsStd">BS.1770-4</span></div>
+        <div class="lufs-big"><b id="lufsInt">--.-</b><small>LUFS-I</small></div>
+        <canvas id="lufsCanvas"></canvas>
+        <div class="lufs-grid">
+          <div><span>MOMENTARY</span><b id="lufsM">--.-</b></div>
+          <div><span>SHORT-TERM</span><b id="lufsS">--.-</b></div>
+          <div><span>LRA</span><b id="lufsLra">-.-</b></div>
+          <div><span>TRUE PEAK</span><b id="lufsTp">--.-</b></div>
+        </div>
+        <div class="lufs-targets" id="lufsTargets"></div>
+        <button class="wt-btn" id="lufsResetBtn" title="Reset integrated loudness / LRA / true-peak hold">RESET</button>
+      </div>
+      <div class="master-card">
+        <div class="master-head"><span>STEREO FIELD</span><span class="mono-tag" id="corrTag">CORR +1.00</span></div>
+        <canvas id="vectorCanvas"></canvas>
+      </div>
+      <div class="master-card">
+        <div class="master-head"><span>REPAIR ACTIVITY</span></div>
+        <div class="act-list" id="actList"></div>
+      </div>
+          </div>
         </div>
       </section>
 
@@ -787,34 +768,42 @@
         </div>
       </section>
     </main>
-    </div>
-
-    <!-- ==================== MASTER SECTION ==================== -->
-    <aside class="ws-master" aria-label="Master Section">
-      <div class="master-card">
-        <div class="master-head"><span>LOUDNESS</span><span class="mono-tag" id="lufsStd">BS.1770-4</span></div>
-        <div class="lufs-big"><b id="lufsInt">--.-</b><small>LUFS-I</small></div>
-        <canvas id="lufsCanvas"></canvas>
-        <div class="lufs-grid">
-          <div><span>MOMENTARY</span><b id="lufsM">--.-</b></div>
-          <div><span>SHORT-TERM</span><b id="lufsS">--.-</b></div>
-          <div><span>LRA</span><b id="lufsLra">-.-</b></div>
-          <div><span>TRUE PEAK</span><b id="lufsTp">--.-</b></div>
-        </div>
-        <div class="lufs-targets" id="lufsTargets"></div>
-        <button class="lib-scope" id="lufsResetBtn" title="Reset integrated loudness / LRA / true-peak hold">RESET</button>
-      </div>
-      <div class="master-card">
-        <div class="master-head"><span>STEREO FIELD</span><span class="mono-tag" id="corrTag">CORR +1.00</span></div>
-        <canvas id="vectorCanvas"></canvas>
-      </div>
-      <div class="master-card">
-        <div class="master-head"><span>REPAIR ACTIVITY</span></div>
-        <div class="act-list" id="actList"></div>
-      </div>
-    </aside>
-    </div>
   </div>
 
+  <!-- ==================== FULL-WIDTH PRESET DECK BROWSER OVERLAY ==================== -->
+  <div class="preset-deck-overlay" id="presetDeckOverlay" aria-hidden="true">
+    <div class="preset-deck-modal" role="dialog" aria-modal="true" aria-label="VRIL Preset Deck Browser">
+      <div class="deck-modal-header">
+        <div class="deck-title-block">
+          <span class="badge-deck">VRIL PRESET DECK</span>
+          <span class="deck-match-count" id="presetMatchCount">360 presets</span>
+        </div>
+        <div class="deck-search-wrap">
+          <span class="deck-search-icon" aria-hidden="true">&#128269;</span>
+          <input
+            type="search"
+            id="presetSearchInput"
+            placeholder="Search amps, pedals, flangers, compressors, voice &amp; repair, THR-II rigs..."
+            autocomplete="off"
+          />
+          <button class="deck-clear-btn" id="presetSearchClear" title="Clear search" aria-label="Clear search">&times;</button>
+        </div>
+        <button class="deck-close-btn" id="closePresetDeckBtn" title="Close Preset Deck (Esc)">ESC &times;</button>
+      </div>
+
+      <div class="deck-filters">
+        <div class="deck-filter-row">
+          <span class="deck-filter-label">GENRE</span>
+          <div class="deck-pills" id="presetGenrePills"></div>
+        </div>
+        <div class="deck-filter-row">
+          <span class="deck-filter-label">DEVICE</span>
+          <div class="deck-pills" id="presetCategoryPills"></div>
+        </div>
+      </div>
+
+      <div class="preset-card-grid" id="presetCardGrid"></div>
+    </div>
+  </div>
 </body>
 </html>
