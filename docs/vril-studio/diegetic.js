@@ -29,6 +29,10 @@
       <radialGradient id="dgDrop" cx="0.5" cy="0.5" r="0.5">
         <stop offset="0.5" stop-color="rgba(0,0,0,0.55)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>
       </radialGradient>
+      <linearGradient id="vfCapH" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#4a4f58"/><stop offset="0.1" stop-color="#2a2e35"/>
+        <stop offset="0.5" stop-color="#16181c"/><stop offset="0.9" stop-color="#0b0c0f"/><stop offset="1" stop-color="#000"/>
+      </linearGradient>
       <linearGradient id="dgGlass" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stop-color="rgba(255,255,255,0.22)"/><stop offset="0.18" stop-color="rgba(255,255,255,0.05)"/>
         <stop offset="0.7" stop-color="rgba(255,255,255,0.02)"/><stop offset="0.88" stop-color="rgba(255,255,255,0.14)"/>
@@ -230,8 +234,58 @@
     apply(st);
   }
 
+  // ---------- horizontal TouchOSC-size sliders with hardware caps (wraps native ranges) ----------
+  function enhanceRanges() {
+    document.querySelectorAll('input[type="range"]').forEach((inp) => {
+      if (inp.dataset.dgs) return;
+      inp.dataset.dgs = '1';
+      const box = document.createElement('span');
+      box.className = 'dg-slider';
+      inp.parentNode.insertBefore(box, inp);
+      box.appendChild(inp);
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'dg-slider-svg');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      box.prepend(svg);
+      const draw = () => {
+        const w = box.clientWidth, h = box.clientHeight;
+        if (!w) return;
+        const min = +inp.min || 0, max = +inp.max || 100;
+        const v = (+inp.value - min) / (max - min || 1);
+        const capW = 22, x0 = 4 + capW / 2, x1 = w - 4 - capW / 2;
+        const cx = x0 + v * (x1 - x0);
+        let ticks = '';
+        for (let i = 0; i <= 20; i++) {
+          const x = x0 + (i / 20) * (x1 - x0), maj = i % 5 === 0;
+          ticks += `<line x1="${x.toFixed(1)}" y1="6" x2="${x.toFixed(1)}" y2="${maj ? 11 : 9}"/><line x1="${x.toFixed(1)}" y1="${h - 6}" x2="${x.toFixed(1)}" y2="${h - (maj ? 11 : 9)}"/>`;
+        }
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        svg.innerHTML = `
+          <rect class="s-bezel" x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="8"/>
+          <rect class="s-well" x="3" y="3" width="${w - 6}" height="${h - 6}" rx="6"/>
+          <rect class="s-fill" x="4" y="4" width="${Math.max(0, cx - 4).toFixed(1)}" height="${h - 8}" rx="5"/>
+          <g class="s-ticks">${ticks}</g>
+          <line class="s-groove" x1="${x0}" y1="${h / 2}" x2="${x1}" y2="${h / 2}"/>
+          <rect class="s-outline" x="3" y="3" width="${w - 6}" height="${h - 6}" rx="6"/>
+          <g transform="translate(${(cx - capW / 2).toFixed(1)} 3)">
+            <rect x="1" y="2" width="${capW}" height="${h - 6}" rx="3.5" fill="rgba(0,0,0,0.6)"/>
+            <rect class="s-cap" x="0" y="0" width="${capW}" height="${h - 6}" rx="3.5"/>
+            ${[0.18, 0.28, 0.38, 0.62, 0.72, 0.82].map((f) => `<rect x="3" y="${((h - 6) * f).toFixed(1)}" width="${capW - 6}" height="1" fill="rgba(0,0,0,0.6)"/><rect x="3" y="${((h - 6) * f + 1).toFixed(1)}" width="${capW - 6}" height="0.6" fill="rgba(255,255,255,0.1)"/>`).join('')}
+            <rect class="s-led" x="${capW / 2 - 1.2}" y="3" width="2.4" height="${h - 12}" rx="1.2"/>
+          </g>`;
+      };
+      inp.addEventListener('input', draw);
+      new ResizeObserver(draw).observe(box);
+      let last = inp.value;
+      setInterval(() => { if (inp.value !== last) { last = inp.value; draw(); } }, 250);
+      draw();
+    });
+  }
+
   function init() {
     sharedDefs();
+    enhanceRanges();
+    new MutationObserver(() => enhanceRanges()).observe(document.body, { childList: true, subtree: true });
     ctrlSwitch();
     chassis();
     decoratePedals();

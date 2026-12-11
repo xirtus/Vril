@@ -391,19 +391,22 @@ body {
 /* ==================== FADER MODE (TouchOSC-size, Eurorack-real) ==================== */
 .v-knob .k-fader { display: none; }
 body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob) > svg:first-child { display: none; }
-body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob) .k-fader { display: block; width: 46px; height: 166px; overflow: visible; }
-body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob) { width: 66px; cursor: ns-resize; }
-.k-fader .f-plate {
-  fill: #c9ced6; stroke: rgba(0, 0, 0, 0.7); stroke-width: 0.8;
+body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob) .k-fader { display: block; width: 58px; height: 190px; overflow: visible; }
+body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob) { width: 74px; cursor: ns-resize; }
+.k-fader .f-bezel { fill: url(#vfBezel); stroke: #000; stroke-width: 1; }
+.k-fader .f-well { fill: #06080c; }
+.k-fader .f-fill { fill: color-mix(in srgb, var(--knob-color, #38bdf8) 30%, transparent); }
+.k-fader .f-ticks line { stroke: color-mix(in srgb, var(--knob-color, #38bdf8) 45%, #6b7686); stroke-width: 0.8; opacity: 0.7; }
+.k-fader .f-groove { stroke: color-mix(in srgb, var(--knob-color, #38bdf8) 60%, transparent); stroke-width: 1.2; }
+.k-fader .f-outline {
+  fill: none; stroke: var(--knob-color, #38bdf8); stroke-width: 1.6;
+  filter: drop-shadow(0 0 3px var(--knob-color, #38bdf8));
 }
-.k-fader .f-plate { fill: url(#vfPlate); }
-.k-fader .f-ticks line { stroke: #2a2f37; stroke-width: 0.9; }
-.k-fader .f-slot { fill: #050608; stroke: rgba(0, 0, 0, 0.9); stroke-width: 0.6; }
-.k-fader .f-fill {
-  fill: var(--knob-color, #38bdf8);
+.k-fader .f-led {
+  fill: color-mix(in srgb, var(--knob-color, #38bdf8) 75%, #fff);
   filter: drop-shadow(0 0 2px var(--knob-color, #38bdf8)) drop-shadow(0 0 5px var(--knob-color, #38bdf8));
 }
-.v-knob:active .k-fader .f-cap { filter: brightness(1.25); }
+.v-knob:active .k-fader .f-cap { filter: brightness(1.3); }
 
 /* control-style switch in the top bar */
 .dg-ctrl-switch { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
@@ -510,3 +513,24 @@ input[type="range"]::-webkit-slider-thumb {
 .deck-grid-all #view-pedals .pedalboard-deck { zoom: 0.5; padding: 30px 24px !important; gap: 30px 28px !important; }
 .deck-grid-all #view-pedals .stompbox { flex: 0 0 236px !important; max-width: 236px; }
 .deck-grid-all #view-repair { padding-top: 40px !important; }
+
+/* ==================== horizontal TouchOSC sliders (diegetic.js enhanceRanges) ==================== */
+.dg-slider { position: relative; display: inline-block; height: 46px; min-width: 120px; flex: 1; --sc: var(--rng, #38bdf8); vertical-align: middle; }
+.dg-slider-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dg-slider input[type="range"] {
+  position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0;
+  opacity: 0; cursor: ew-resize; z-index: 1;
+}
+.dg-slider .s-bezel { fill: url(#vfBezel); stroke: #000; }
+.dg-slider .s-well { fill: #06080c; }
+.dg-slider .s-fill { fill: color-mix(in srgb, var(--sc) 30%, transparent); }
+.dg-slider .s-ticks line { stroke: color-mix(in srgb, var(--sc) 45%, #6b7686); stroke-width: 0.8; opacity: 0.7; }
+.dg-slider .s-groove { stroke: color-mix(in srgb, var(--sc) 60%, transparent); stroke-width: 1.2; }
+.dg-slider .s-outline { fill: none; stroke: var(--sc); stroke-width: 1.6; filter: drop-shadow(0 0 3px var(--sc)); }
+.dg-slider .s-cap { fill: url(#vfCapH); stroke: #000; stroke-width: 0.8; }
+.dg-slider .s-led { fill: color-mix(in srgb, var(--sc) 75%, #fff); filter: drop-shadow(0 0 2px var(--sc)) drop-shadow(0 0 5px var(--sc)); }
+.dg-slider:active .s-cap { filter: brightness(1.3); }
+.mini-slider-wrap .dg-slider { width: 160px; flex: 0 0 160px; }
+.mini-slider-wrap { height: 54px !important; }
+.mod-sliders label { gap: 8px !important; }
+.mod-sliders .dg-slider { height: 40px; }
