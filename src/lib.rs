@@ -1,0 +1,26 @@
+//! VOLKER — Zero-Dependency Pure-Rust Modular Signal Chain, Neural Amp (.nam/.aidax),
+//! Partitioned FFT Cab IR, Analog Pedalboard, Dynamics, Dynamic EQ & Studio FX Engine.
+//!
+//! Licensed under GPL-3.0-or-later.
+
+pub mod analog;
+pub mod chain;
+pub mod dsp;
+pub mod dynamics;
+pub mod effect;
+pub mod eq;
+pub mod ir;
+pub mod modfx;
+pub mod neural;
+pub mod profiler;
+pub mod restore;
+pub mod space;
+pub mod telemetry;
+pub mod wear;
+
+#[cfg(target_arch = "wasm32")]
+pub mod wasm_rt;
+
+pub use chain::{SlotId, VolkerChain, NUM_SLOTS, PRESET_NAMES};
+pub use effect::{ControlGroup, ControlSpec, VoltEffect};
+pub use telemetry::VoltTelemetry;

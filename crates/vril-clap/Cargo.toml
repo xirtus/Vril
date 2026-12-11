@@ -1,0 +1,12 @@
+[package]
+name = "vril-clap"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency pure-Rust CLAP 1.2 stereo audio-effect plugin for VRIL"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+vril = { path = "../.." }
