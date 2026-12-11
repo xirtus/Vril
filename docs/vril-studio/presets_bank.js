@@ -13,7 +13,7 @@ window.VRIL_PRESET_BANK = [
     "device": "BL-20 / ADA Jet Flanger",
     "desc": "Razor-sharp positive-feedback exponential BBD jet-plane comb sweep inspired by Discovery.",
     "wear": 0.08,
-    "master": 0.5313,
+    "master": 0.5195,
     "activeSlots": [
       3,
       4,
@@ -287,7 +287,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pro-Q 4 Dynamic EQ + Limiter",
     "desc": "Surgical 8-band mastering polish with sub cleanup, dynamic mud control, air shelf, and brickwall ceiling.",
     "wear": 0.0,
-    "master": 0.52,
+    "master": 0.5144,
     "activeSlots": [
       5,
       6
@@ -371,7 +371,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Silicon OD -> Tweed Deluxe -> 1x12 -> Spring",
     "desc": "Warm, woody 1957 Tweed Deluxe breakup with spongy tube sag, silicon push, and spring drip.",
     "wear": 0.22,
-    "master": 0.399,
+    "master": 0.4224,
     "activeSlots": [
       1,
       2,
@@ -445,7 +445,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Hard-Clip / Fuzz -> Clean Twin -> JUN-6 Chorus",
     "desc": "Signature Seattle quiet-verse/loud-chorus rig pairing snarling grunge drive with swirly analog chorus.",
     "wear": 0.16,
-    "master": 0.2473,
+    "master": 0.2392,
     "activeSlots": [
       1,
       2,
@@ -509,7 +509,7 @@ window.VRIL_PRESET_BANK = [
     "device": "RE-201 Tape Echo + Spring-636",
     "desc": "Multi-head dub tape delay with warm tape saturation, flutter, and drippy Spring-636 tank.",
     "wear": 0.32,
-    "master": 0.2533,
+    "master": 0.7106,
     "activeSlots": [
       9,
       10
@@ -547,7 +547,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Plexi Lead + Through-Zero BBD",
     "desc": "Cranked Brown-Sound Plexi roaring through a dramatic through-zero negative-feedback jet flanger.",
     "wear": 0.16,
-    "master": 0.2661,
+    "master": 0.2493,
     "activeSlots": [
       0,
       2,
@@ -676,7 +676,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Acid 303 Clipper",
     "desc": "Squelchy asymmetric WDF diode overdrive sculpted for acid basslines and techno synth leads.",
     "wear": 0.1,
-    "master": 0.4766,
+    "master": 0.4711,
     "activeSlots": [
       1,
       5,
@@ -746,7 +746,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Bass SVT -> 4x10 Bass -> VCA -> Pro-Q",
     "desc": "Snappy, hi-fi slap & pop bass rig with deep 55 Hz anchor, tight 4x10 punch, and glassy pop highs.",
     "wear": 0.06,
-    "master": 0.52,
+    "master": 0.5446,
     "activeSlots": [
       3,
       4,
@@ -832,7 +832,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF OD + ADA Jet Flanger",
     "desc": "Saturated WDF silicon overdrive slammed into a resonant positive-feedback BBD jet sweep.",
     "wear": 0.14,
-    "master": 0.5707,
+    "master": 0.5534,
     "activeSlots": [
       1,
       5,
@@ -879,7 +879,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Fuzz -> Brit Crunch -> Gritty BBD Flanger",
     "desc": "Sludgy Seattle lead: germanium fuzz into a cranked British crunch, then a dark, saturated BBD flanger with heavy positive regeneration.",
     "wear": 0.16,
-    "master": 0.2918,
+    "master": 0.2825,
     "activeSlots": [
       0,
       1,
@@ -942,7 +942,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Plexi Crunch -> Gritty Negative BBD",
     "desc": "Late-70s rack-flanger grind on a crunchy Plexi: slow, throaty negative-feedback sweep with BBD hiss and bite.",
     "wear": 0.18,
-    "master": 0.303,
+    "master": 0.2976,
     "activeSlots": [
       2,
       4,
@@ -1057,7 +1057,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Negative BBD + Plate-140",
     "desc": "Lush gothic post-punk shimmer pairing slow negative-feedback BBD flanging with huge Plate-140 tail.",
     "wear": 0.14,
-    "master": 0.6026,
+    "master": 0.5836,
     "activeSlots": [
       2,
       4,
@@ -1144,7 +1144,7 @@ window.VRIL_PRESET_BANK = [
     "device": "EHX Electric Mistress BBD",
     "desc": "Silvery, chimey 70s Gilmour/Summers filter-matrix flanger with gentle positive resonance.",
     "wear": 0.1,
-    "master": 0.5062,
+    "master": 0.5155,
     "activeSlots": [
       3,
       4,
@@ -1200,7 +1200,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Roland SBF-325 Rack BBD",
     "desc": "Crisp rackmount stereo BBD chorus-flanger for synths, Rhodes, and studio drum overheads.",
     "wear": 0.05,
-    "master": 0.5843,
+    "master": 0.5705,
     "activeSlots": [
       7
     ],
@@ -1229,7 +1229,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Envelope-Tracked BBD Flanger",
     "desc": "Pick-attack envelope follower drives the BBD comb frequency for rubbery funk sweeps.",
     "wear": 0.06,
-    "master": 0.4918,
+    "master": 0.4855,
     "activeSlots": [
       3,
       4,
@@ -1275,7 +1275,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Roland JUN-6 Dual BBD Chorus",
     "desc": "Iconic warm analog Juno-60 dual-BBD stereo chorus for widening pads, keys, and clean guitars.",
     "wear": 0.08,
-    "master": 0.6193,
+    "master": 0.6052,
     "activeSlots": [
       8
     ],
@@ -1302,7 +1302,7 @@ window.VRIL_PRESET_BANK = [
     "device": "JC-120 Stereo Chorus Rig",
     "desc": "Crystalline solid-state-style clean tone bathed in wide, liquid stereo BBD chorus.",
     "wear": 0.04,
-    "master": 0.5275,
+    "master": 0.5362,
     "activeSlots": [
       3,
       4,
@@ -1356,7 +1356,7 @@ window.VRIL_PRESET_BANK = [
     "device": "BI-TRON 24-Stage Phaser",
     "desc": "Deep 24-stage all-pass analog phase shifter with chewy vocal resonance and stereo motion.",
     "wear": 0.1,
-    "master": 0.6054,
+    "master": 0.5803,
     "activeSlots": [
       8
     ],
@@ -1383,7 +1383,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Plexi + Optical Phaser Swirl",
     "desc": "Throbbing asymmetrical 1969 psychedelic swirl into a singing British Plexi stack.",
     "wear": 0.22,
-    "master": 0.3276,
+    "master": 0.3135,
     "activeSlots": [
       1,
       2,
@@ -1447,7 +1447,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Mutron Envelope Auto-Wah",
     "desc": "Quacky, vocal envelope-triggered resonant bandpass filter built for mothership funk riffs.",
     "wear": 0.08,
-    "master": 0.52,
+    "master": 0.4857,
     "activeSlots": [
       3,
       4,
@@ -1501,7 +1501,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Bass SVT + Envelope Filter",
     "desc": "Sub-heavy space-bass envelope filter with juicy resonance and punchy VCA compression.",
     "wear": 0.1,
-    "master": 0.52,
+    "master": 0.5124,
     "activeSlots": [
       3,
       4,
@@ -1555,7 +1555,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Clean Twin + Optical Tremolo",
     "desc": "Warm tube-bias harmonic tremolo floating over a glassy Clean Twin and drippy Spring-636.",
     "wear": 0.18,
-    "master": 0.7667,
+    "master": 0.7531,
     "activeSlots": [
       2,
       4,
@@ -1611,7 +1611,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Hard Chop Trem + Spring-636",
     "desc": "Deep rhythmic chopper tremolo drenched in cavernous vintage surf spring reverb.",
     "wear": 0.16,
-    "master": 0.6014,
+    "master": 0.567,
     "activeSlots": [
       2,
       4,
@@ -1667,7 +1667,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Slow BBD Flange + Hall Wash",
     "desc": "Hypnotic glacial BBD flanger melting into a modulated Concert Hall wall of sound.",
     "wear": 0.2,
-    "master": 0.3462,
+    "master": 0.412,
     "activeSlots": [
       2,
       4,
@@ -1808,7 +1808,7 @@ window.VRIL_PRESET_BANK = [
     "device": "VM-COMP Vari-Mu Punch",
     "desc": "Slow-attack tube drum bus compression that lets kick/snare transients snap while gluing room mics.",
     "wear": 0.14,
-    "master": 0.3835,
+    "master": 0.3737,
     "activeSlots": [
       5
     ],
@@ -1841,7 +1841,7 @@ window.VRIL_PRESET_BANK = [
     "device": "VM-COMP Vari-Mu",
     "desc": "Gentle, musical Vari-Mu leveling that adds transformer body to fingerpicked acoustic instruments.",
     "wear": 0.08,
-    "master": 0.5698,
+    "master": 0.5635,
     "activeSlots": [
       5
     ],
@@ -1874,7 +1874,7 @@ window.VRIL_PRESET_BANK = [
     "device": "FET 1176 All-Buttons",
     "desc": "Explosive 'British Mode' 1176 parallel room-mic smash with aggressive harmonic pumping.",
     "wear": 0.14,
-    "master": 0.6168,
+    "master": 0.6223,
     "activeSlots": [
       5
     ],
@@ -1940,7 +1940,7 @@ window.VRIL_PRESET_BANK = [
     "device": "FET 1176 Transient",
     "desc": "Medium-slow attack lets the stick transient whip through before clamping the snare ring.",
     "wear": 0.08,
-    "master": 0.5887,
+    "master": 0.5825,
     "activeSlots": [
       5
     ],
@@ -2105,7 +2105,7 @@ window.VRIL_PRESET_BANK = [
     "device": "VCA 4000 G-Bus",
     "desc": "Classic 4:1 slow-attack, auto-release VCA mix bus glue for crisp punch and stereo cohesion.",
     "wear": 0.04,
-    "master": 0.6316,
+    "master": 0.6375,
     "activeSlots": [
       5
     ],
@@ -2171,7 +2171,7 @@ window.VRIL_PRESET_BANK = [
     "device": "VCA 2:1 Gentle Glue",
     "desc": "Transparent 2:1 VCA leveling that locks synths, guitars, and drums into one polished record.",
     "wear": 0.04,
-    "master": 0.4619,
+    "master": 0.4489,
     "activeSlots": [
       5
     ],
@@ -2237,7 +2237,7 @@ window.VRIL_PRESET_BANK = [
     "device": "VCA Pumping Bus",
     "desc": "Aggressive fast-release club compressor tuned to breathe and pump in time with four-on-the-floor kicks.",
     "wear": 0.04,
-    "master": 0.6442,
+    "master": 0.6365,
     "activeSlots": [
       5
     ],
@@ -2336,7 +2336,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF TS808 Overdrive",
     "desc": "Low drive, high level, 720 Hz mid-hump tighten-up boost for modern high-gain metal amps.",
     "wear": 0.06,
-    "master": 0.185,
+    "master": 0.1914,
     "activeSlots": [
       1
     ],
@@ -2415,7 +2415,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Symmetric Silicon OD",
     "desc": "Open, touch-sensitive 1N4148 symmetric silicon overdrive with natural clean blend.",
     "wear": 0.1,
-    "master": 0.3478,
+    "master": 0.3406,
     "activeSlots": [
       1,
       2,
@@ -2503,7 +2503,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Hard-Clip RAT",
     "desc": "Raw, snarling hard-clipping distortion with 1.4 kHz grind straight out of 1992 Seattle.",
     "wear": 0.16,
-    "master": 0.2034,
+    "master": 0.1969,
     "activeSlots": [
       1,
       2,
@@ -2547,7 +2547,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Hard-Clip DS-1",
     "desc": "Buzzsaw hard-clipping diode distortion with bright scooped bite for fast power-chord punk.",
     "wear": 0.12,
-    "master": 0.1914,
+    "master": 0.1844,
     "activeSlots": [
       0,
       1,
@@ -2598,7 +2598,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Germanium Fuzz",
     "desc": "Singing, wooly germanium transistor fuzz that cleans up with dynamics and roars at full tilt.",
     "wear": 0.24,
-    "master": 0.2955,
+    "master": 0.2858,
     "activeSlots": [
       1,
       2,
@@ -2652,7 +2652,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Germanium Wall Fuzz",
     "desc": "Infinite violin-like sustain fuzz wall flowing into huge Plate-140 reverb for shoegaze chords.",
     "wear": 0.18,
-    "master": 0.2593,
+    "master": 0.2536,
     "activeSlots": [
       1,
       2,
@@ -2706,7 +2706,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Crushed Doom Fuzz",
     "desc": "Seismic sub-heavy stoner/doom fuzz saturating a sagging tube power stage.",
     "wear": 0.22,
-    "master": 0.2868,
+    "master": 0.2747,
     "activeSlots": [
       1,
       2,
@@ -2791,7 +2791,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Warm OD + Tape Wear",
     "desc": "Gentle low-drive diode warmth paired with analog tape wow, flutter, and iron inductor tone.",
     "wear": 0.48,
-    "master": 0.4006,
+    "master": 0.455,
     "activeSlots": [
       1,
       6,
@@ -2897,7 +2897,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Transparent Clean Boost",
     "desc": "Sparkling low-gain preamp boost that adds glassy snap and harmonic presence to rhythm chords.",
     "wear": 0.04,
-    "master": 0.4828,
+    "master": 0.4744,
     "activeSlots": [
       1,
       5
@@ -2932,7 +2932,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Hysteresis Gate + TS808",
     "desc": "Djent-tight front-end noise gate feeding a 320 Hz high-passed Tube Screamer boost.",
     "wear": 0.04,
-    "master": 0.1728,
+    "master": 0.179,
     "activeSlots": [
       0,
       1
@@ -3073,7 +3073,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Console Preamp + Spring",
     "desc": "Warm overdriven console preamp grit feeding a dark dub spring tank.",
     "wear": 0.28,
-    "master": 0.386,
+    "master": 0.3806,
     "activeSlots": [
       1,
       6,
@@ -3202,7 +3202,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pro-Q 4 Dynamic De-Mud",
     "desc": "Transparent dynamic dips at 180 Hz and 340 Hz that only engage when low-mid buildup swells.",
     "wear": 0.0,
-    "master": 0.7476,
+    "master": 0.7648,
     "activeSlots": [
       6
     ],
@@ -3261,7 +3261,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pro-Q 4 M/S Widener",
     "desc": "Monos sub bass below 110 Hz on Side while adding 2.8 dB glossy Side air above 4 kHz.",
     "wear": 0.0,
-    "master": 0.757,
+    "master": 0.7902,
     "activeSlots": [
       6
     ],
@@ -3320,7 +3320,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pro-Q 4 Dynamic De-Harsh",
     "desc": "Targeted dynamic bells at 2.8 kHz, 3.5 kHz, and 5.4 kHz smooth out fizzy guitars and cymbals.",
     "wear": 0.0,
-    "master": 0.5099,
+    "master": 0.5195,
     "activeSlots": [
       6
     ],
@@ -3372,7 +3372,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pultec EQP-1A Tube",
     "desc": "Classic simultaneous 60 Hz low-shelf boost and 160 Hz dip for massive, clean low-end punch.",
     "wear": 0.1,
-    "master": 0.5912,
+    "master": 0.598,
     "activeSlots": [
       6
     ],
@@ -3431,7 +3431,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pultec EQP-1A Air",
     "desc": "Tube-warmed 12 kHz broad high-shelf shimmer with gentle 80 Hz weight for effortless polish.",
     "wear": 0.1,
-    "master": 0.7269,
+    "master": 0.7559,
     "activeSlots": [
       6
     ],
@@ -3476,7 +3476,7 @@ window.VRIL_PRESET_BANK = [
     "device": "1073 Iron Inductor EQ",
     "desc": "Thick transformer-coupled 110 Hz low shelf, creamy 1.6 kHz mid push, and classic 12 kHz shelf.",
     "wear": 0.14,
-    "master": 0.4863,
+    "master": 0.4949,
     "activeSlots": [
       6
     ],
@@ -3535,7 +3535,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pro-Q 4 Metal Guitar EQ",
     "desc": "HPF at 85 Hz, dynamic palm-mute choke control at 165 Hz, and 9.5 kHz high cut to kill cab fizz.",
     "wear": 0.0,
-    "master": 0.4901,
+    "master": 0.4984,
     "activeSlots": [
       6
     ],
@@ -3660,7 +3660,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pro-Q 4 Bass Sculpt",
     "desc": "Locks 55 Hz sub weight, scoops 240 Hz wooliness, and boosts 900 Hz / 2.2 kHz finger articulation.",
     "wear": 0.0,
-    "master": 0.554,
+    "master": 0.5621,
     "activeSlots": [
       6
     ],
@@ -3726,7 +3726,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Pro-Q 4 Club Low-End",
     "desc": "Tight 30 Hz sub-cut, 52 Hz chest thump, 280 Hz boxiness scoop, and crisp 3.8 kHz beater click.",
     "wear": 0.0,
-    "master": 0.5566,
+    "master": 0.5654,
     "activeSlots": [
       6
     ],
@@ -3904,7 +3904,7 @@ window.VRIL_PRESET_BANK = [
     "device": "RE-201 Single-Head Slap",
     "desc": "Tight 95 ms single-head Sun Studios tape slapback with gentle magnetic warmth.",
     "wear": 0.22,
-    "master": 0.6921,
+    "master": 0.769,
     "activeSlots": [
       9
     ],
@@ -3932,7 +3932,7 @@ window.VRIL_PRESET_BANK = [
     "device": "RE-201 Multi-Head + Hall",
     "desc": "Atmospheric dotted-8th stereo ping-pong tape repeats melting into a spacious Concert Hall.",
     "wear": 0.18,
-    "master": 0.354,
+    "master": 0.6306,
     "activeSlots": [
       9,
       10
@@ -3970,7 +3970,7 @@ window.VRIL_PRESET_BANK = [
     "device": "RE-201 Ping-Pong + Hall",
     "desc": "Hypnotic Basic Channel-style filtered stereo tape echo for dub techno stabs and chords.",
     "wear": 0.2,
-    "master": 0.2536,
+    "master": 0.7909,
     "activeSlots": [
       9,
       10
@@ -4008,7 +4008,7 @@ window.VRIL_PRESET_BANK = [
     "device": "RE-201 High-Feedback Wash",
     "desc": "Edge-of-oscillation magnetic tape feedback blooming into psychedelic dub clouds.",
     "wear": 0.38,
-    "master": 0.2151,
+    "master": 0.7465,
     "activeSlots": [
       9,
       10
@@ -4046,7 +4046,7 @@ window.VRIL_PRESET_BANK = [
     "device": "EMT Plate-140 Studio",
     "desc": "Dense, bright mechanical steel plate tail with 35 ms pre-delay so vocals stay clear and upfront.",
     "wear": 0.08,
-    "master": 0.5601,
+    "master": 0.571,
     "activeSlots": [
       10
     ],
@@ -4073,7 +4073,7 @@ window.VRIL_PRESET_BANK = [
     "device": "EMT Plate-140 Modulated",
     "desc": "Long, glossy modulated steel plate reverb crafted for 80s poly-synths and arpeggios.",
     "wear": 0.08,
-    "master": 0.669,
+    "master": 0.6592,
     "activeSlots": [
       10
     ],
@@ -4127,7 +4127,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Spring-636 Vintage Tank",
     "desc": "Splashy, dispersive 1963 outboard spring tank with authentic metallic chirp and surf drip.",
     "wear": 0.2,
-    "master": 0.5642,
+    "master": 0.5775,
     "activeSlots": [
       10
     ],
@@ -4154,7 +4154,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Spring-636 King Tubby Tank",
     "desc": "Dark, resonant Kingston-style spring tank built for rimshot splashes and off-beat skanks.",
     "wear": 0.28,
-    "master": 0.656,
+    "master": 0.6478,
     "activeSlots": [
       10
     ],
@@ -4316,7 +4316,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Gate -> Tube Hi-Gain -> 4x12 V30",
     "desc": "Razor-sharp scooped-mid 1986 thrash rhythm machine with tight palm-mute attack.",
     "wear": 0.08,
-    "master": 0.1884,
+    "master": 0.1616,
     "activeSlots": [
       0,
       1,
@@ -4402,7 +4402,7 @@ window.VRIL_PRESET_BANK = [
     "device": "TS808 -> Neural Hi-Gain -> Stereo Echo + Plate",
     "desc": "Smooth, vocal high-gain shred lead with singing sustain, stereo tape echo, and studio plate.",
     "wear": 0.06,
-    "master": 0.1619,
+    "master": 0.1732,
     "activeSlots": [
       0,
       1,
@@ -4566,7 +4566,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Germanium Fuzz -> Plexi Sag -> 4x12",
     "desc": "Massive fuzzed-out down-tuned riff wall with spongy power-tube sag and dark room ambience.",
     "wear": 0.22,
-    "master": 0.3214,
+    "master": 0.3105,
     "activeSlots": [
       1,
       2,
@@ -4620,7 +4620,7 @@ window.VRIL_PRESET_BANK = [
     "device": "TS808 -> Clean Twin -> 2x12 -> Spring",
     "desc": "Thick, glassy Texas blues lead tone with cranked Clean Twin headroom pushed by a TS808.",
     "wear": 0.18,
-    "master": 0.3165,
+    "master": 0.3065,
     "activeSlots": [
       1,
       2,
@@ -4674,7 +4674,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Tweed Crunch -> Slapback -> Spring",
     "desc": "Raw Chess Records Chicago blues combo bark with subtle tape slapback and warm cabinet sag.",
     "wear": 0.26,
-    "master": 0.3669,
+    "master": 0.388,
     "activeSlots": [
       2,
       4,
@@ -4785,7 +4785,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Big Muff Fuzz -> Plexi -> 4x12 V30",
     "desc": "Colossal Siamese-Dream-inspired op-amp fuzz wall roaring through a cranked 4x12 stack.",
     "wear": 0.18,
-    "master": 0.2458,
+    "master": 0.2351,
     "activeSlots": [
       1,
       2,
@@ -4867,7 +4867,7 @@ window.VRIL_PRESET_BANK = [
     "device": "British Crunch -> 2x12 Blue -> Tape Echo",
     "desc": "Jangly, swaggering Manchester Britpop crunch with shimmering 2x12 British Blue chime.",
     "wear": 0.14,
-    "master": 0.2833,
+    "master": 0.293,
     "activeSlots": [
       1,
       2,
@@ -4932,7 +4932,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Edge of Breakup -> Phaser -> Tape Echo -> Hall",
     "desc": "Textural Oxford art-rock clean-crunch layered with slow phaser, stereo tape repeats, and hall tail.",
     "wear": 0.16,
-    "master": 0.3579,
+    "master": 0.4752,
     "activeSlots": [
       3,
       4,
@@ -4997,7 +4997,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Plexi Lead -> 4x12 V30 -> Plate-140",
     "desc": "Roaring cranked British 100W Plexi stack with natural power-tube bloom and arena plate tail.",
     "wear": 0.18,
-    "master": 0.2705,
+    "master": 0.2524,
     "activeSlots": [
       2,
       4,
@@ -5043,7 +5043,7 @@ window.VRIL_PRESET_BANK = [
     "device": "British Crunch -> 4x12 -> Tight Room",
     "desc": "Punchy, dry, mid-forward rock rhythm crunch with zero fluff—all dynamics and right-hand attack.",
     "wear": 0.12,
-    "master": 0.3488,
+    "master": 0.3341,
     "activeSlots": [
       0,
       2,
@@ -5106,7 +5106,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Fuzz -> Clean Twin -> BBD Flange -> Tape Echo -> Hall",
     "desc": "Soaring violin-sustain lead tone bathed in subtle Electric Mistress shimmer and lush stereo echo.",
     "wear": 0.16,
-    "master": 0.2983,
+    "master": 0.3288,
     "activeSlots": [
       1,
       2,
@@ -5183,7 +5183,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Tweed Cranked -> 1x12 -> Slapback -> Plate",
     "desc": "Small cranked vintage studio combo roaring into a room mic with tape slap and classic plate.",
     "wear": 0.26,
-    "master": 0.3059,
+    "master": 0.3222,
     "activeSlots": [
       2,
       4,
@@ -5240,7 +5240,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Clean Twin -> Opto Comp -> BBD Flange -> Tape Echo",
     "desc": "Sparkling Andy Summers compressed clean arpeggios with glassy flanger and stereo tape echo.",
     "wear": 0.1,
-    "master": 0.5016,
+    "master": 0.5671,
     "activeSlots": [
       2,
       4,
@@ -5317,7 +5317,7 @@ window.VRIL_PRESET_BANK = [
     "device": "British Crunch -> JUN-6 Chorus -> Plate-140",
     "desc": "Driving Manchester synth-rock guitar and bass hook tone drenched in lush JUN-6 stereo chorus.",
     "wear": 0.1,
-    "master": 0.3076,
+    "master": 0.2946,
     "activeSlots": [
       2,
       4,
@@ -5435,7 +5435,7 @@ window.VRIL_PRESET_BANK = [
     "device": "VM-COMP -> BBD Flange -> Ping-Pong -> Plate",
     "desc": "Retro neon synthwave bus chain turning any mono synth or guitar into a widescreen 1984 soundtrack.",
     "wear": 0.14,
-    "master": 0.4588,
+    "master": 0.599,
     "activeSlots": [
       5,
       7,
@@ -5496,7 +5496,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Clean Boutique -> VCA Snap -> Pro-Q Sparkle",
     "desc": "Ultra-crisp, tight direct-studio funk rhythm tone with snappy VCA compression and 5 kHz gloss.",
     "wear": 0.04,
-    "master": 0.6349,
+    "master": 0.6627,
     "activeSlots": [
       3,
       4,
@@ -5575,7 +5575,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Clean Twin -> FET 1176 -> BI-TRON Phaser",
     "desc": "Minneapolis-sound razor-tight funk rhythm with snappy 1176 bite and liquid analog phaser.",
     "wear": 0.08,
-    "master": 0.6162,
+    "master": 0.5805,
     "activeSlots": [
       2,
       4,
@@ -5631,7 +5631,7 @@ window.VRIL_PRESET_BANK = [
     "device": "VCA Pump -> BBD Jet -> Pultec Air",
     "desc": "Pumping Parisian disco-house master bus with subtle positive BBD sheen and Pultec sparkle.",
     "wear": 0.08,
-    "master": 0.715,
+    "master": 0.7356,
     "activeSlots": [
       5,
       6,
@@ -5700,7 +5700,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Clean Boutique -> VCA -> Room",
     "desc": "Hyper-compressed modern funk Strat tone with percussive palm-mute pop and studio clarity.",
     "wear": 0.04,
-    "master": 0.727,
+    "master": 0.7649,
     "activeSlots": [
       3,
       4,
@@ -5828,7 +5828,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Edge of Breakup -> Stereo Chorus -> Tape Echo -> Hall",
     "desc": "Liquid legato jazz-fusion lead tone floating in wide stereo chorus and lush modulated hall.",
     "wear": 0.1,
-    "master": 0.4918,
+    "master": 0.5508,
     "activeSlots": [
       3,
       4,
@@ -5893,7 +5893,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Clean Boutique -> LA-2A -> Optical Trem -> Tape",
     "desc": "Lush modern neo-soul clean rig with velvet optical compression, slow stereo tremolo, and tape glow.",
     "wear": 0.18,
-    "master": 0.6847,
+    "master": 0.7769,
     "activeSlots": [
       3,
       4,
@@ -5966,7 +5966,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Grit -> VCA Pump -> Pro-Q Sub Sculpt",
     "desc": "Dark, pounding Berghain-style club bus with subtle diode grit, pumping VCA, and mono sub anchor.",
     "wear": 0.06,
-    "master": 0.7678,
+    "master": 0.8674,
     "activeSlots": [
       1,
       5,
@@ -6045,7 +6045,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Tape Echo -> Dark Cathedral -> VCA Glue",
     "desc": "Hypnotic Moritz von Oswald-style minor chord wash with ping-pong tape echo and dark hall.",
     "wear": 0.18,
-    "master": 0.2687,
+    "master": 0.7639,
     "activeSlots": [
       5,
       9,
@@ -6093,7 +6093,7 @@ window.VRIL_PRESET_BANK = [
     "device": "FET 1176 -> BI-TRON Phaser -> Tape Slap",
     "desc": "Snappy Detroit electro drum/synth break processor with aggressive FET punch and stereo phase sweep.",
     "wear": 0.08,
-    "master": 0.7876,
+    "master": 0.8601,
     "activeSlots": [
       5,
       8,
@@ -6142,7 +6142,7 @@ window.VRIL_PRESET_BANK = [
     "device": "VM-COMP -> Pultec Low-End -> JUN-6 Chorus",
     "desc": "Silky Chicago deep house chord & pad processor with tube glue, Pultec warmth, and wide chorus.",
     "wear": 0.12,
-    "master": 0.5648,
+    "master": 0.5542,
     "activeSlots": [
       5,
       6,
@@ -6209,7 +6209,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Clean Twin -> RE-201 Dub Echo -> Spring-636",
     "desc": "Crisp off-beat reggae skank guitar exploding into oscillating RE-201 tape repeats and spring tank.",
     "wear": 0.3,
-    "master": 0.2843,
+    "master": 0.6448,
     "activeSlots": [
       2,
       4,
@@ -6266,7 +6266,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Console Grit -> Phaser -> Tape Echo -> Spring",
     "desc": "Psychedelic 1977 Black Ark sound-system chain with chewy phaser, saturated tape, and spring splash.",
     "wear": 0.38,
-    "master": 0.2683,
+    "master": 0.5258,
     "activeSlots": [
       1,
       8,
@@ -6535,7 +6535,7 @@ window.VRIL_PRESET_BANK = [
     "device": "FET 1176 Light -> Iron EQ -> Studio Room",
     "desc": "Punchy, sitting-in-the-mix strummed acoustic guitar strip with Neve warmth and tight studio room.",
     "wear": 0.08,
-    "master": 0.6325,
+    "master": 0.6263,
     "activeSlots": [
       5,
       6,
@@ -6608,7 +6608,7 @@ window.VRIL_PRESET_BANK = [
     "device": "WDF Blend OD -> Bass SVT -> 8x10 -> FET 1176",
     "desc": "Classic arena rock Ampeg fridge growl with parallel grit and chest-thumping 8x10 authority.",
     "wear": 0.14,
-    "master": 0.4491,
+    "master": 0.4436,
     "activeSlots": [
       1,
       3,
@@ -6931,7 +6931,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Gate -> Crunch -> 4x12 -> FET -> Pro-Q -> Echo -> Verb",
     "desc": "Complete flagship VRIL studio rig engaging dynamics, EQ, modulation, tape echo, and reverb.",
     "wear": 0.1,
-    "master": 0.427,
+    "master": 0.4457,
     "activeSlots": [
       0,
       2,
@@ -7052,7 +7052,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Clean Carmen / California 1x12",
     "desc": "THR-II Modern Clean Carmen into California 1x12 + Echo (Factory).",
     "wear": 0.1,
-    "master": 0.5288,
+    "master": 0.559,
     "activeSlots": [
       2,
       4,
@@ -7100,7 +7100,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / Fuel 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into Fuel 4x12 + Gate, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.2279,
+    "master": 0.2151,
     "activeSlots": [
       0,
       2,
@@ -7154,7 +7154,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Brown 4x12",
     "desc": "THR-II Modern Lead Brown I into Brown 4x12 + Gate, Comp, Flanger, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.473,
+    "master": 0.4498,
     "activeSlots": [
       0,
       2,
@@ -7231,7 +7231,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Mod, Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.3054,
+    "master": 0.329,
     "activeSlots": [
       0,
       2,
@@ -7306,7 +7306,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / Mods 4x12",
     "desc": "THR-II Modern Crunch Mini into Mods 4x12 + Reverb (YouTube 3:57).",
     "wear": 0.1,
-    "master": 0.2476,
+    "master": 0.2105,
     "activeSlots": [
       2,
       4,
@@ -7353,7 +7353,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / British 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into British 4x12 + Gate, Comp (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.3317,
+    "master": 0.3223,
     "activeSlots": [
       0,
       2,
@@ -7408,7 +7408,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / Mods 4x12",
     "desc": "THR-II Modern Crunch Mini into Mods 4x12 + Reverb (YouTube 3:58).",
     "wear": 0.1,
-    "master": 0.2476,
+    "master": 0.2105,
     "activeSlots": [
       2,
       4,
@@ -7455,7 +7455,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / Brown 4x12",
     "desc": "THR-II Classic Lead Plexi into Brown 4x12 + Gate, Comp, Mod, Echo, Reverb (YouTube 3:31).",
     "wear": 0.1,
-    "master": 0.5264,
+    "master": 0.6034,
     "activeSlots": [
       0,
       2,
@@ -7588,7 +7588,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Special Brit / Mods 4x12",
     "desc": "THR-II Classic Special Brit into Mods 4x12 + Gate, Comp, Mod, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2624,
+    "master": 0.2567,
     "activeSlots": [
       0,
       2,
@@ -7663,7 +7663,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Special Brit / Juicy 4x12",
     "desc": "THR-II Classic Special Brit into Juicy 4x12 + Gate, Comp, Flanger, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3362,
+    "master": 0.3463,
     "activeSlots": [
       0,
       2,
@@ -7751,7 +7751,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / Vintage 4x12",
     "desc": "THR-II Modern Crunch Mini into Vintage 4x12 + Comp, Echo (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3595,
+    "master": 0.3701,
     "activeSlots": [
       2,
       4,
@@ -7810,7 +7810,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Acoustic Condenser / Direct / Flat",
     "desc": "THR-II Acoustic Condenser into Direct / Flat + Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.4895,
+    "master": 0.4808,
     "activeSlots": [
       3,
       10
@@ -7918,7 +7918,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / Juicy 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into Juicy 4x12 + Gate, Comp (YouTube 19:42).",
     "wear": 0.1,
-    "master": 0.2836,
+    "master": 0.2751,
     "activeSlots": [
       0,
       2,
@@ -7973,7 +7973,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Comp, Flanger, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2804,
+    "master": 0.2725,
     "activeSlots": [
       0,
       2,
@@ -8050,7 +8050,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / Mods 4x12",
     "desc": "THR-II Modern Crunch Mini into Mods 4x12 + Echo, Reverb (YouTube 8:16).",
     "wear": 0.1,
-    "master": 0.2539,
+    "master": 0.2369,
     "activeSlots": [
       2,
       4,
@@ -8108,7 +8108,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Brown 4x12",
     "desc": "THR-II Modern Lead Brown I into Brown 4x12 + Gate, Comp, Mod, Reverb (YouTube 6:03).",
     "wear": 0.1,
-    "master": 0.434,
+    "master": 0.4203,
     "activeSlots": [
       0,
       2,
@@ -8183,7 +8183,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Special South / Juicy 4x12",
     "desc": "THR-II Boutique Special South into Juicy 4x12 + Gate, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3842,
+    "master": 0.3775,
     "activeSlots": [
       0,
       2,
@@ -8237,7 +8237,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 2x12",
     "desc": "THR-II Classic Clean Deluxe into American 2x12 (Factory).",
     "wear": 0.1,
-    "master": 0.52,
+    "master": 0.5096,
     "activeSlots": [
       2,
       4
@@ -8274,7 +8274,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Vintage 4x12",
     "desc": "THR-II Modern Lead Brown I into Vintage 4x12 + Gate, Comp, Echo, Reverb (The Gear Page).",
     "wear": 0.1,
-    "master": 0.2955,
+    "master": 0.3276,
     "activeSlots": [
       0,
       2,
@@ -8350,7 +8350,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Vintage 4x12",
     "desc": "THR-II Modern Lead Brown I into Vintage 4x12 + Gate, Comp, Echo, Reverb (The Gear Page).",
     "wear": 0.1,
-    "master": 0.2981,
+    "master": 0.3305,
     "activeSlots": [
       0,
       2,
@@ -8426,7 +8426,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Vintage 4x12",
     "desc": "THR-II Modern Lead Brown I into Vintage 4x12 + Gate, Comp, Echo, Reverb (The Gear Page).",
     "wear": 0.1,
-    "master": 0.316,
+    "master": 0.3469,
     "activeSlots": [
       0,
       2,
@@ -8502,7 +8502,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / American 4x12",
     "desc": "THR-II Classic Hi-Gain into American 4x12 + Gate, Comp, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3045,
+    "master": 0.3155,
     "activeSlots": [
       0,
       2,
@@ -8578,7 +8578,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / Vintage 4x12",
     "desc": "THR-II Classic Clean Deluxe into Vintage 4x12 + Comp, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.4935,
+    "master": 0.5287,
     "activeSlots": [
       2,
       4,
@@ -8657,7 +8657,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Clean Carmen / Vintage 4x12",
     "desc": "THR-II Modern Clean Carmen into Vintage 4x12 + Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.4611,
+    "master": 0.4919,
     "activeSlots": [
       2,
       4,
@@ -8715,7 +8715,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / American 4x12",
     "desc": "THR-II Boutique Lead Blondie into American 4x12 + Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2616,
+    "master": 0.2856,
     "activeSlots": [
       2,
       4,
@@ -8773,7 +8773,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Comp, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3485,
+    "master": 0.3741,
     "activeSlots": [
       2,
       4,
@@ -8842,7 +8842,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Special South / Juicy 4x12",
     "desc": "THR-II Boutique Special South into Juicy 4x12 + Comp, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3506,
+    "master": 0.381,
     "activeSlots": [
       2,
       4,
@@ -8921,7 +8921,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Clean Carmen / Vintage 4x12",
     "desc": "THR-II Modern Clean Carmen into Vintage 4x12 (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3918,
+    "master": 0.3768,
     "activeSlots": [
       2,
       4
@@ -8958,7 +8958,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Boutique 2x12",
     "desc": "THR-II Classic Crunch DC30 into Boutique 2x12 + Comp, Flanger, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3257,
+    "master": 0.3718,
     "activeSlots": [
       2,
       4,
@@ -9039,7 +9039,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 4x10",
     "desc": "THR-II Classic Clean Deluxe into American 4x10 + Gate, Comp, Echo, Reverb (Yamaha Musicians).",
     "wear": 0.1,
-    "master": 0.4614,
+    "master": 0.5523,
     "activeSlots": [
       0,
       2,
@@ -9173,7 +9173,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Bass Mesa / Direct / Flat",
     "desc": "THR-II Boutique Bass Mesa into Direct / Flat (YouTube 20:55).",
     "wear": 0.1,
-    "master": 0.2754,
+    "master": 0.2633,
     "activeSlots": [
       3
     ],
@@ -9199,7 +9199,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Acoustic Dynamic / Direct / Flat",
     "desc": "THR-II Acoustic Dynamic into Direct / Flat + Mod, Echo (toneshare.io).",
     "wear": 0.1,
-    "master": 0.52,
+    "master": 0.5641,
     "activeSlots": [
       3,
       8,
@@ -9246,7 +9246,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / American 4x12",
     "desc": "THR-II Classic Hi-Gain into American 4x12 (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.1987,
+    "master": 0.1707,
     "activeSlots": [
       2,
       4
@@ -9283,7 +9283,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Juicy 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Juicy 4x12 + Gate, Flanger, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.2246,
+    "master": 0.209,
     "activeSlots": [
       0,
       2,
@@ -9349,7 +9349,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Vintage 4x12",
     "desc": "THR-II Classic Crunch DC30 into Vintage 4x12 + Comp, Echo, Reverb (YouTube 3:34).",
     "wear": 0.1,
-    "master": 0.3298,
+    "master": 0.338,
     "activeSlots": [
       2,
       4,
@@ -9418,7 +9418,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Clean Tweed / American 1x12",
     "desc": "THR-II Boutique Clean Tweed into American 1x12 + Gate, Echo, Reverb (YouTube 13:26).",
     "wear": 0.1,
-    "master": 0.3338,
+    "master": 0.3877,
     "activeSlots": [
       0,
       2,
@@ -9483,7 +9483,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / American 4x10",
     "desc": "THR-II Classic Lead Plexi into American 4x10 + Mod, Echo (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2806,
+    "master": 0.3793,
     "activeSlots": [
       2,
       4,
@@ -9610,7 +9610,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / Mods 4x12",
     "desc": "THR-II Boutique Lead Blondie into Mods 4x12 + Comp, Reverb (YouTube 0:33).",
     "wear": 0.1,
-    "master": 0.3867,
+    "master": 0.3752,
     "activeSlots": [
       2,
       4,
@@ -9668,7 +9668,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / Fuel 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into Fuel 4x12 + Gate (YouTube 7:28).",
     "wear": 0.1,
-    "master": 0.2067,
+    "master": 0.1962,
     "activeSlots": [
       0,
       2,
@@ -9712,7 +9712,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / American 4x10",
     "desc": "THR-II Modern Crunch Mini into American 4x10 + Gate, Comp, Mod, Echo, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.4765,
+    "master": 0.4878,
     "activeSlots": [
       0,
       2,
@@ -9798,7 +9798,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / American 4x10",
     "desc": "THR-II Modern Crunch Mini into American 4x10 + Gate, Comp, Mod, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.4636,
+    "master": 0.4517,
     "activeSlots": [
       0,
       2,
@@ -9946,7 +9946,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Boutique 2x12",
     "desc": "THR-II Classic Crunch DC30 into Boutique 2x12 + Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.3007,
+    "master": 0.2845,
     "activeSlots": [
       2,
       4,
@@ -9993,7 +9993,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / British 4x12",
     "desc": "THR-II Classic Hi-Gain into British 4x12 + Gate (YouTube 9:23).",
     "wear": 0.1,
-    "master": 0.1942,
+    "master": 0.1829,
     "activeSlots": [
       0,
       2,
@@ -10095,7 +10095,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Boutique 2x12",
     "desc": "THR-II Classic Crunch DC30 into Boutique 2x12 + Comp, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.3795,
+    "master": 0.3567,
     "activeSlots": [
       2,
       4,
@@ -10153,7 +10153,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Clean Tweed / Boutique 2x12",
     "desc": "THR-II Boutique Clean Tweed into Boutique 2x12 + Mod, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3031,
+    "master": 0.3088,
     "activeSlots": [
       2,
       4,
@@ -10210,7 +10210,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / Vintage 4x12",
     "desc": "THR-II Classic Clean Deluxe into Vintage 4x12 + Reverb (YouTube 8:30).",
     "wear": 0.1,
-    "master": 0.5304,
+    "master": 0.4643,
     "activeSlots": [
       2,
       4,
@@ -10257,7 +10257,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / Boutique 1x12",
     "desc": "THR-II Modern Crunch Mini into Boutique 1x12 (Factory).",
     "wear": 0.1,
-    "master": 0.1627,
+    "master": 0.1571,
     "activeSlots": [
       2,
       4
@@ -10294,7 +10294,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / American 4x12",
     "desc": "THR-II Classic Hi-Gain into American 4x12 + Gate (Factory).",
     "wear": 0.1,
-    "master": 0.2167,
+    "master": 0.2072,
     "activeSlots": [
       0,
       2,
@@ -10382,7 +10382,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / Boutique 1x12",
     "desc": "THR-II Modern Crunch Mini into Boutique 1x12 + Reverb (Yamaha Musicians).",
     "wear": 0.1,
-    "master": 0.191,
+    "master": 0.1784,
     "activeSlots": [
       2,
       4,
@@ -10429,7 +10429,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / British 4x12",
     "desc": "THR-II Classic Crunch DC30 into British 4x12 + Comp, Mod, Echo, Reverb (YouTube 7:26).",
     "wear": 0.1,
-    "master": 0.464,
+    "master": 0.5086,
     "activeSlots": [
       2,
       4,
@@ -10563,7 +10563,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Comp (YouTube 1:39).",
     "wear": 0.1,
-    "master": 0.2808,
+    "master": 0.2703,
     "activeSlots": [
       0,
       2,
@@ -10618,7 +10618,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Mods 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Mods 4x12 + Gate, Comp, Mod, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.4379,
+    "master": 0.4569,
     "activeSlots": [
       0,
       2,
@@ -10704,7 +10704,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Brown 4x12",
     "desc": "THR-II Classic Crunch DC30 into Brown 4x12 + Comp, Echo, Reverb (YouTube 3:36).",
     "wear": 0.1,
-    "master": 0.3166,
+    "master": 0.3069,
     "activeSlots": [
       2,
       4,
@@ -10773,7 +10773,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Brown 4x12",
     "desc": "THR-II Classic Crunch DC30 into Brown 4x12 + Comp, Reverb (YouTube 1:11).",
     "wear": 0.1,
-    "master": 0.3247,
+    "master": 0.3104,
     "activeSlots": [
       2,
       4,
@@ -10831,7 +10831,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / British 4x12",
     "desc": "THR-II Modern Crunch Mini into British 4x12 + Comp (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3252,
+    "master": 0.3106,
     "activeSlots": [
       2,
       4,
@@ -10944,7 +10944,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Clean Tweed / British 4x12",
     "desc": "THR-II Boutique Clean Tweed into British 4x12 + Comp, Echo, Reverb (YouTube 1:20).",
     "wear": 0.1,
-    "master": 0.4225,
+    "master": 0.4408,
     "activeSlots": [
       2,
       4,
@@ -11013,7 +11013,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Crunch SR101 / Vintage 4x12",
     "desc": "THR-II Boutique Crunch SR101 into Vintage 4x12 + Echo (YouTube 3:57).",
     "wear": 0.1,
-    "master": 0.223,
+    "master": 0.2326,
     "activeSlots": [
       2,
       4,
@@ -11171,7 +11171,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / American 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into American 4x12 + Gate, Mod (YouTube 8:43).",
     "wear": 0.1,
-    "master": 0.1977,
+    "master": 0.1909,
     "activeSlots": [
       0,
       2,
@@ -11225,7 +11225,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / British 2x12",
     "desc": "THR-II Classic Crunch DC30 into British 2x12 + Mod, Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.4115,
+    "master": 0.4328,
     "activeSlots": [
       2,
       4,
@@ -11351,7 +11351,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Vintage 4x12",
     "desc": "THR-II Modern Lead Brown I into Vintage 4x12 + Gate, Mod, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3361,
+    "master": 0.309,
     "activeSlots": [
       0,
       2,
@@ -11719,7 +11719,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / Fuel 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into Fuel 4x12 + Gate, Echo (Factory).",
     "wear": 0.1,
-    "master": 0.2196,
+    "master": 0.232,
     "activeSlots": [
       0,
       2,
@@ -11774,7 +11774,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Bass JK / Direct / Flat",
     "desc": "THR-II Modern Bass JK into Direct / Flat + Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.1929,
+    "master": 0.1866,
     "activeSlots": [
       3,
       9,
@@ -11821,7 +11821,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Clean Tweed / American 2x12",
     "desc": "THR-II Boutique Clean Tweed into American 2x12 (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2421,
+    "master": 0.2205,
     "activeSlots": [
       2,
       4
@@ -11858,7 +11858,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Mod, Echo (Factory).",
     "wear": 0.1,
-    "master": 0.2741,
+    "master": 0.2931,
     "activeSlots": [
       2,
       4,
@@ -11953,7 +11953,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Crunch SR101 / California 1x12",
     "desc": "THR-II Boutique Crunch SR101 into California 1x12 + Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.2536,
+    "master": 0.2997,
     "activeSlots": [
       2,
       4,
@@ -12011,7 +12011,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Comp (Factory).",
     "wear": 0.1,
-    "master": 0.3804,
+    "master": 0.3665,
     "activeSlots": [
       2,
       4,
@@ -12059,7 +12059,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Juicy 4x12",
     "desc": "THR-II Modern Lead Brown I into Juicy 4x12 + Gate, Comp, Echo, Reverb (YouTube 7:29).",
     "wear": 0.1,
-    "master": 0.3264,
+    "master": 0.37,
     "activeSlots": [
       0,
       2,
@@ -12135,7 +12135,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Vintage 4x12",
     "desc": "THR-II Modern Lead Brown I into Vintage 4x12 + Gate, Echo (YouTube 6:04).",
     "wear": 0.1,
-    "master": 0.283,
+    "master": 0.3065,
     "activeSlots": [
       0,
       2,
@@ -12190,7 +12190,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / Mods 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into Mods 4x12 + Gate, Comp, Echo, Reverb (YouTube 13:25).",
     "wear": 0.1,
-    "master": 0.3575,
+    "master": 0.3776,
     "activeSlots": [
       0,
       2,
@@ -12266,7 +12266,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Special Brit / British 4x12",
     "desc": "THR-II Classic Special Brit into British 4x12 + Gate, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2937,
+    "master": 0.2862,
     "activeSlots": [
       0,
       2,
@@ -12320,7 +12320,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Special South / Vintage 4x12",
     "desc": "THR-II Boutique Special South into Vintage 4x12 + Gate, Comp, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3309,
+    "master": 0.3528,
     "activeSlots": [
       0,
       2,
@@ -12396,7 +12396,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / British 4x12",
     "desc": "THR-II Classic Lead Plexi into British 4x12 + Gate, Comp (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2136,
+    "master": 0.2073,
     "activeSlots": [
       0,
       2,
@@ -12451,7 +12451,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / American 4x12",
     "desc": "THR-II Classic Hi-Gain into American 4x12 + Gate, Comp, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.491,
+    "master": 0.5092,
     "activeSlots": [
       0,
       2,
@@ -12537,7 +12537,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Crunch SR101 / California 1x12",
     "desc": "THR-II Boutique Crunch SR101 into California 1x12 + Gate, Comp, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.4454,
+    "master": 0.4593,
     "activeSlots": [
       0,
       2,
@@ -12623,7 +12623,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / American 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into American 4x12 + Gate, Comp, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.4487,
+    "master": 0.4705,
     "activeSlots": [
       0,
       2,
@@ -12709,7 +12709,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Acoustic Tube Mic / Direct / Flat",
     "desc": "THR-II Acoustic Tube Mic into Direct / Flat + Comp, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.403,
+    "master": 0.4422,
     "activeSlots": [
       3,
       5,
@@ -12767,7 +12767,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / Vintage 4x12",
     "desc": "THR-II Boutique Lead Blondie into Vintage 4x12 + Reverb (YouTube 6:54).",
     "wear": 0.1,
-    "master": 0.2172,
+    "master": 0.2338,
     "activeSlots": [
       2,
       4,
@@ -12814,7 +12814,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / American 4x12",
     "desc": "THR-II Classic Hi-Gain into American 4x12 + Gate, Comp, Mod, Echo, Reverb (YouTube 0:01).",
     "wear": 0.1,
-    "master": 0.4397,
+    "master": 0.4487,
     "activeSlots": [
       0,
       2,
@@ -12900,7 +12900,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Reverb (Yamaha Musicians).",
     "wear": 0.1,
-    "master": 0.3032,
+    "master": 0.2908,
     "activeSlots": [
       0,
       2,
@@ -13166,7 +13166,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Special South / Fuel 4x12",
     "desc": "THR-II Boutique Special South into Fuel 4x12 + Gate (Factory).",
     "wear": 0.1,
-    "master": 0.217,
+    "master": 0.2022,
     "activeSlots": [
       0,
       2,
@@ -13210,7 +13210,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / British 2x12",
     "desc": "THR-II Classic Crunch DC30 into British 2x12 + Mod, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3889,
+    "master": 0.3944,
     "activeSlots": [
       2,
       4,
@@ -13278,7 +13278,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / Boutique 1x12",
     "desc": "THR-II Modern Stealth Hi-Gain into Boutique 1x12 + Gate, Comp, Reverb (Youtube 0:51).",
     "wear": 0.1,
-    "master": 0.2429,
+    "master": 0.2302,
     "activeSlots": [
       0,
       2,
@@ -13343,7 +13343,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Special Brit / American 4x12",
     "desc": "THR-II Classic Special Brit into American 4x12 + Gate, Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.2283,
+    "master": 0.2156,
     "activeSlots": [
       0,
       2,
@@ -13408,7 +13408,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / Boutique 2x12",
     "desc": "THR-II Classic Clean Deluxe into Boutique 2x12 + Gate, Comp, Mod, Echo, Reverb (YouTube 5:06).",
     "wear": 0.1,
-    "master": 0.492,
+    "master": 0.5279,
     "activeSlots": [
       0,
       2,
@@ -13494,7 +13494,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3634,
+    "master": 0.3211,
     "activeSlots": [
       2,
       4,
@@ -13541,7 +13541,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Clean Tweed / Boutique 1x12",
     "desc": "THR-II Boutique Clean Tweed into Boutique 1x12 + Comp, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3946,
+    "master": 0.3812,
     "activeSlots": [
       2,
       4,
@@ -13599,7 +13599,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Mod (Youtube 0:27).",
     "wear": 0.1,
-    "master": 0.4718,
+    "master": 0.4558,
     "activeSlots": [
       2,
       4,
@@ -13646,7 +13646,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Mod (Yamaha Musicians).",
     "wear": 0.1,
-    "master": 0.4718,
+    "master": 0.4558,
     "activeSlots": [
       2,
       4,
@@ -13693,7 +13693,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Clean Tweed / California 1x12",
     "desc": "THR-II Boutique Clean Tweed into California 1x12 + Mod, Echo, Reverb (Yamaha Musicians).",
     "wear": 0.1,
-    "master": 0.3734,
+    "master": 0.3856,
     "activeSlots": [
       2,
       4,
@@ -13917,7 +13917,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / Boutique 2x12",
     "desc": "THR-II Classic Clean Deluxe into Boutique 2x12 + Gate, Comp, Mod, Echo, Reverb (YouTube 1:56).",
     "wear": 0.1,
-    "master": 0.52,
+    "master": 0.5494,
     "activeSlots": [
       0,
       2,
@@ -14003,7 +14003,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / Boutique 2x12",
     "desc": "THR-II Classic Clean Deluxe into Boutique 2x12 + Comp, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.7362,
+    "master": 0.7415,
     "activeSlots": [
       2,
       4,
@@ -14082,7 +14082,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 4x10",
     "desc": "THR-II Classic Clean Deluxe into American 4x10 (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.384,
+    "master": 0.3719,
     "activeSlots": [
       2,
       4
@@ -14119,7 +14119,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Mods 4x12",
     "desc": "THR-II Classic Crunch DC30 into Mods 4x12 + Comp, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.5266,
+    "master": 0.5184,
     "activeSlots": [
       2,
       4,
@@ -14177,7 +14177,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / Mods 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into Mods 4x12 + Gate, Comp, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.4504,
+    "master": 0.4869,
     "activeSlots": [
       0,
       2,
@@ -14253,7 +14253,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / American 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into American 4x12 + Gate, Comp, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.4233,
+    "master": 0.4497,
     "activeSlots": [
       0,
       2,
@@ -14329,7 +14329,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / American 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into American 4x12 + Gate, Comp, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.4879,
+    "master": 0.5102,
     "activeSlots": [
       0,
       2,
@@ -14459,7 +14459,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / British Blues 2x12",
     "desc": "THR-II Boutique Lead Blondie into British Blues 2x12 + Comp, Flanger, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2451,
+    "master": 0.2517,
     "activeSlots": [
       2,
       4,
@@ -14540,7 +14540,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / British 4x12",
     "desc": "THR-II Classic Lead Plexi into British 4x12 + Comp, Mod, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.6613,
+    "master": 0.6509,
     "activeSlots": [
       2,
       4,
@@ -14668,7 +14668,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / Vintage 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into Vintage 4x12 + Gate, Mod, Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.2772,
+    "master": 0.2956,
     "activeSlots": [
       0,
       2,
@@ -14791,7 +14791,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Special South / American 4x12",
     "desc": "THR-II Boutique Special South into American 4x12 + Gate, Comp, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2743,
+    "master": 0.2631,
     "activeSlots": [
       0,
       2,
@@ -14856,7 +14856,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / American 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into American 4x12 + Gate, Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.2671,
+    "master": 0.2892,
     "activeSlots": [
       0,
       2,
@@ -14921,7 +14921,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Special Brit / British 4x12",
     "desc": "THR-II Classic Special Brit into British 4x12 + Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2609,
+    "master": 0.2336,
     "activeSlots": [
       2,
       4,
@@ -15026,7 +15026,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Special South / Juicy 4x12",
     "desc": "THR-II Boutique Special South into Juicy 4x12 + Gate, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2736,
+    "master": 0.2637,
     "activeSlots": [
       0,
       2,
@@ -15080,7 +15080,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / British 2x12",
     "desc": "THR-II Boutique Lead Blondie into British 2x12 (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.1913,
+    "master": 0.1743,
     "activeSlots": [
       2,
       4
@@ -15269,7 +15269,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Boutique 2x12",
     "desc": "THR-II Classic Crunch DC30 into Boutique 2x12 (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.1574,
+    "master": 0.1389,
     "activeSlots": [
       2,
       4
@@ -15306,7 +15306,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Comp (YouTube 17:55).",
     "wear": 0.1,
-    "master": 0.2835,
+    "master": 0.2729,
     "activeSlots": [
       0,
       2,
@@ -15361,7 +15361,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / American 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into American 4x12 + Gate, Comp, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3928,
+    "master": 0.4151,
     "activeSlots": [
       0,
       2,
@@ -15485,7 +15485,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Mod (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3016,
+    "master": 0.2945,
     "activeSlots": [
       2,
       4,
@@ -15587,7 +15587,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Boutique 2x12",
     "desc": "THR-II Classic Crunch DC30 into Boutique 2x12 + Gate, Comp, Mod, Echo, Reverb (YouTube 5:36).",
     "wear": 0.1,
-    "master": 0.3201,
+    "master": 0.3581,
     "activeSlots": [
       0,
       2,
@@ -15673,7 +15673,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Clean Carmen / Mods 4x12",
     "desc": "THR-II Modern Clean Carmen into Mods 4x12 + Gate, Mod, Echo, Reverb (YouTube 21:59).",
     "wear": 0.1,
-    "master": 0.52,
+    "master": 0.6302,
     "activeSlots": [
       0,
       2,
@@ -15748,7 +15748,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Special South / Vintage 4x12",
     "desc": "THR-II Boutique Special South into Vintage 4x12 + Gate, Echo, Reverb (Yamaha Musicians).",
     "wear": 0.1,
-    "master": 0.3258,
+    "master": 0.3817,
     "activeSlots": [
       0,
       2,
@@ -15813,7 +15813,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Special Brit / British 4x12",
     "desc": "THR-II Classic Special Brit into British 4x12 + Gate, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2493,
+    "master": 0.2928,
     "activeSlots": [
       0,
       2,
@@ -15878,7 +15878,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Flat Studio Preamp / Direct / Flat",
     "desc": "THR-II Flat Studio Preamp into Direct / Flat + Comp, Reverb (YouTube 7:44).",
     "wear": 0.1,
-    "master": 0.3795,
+    "master": 0.3737,
     "activeSlots": [
       3,
       5,
@@ -15925,7 +15925,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / Brown 4x12",
     "desc": "THR-II Classic Clean Deluxe into Brown 4x12 + Comp, Mod, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.5511,
+    "master": 0.526,
     "activeSlots": [
       2,
       4,
@@ -15993,7 +15993,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Mod, Echo, Reverb (YouTube 8:45).",
     "wear": 0.1,
-    "master": 0.2549,
+    "master": 0.2455,
     "activeSlots": [
       0,
       2,
@@ -16068,7 +16068,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Boutique 2x12",
     "desc": "THR-II Classic Crunch DC30 into Boutique 2x12 + Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.1993,
+    "master": 0.2046,
     "activeSlots": [
       2,
       4,
@@ -16115,7 +16115,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Acoustic Condenser / Direct / Flat",
     "desc": "THR-II Acoustic Condenser into Direct / Flat + Mod, Echo, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.4233,
+    "master": 0.4447,
     "activeSlots": [
       3,
       8,
@@ -16172,7 +16172,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / American 4x12",
     "desc": "THR-II Classic Hi-Gain into American 4x12 + Gate, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2081,
+    "master": 0.202,
     "activeSlots": [
       0,
       2,
@@ -16263,7 +16263,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Mods 4x12",
     "desc": "THR-II Classic Crunch DC30 into Mods 4x12 + Comp, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.52,
+    "master": 0.5069,
     "activeSlots": [
       2,
       4,
@@ -16386,7 +16386,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Crunch SR101 / Boutique 2x12",
     "desc": "THR-II Boutique Crunch SR101 into Boutique 2x12 + Comp, Echo (Factory).",
     "wear": 0.1,
-    "master": 0.3387,
+    "master": 0.3908,
     "activeSlots": [
       2,
       4,
@@ -16503,7 +16503,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Mod (toneshare.io).",
     "wear": 0.1,
-    "master": 0.5133,
+    "master": 0.5058,
     "activeSlots": [
       2,
       4,
@@ -16550,7 +16550,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Comp, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.7023,
+    "master": 0.8189,
     "activeSlots": [
       2,
       4,
@@ -16619,7 +16619,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / Fuel 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into Fuel 4x12 + Echo, Reverb (YouTube 0:01).",
     "wear": 0.1,
-    "master": 0.299,
+    "master": 0.3288,
     "activeSlots": [
       2,
       4,
@@ -16677,7 +16677,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / British Blues 2x12",
     "desc": "THR-II Classic Lead Plexi into British Blues 2x12 + Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.1947,
+    "master": 0.1754,
     "activeSlots": [
       2,
       4,
@@ -16724,7 +16724,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / British 2x12",
     "desc": "THR-II Classic Lead Plexi into British 2x12 + Reverb (YouTube 5:28).",
     "wear": 0.1,
-    "master": 0.1947,
+    "master": 0.1754,
     "activeSlots": [
       2,
       4,
@@ -16829,7 +16829,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / British 4x12",
     "desc": "THR-II Classic Lead Plexi into British 4x12 + Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.19,
+    "master": 0.1832,
     "activeSlots": [
       2,
       4,
@@ -16876,7 +16876,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / American 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into American 4x12 + Gate (toneshare.io).",
     "wear": 0.1,
-    "master": 0.1831,
+    "master": 0.1718,
     "activeSlots": [
       0,
       2,
@@ -16920,7 +16920,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / Boutique 2x12",
     "desc": "THR-II Boutique Lead Blondie into Boutique 2x12 + Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.1918,
+    "master": 0.1833,
     "activeSlots": [
       2,
       4,
@@ -16967,7 +16967,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / American 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into American 4x12 + Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2237,
+    "master": 0.2055,
     "activeSlots": [
       2,
       4,
@@ -17051,7 +17051,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / American 4x12",
     "desc": "THR-II Classic Lead Plexi into American 4x12 + Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3029,
+    "master": 0.2955,
     "activeSlots": [
       2,
       4,
@@ -17098,7 +17098,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 4x12",
     "desc": "THR-II Classic Clean Deluxe into American 4x12 + Comp, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2818,
+    "master": 0.2646,
     "activeSlots": [
       2,
       4,
@@ -17156,7 +17156,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 4x12",
     "desc": "THR-II Classic Clean Deluxe into American 4x12 + Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.3412,
+    "master": 0.3056,
     "activeSlots": [
       2,
       4,
@@ -17203,7 +17203,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / American 4x12",
     "desc": "THR-II Classic Crunch DC30 into American 4x12 + Echo, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.2872,
+    "master": 0.3018,
     "activeSlots": [
       2,
       4,
@@ -17261,7 +17261,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / Vintage 4x12",
     "desc": "THR-II Boutique Lead Blondie into Vintage 4x12 + Reverb (YouTube 6:25).",
     "wear": 0.1,
-    "master": 0.2243,
+    "master": 0.2382,
     "activeSlots": [
       2,
       4,
@@ -17308,7 +17308,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / American 1x12",
     "desc": "THR-II Modern Crunch Mini into American 1x12 + Gate, Comp, Mod, Echo, Reverb (YouTube 30:08).",
     "wear": 0.1,
-    "master": 0.3656,
+    "master": 0.4107,
     "activeSlots": [
       0,
       2,
@@ -17394,7 +17394,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / Boutique 2x12",
     "desc": "THR-II Classic Crunch DC30 into Boutique 2x12 + Gate, Comp, Mod, Echo, Reverb (YouTube 26:39).",
     "wear": 0.1,
-    "master": 0.3154,
+    "master": 0.3546,
     "activeSlots": [
       0,
       2,
@@ -17480,7 +17480,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / Vintage 4x12",
     "desc": "THR-II Boutique Lead Blondie into Vintage 4x12 + Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.1802,
+    "master": 0.1733,
     "activeSlots": [
       2,
       4,
@@ -17575,7 +17575,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / Vintage 4x12",
     "desc": "THR-II Classic Hi-Gain into Vintage 4x12 + Gate, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2948,
+    "master": 0.2667,
     "activeSlots": [
       0,
       2,
@@ -17640,7 +17640,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / Vintage 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into Vintage 4x12 + Gate, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2711,
+    "master": 0.2602,
     "activeSlots": [
       0,
       2,
@@ -17705,7 +17705,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / American 4x12",
     "desc": "THR-II Classic Hi-Gain into American 4x12 + Gate, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3943,
+    "master": 0.4068,
     "activeSlots": [
       0,
       2,
@@ -17824,7 +17824,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Flat V Preamp / Direct / Flat",
     "desc": "THR-II Flat V Preamp into Direct / Flat + Mod, Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.4158,
+    "master": 0.4306,
     "activeSlots": [
       3,
       8,
@@ -17881,7 +17881,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Hi-Gain / American 4x12",
     "desc": "THR-II Classic Hi-Gain into American 4x12 + Gate, Mod, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.4509,
+    "master": 0.4182,
     "activeSlots": [
       0,
       2,
@@ -17999,7 +17999,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.7271,
+    "master": 0.7028,
     "activeSlots": [
       2,
       4,
@@ -18046,7 +18046,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 4x10",
     "desc": "THR-II Classic Clean Deluxe into American 4x10 + Gate, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.4776,
+    "master": 0.4515,
     "activeSlots": [
       0,
       2,
@@ -18100,7 +18100,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Flat V Preamp / Direct / Flat",
     "desc": "THR-II Flat V Preamp into Direct / Flat + Comp, Mod, Echo (Factory).",
     "wear": 0.1,
-    "master": 0.4339,
+    "master": 0.4689,
     "activeSlots": [
       3,
       5,
@@ -18158,7 +18158,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / Vintage 4x12",
     "desc": "THR-II Boutique Lead Blondie into Vintage 4x12 + Mod, Echo, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.3921,
+    "master": 0.4379,
     "activeSlots": [
       2,
       4,
@@ -18312,7 +18312,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / Boutique 1x12",
     "desc": "THR-II Classic Lead Plexi into Boutique 1x12 + Gate, Comp, Mod, Echo, Reverb (toneshare.io).",
     "wear": 0.1,
-    "master": 0.2963,
+    "master": 0.3431,
     "activeSlots": [
       0,
       2,
@@ -18456,7 +18456,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Vintage 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Vintage 4x12 + Gate, Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.2901,
+    "master": 0.3046,
     "activeSlots": [
       0,
       2,
@@ -18521,7 +18521,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / California 1x12",
     "desc": "THR-II Classic Clean Deluxe into California 1x12 + Gate, Comp, Mod, Echo, Reverb (YouTube 9:08).",
     "wear": 0.1,
-    "master": 0.4823,
+    "master": 0.5092,
     "activeSlots": [
       0,
       2,
@@ -18607,7 +18607,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / Mods 4x12",
     "desc": "THR-II Classic Clean Deluxe into Mods 4x12 + Comp, Reverb (YouTube 2:01).",
     "wear": 0.1,
-    "master": 0.3545,
+    "master": 0.3402,
     "activeSlots": [
       2,
       4,
@@ -18665,7 +18665,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / California 1x12",
     "desc": "THR-II Classic Crunch DC30 into California 1x12 + Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.3148,
+    "master": 0.3041,
     "activeSlots": [
       2,
       4,
@@ -18712,7 +18712,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Lead Blondie / Mods 4x12",
     "desc": "THR-II Boutique Lead Blondie into Mods 4x12 + Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.322,
+    "master": 0.3274,
     "activeSlots": [
       2,
       4,
@@ -18759,7 +18759,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Clean Tweed / California 1x12",
     "desc": "THR-II Boutique Clean Tweed into California 1x12 + Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.331,
+    "master": 0.3555,
     "activeSlots": [
       2,
       4,
@@ -18817,7 +18817,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / American 1x12",
     "desc": "THR-II Modern Crunch Mini into American 1x12 + Comp, Mod, Echo, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.242,
+    "master": 0.2562,
     "activeSlots": [
       2,
       4,
@@ -19030,7 +19030,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Vintage 4x12",
     "desc": "THR-II Modern Lead Brown I into Vintage 4x12 (Factory).",
     "wear": 0.1,
-    "master": 0.2125,
+    "master": 0.2024,
     "activeSlots": [
       2,
       4
@@ -19125,7 +19125,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Brown 4x12",
     "desc": "THR-II Modern Lead Brown I into Brown 4x12 + Gate, Comp, Mod, Reverb (YouTube 11:41).",
     "wear": 0.1,
-    "master": 0.434,
+    "master": 0.4203,
     "activeSlots": [
       0,
       2,
@@ -19265,7 +19265,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / Juicy 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into Juicy 4x12 + Echo, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.4213,
+    "master": 0.4741,
     "activeSlots": [
       2,
       4,
@@ -19323,7 +19323,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Clean Carmen / California 1x12",
     "desc": "THR-II Modern Clean Carmen into California 1x12 + Echo, Reverb (YouTube 8:45).",
     "wear": 0.1,
-    "master": 0.5741,
+    "master": 0.6004,
     "activeSlots": [
       2,
       4,
@@ -19381,7 +19381,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Crunch DC30 / British 2x12",
     "desc": "THR-II Classic Crunch DC30 into British 2x12 + Reverb (YouTube 8:48).",
     "wear": 0.1,
-    "master": 0.2275,
+    "master": 0.2335,
     "activeSlots": [
       2,
       4,
@@ -19428,7 +19428,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Lead Plexi / Vintage 4x12",
     "desc": "THR-II Classic Lead Plexi into Vintage 4x12 + Echo, Reverb (YouTube 15:58).",
     "wear": 0.1,
-    "master": 0.2613,
+    "master": 0.2665,
     "activeSlots": [
       2,
       4,
@@ -19559,7 +19559,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / Vintage 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into Vintage 4x12 + Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3097,
+    "master": 0.3158,
     "activeSlots": [
       2,
       4,
@@ -19617,7 +19617,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / Vintage 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into Vintage 4x12 + Flanger, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2806,
+    "master": 0.2654,
     "activeSlots": [
       2,
       4,
@@ -19676,7 +19676,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2758,
+    "master": 0.2995,
     "activeSlots": [
       0,
       2,
@@ -19751,7 +19751,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Mod, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.5483,
+    "master": 0.5118,
     "activeSlots": [
       2,
       4,
@@ -19808,7 +19808,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Clean Deluxe / American 1x12",
     "desc": "THR-II Classic Clean Deluxe into American 1x12 + Comp, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.7035,
+    "master": 0.6944,
     "activeSlots": [
       2,
       4,
@@ -19866,7 +19866,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / Boutique 1x12",
     "desc": "THR-II Modern Crunch Mini into Boutique 1x12 + Comp, Echo (Factory).",
     "wear": 0.1,
-    "master": 0.3723,
+    "master": 0.4444,
     "activeSlots": [
       2,
       4,
@@ -19925,7 +19925,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Crunch SR101 / British 2x12",
     "desc": "THR-II Boutique Crunch SR101 into British 2x12 + Comp, Mod, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.3552,
+    "master": 0.4767,
     "activeSlots": [
       2,
       4,
@@ -20004,7 +20004,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Brown 4x12",
     "desc": "THR-II Modern Lead Brown I into Brown 4x12 + Gate, Reverb (YouTube 2:46).",
     "wear": 0.1,
-    "master": 0.2223,
+    "master": 0.2055,
     "activeSlots": [
       0,
       2,
@@ -20058,7 +20058,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Mod, Echo, Reverb (YouTube 6:06).",
     "wear": 0.1,
-    "master": 0.2549,
+    "master": 0.2455,
     "activeSlots": [
       0,
       2,
@@ -20133,7 +20133,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Crunch SR101 / British 2x12",
     "desc": "THR-II Boutique Crunch SR101 into British 2x12 + Comp (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.44,
+    "master": 0.4224,
     "activeSlots": [
       2,
       4,
@@ -20239,7 +20239,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Crunch Mini / Boutique 1x12",
     "desc": "THR-II Modern Crunch Mini into Boutique 1x12 + Comp, Echo, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.5793,
+    "master": 0.5886,
     "activeSlots": [
       2,
       4,
@@ -20308,7 +20308,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Gate, Comp, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.6236,
+    "master": 0.63,
     "activeSlots": [
       0,
       2,
@@ -20474,7 +20474,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Lead Brown I / Vintage 4x12",
     "desc": "THR-II Modern Lead Brown I into Vintage 4x12 + Mod, Echo, Reverb (guitarpatches.com).",
     "wear": 0.1,
-    "master": 0.3774,
+    "master": 0.3837,
     "activeSlots": [
       2,
       4,
@@ -20542,7 +20542,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Stealth Hi-Gain / American 4x12",
     "desc": "THR-II Modern Stealth Hi-Gain into American 4x12 + Gate, Echo, Reverb (Factory).",
     "wear": 0.1,
-    "master": 0.3158,
+    "master": 0.3357,
     "activeSlots": [
       0,
       2,
@@ -20607,7 +20607,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Hi-Gain Brown II / Brown 4x12",
     "desc": "THR-II Modern Hi-Gain Brown II into Brown 4x12 + Mod, Reverb (Reddit r/YamahaTHR).",
     "wear": 0.1,
-    "master": 0.2251,
+    "master": 0.2021,
     "activeSlots": [
       2,
       4,
@@ -20664,7 +20664,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Modern Clean Carmen / California 1x12",
     "desc": "THR-II Modern Clean Carmen into California 1x12 + Echo, Reverb (YouTube).",
     "wear": 0.1,
-    "master": 0.5127,
+    "master": 0.5809,
     "activeSlots": [
       2,
       4,
@@ -20722,7 +20722,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Boutique Hi-Gain Lead / Fuel 4x12",
     "desc": "THR-II Boutique Hi-Gain Lead into Fuel 4x12 + Gate, Comp, Reverb (Youtube 0:10).",
     "wear": 0.1,
-    "master": 0.4914,
+    "master": 0.4813,
     "activeSlots": [
       0,
       2,
@@ -20787,7 +20787,7 @@ window.VRIL_PRESET_BANK = [
     "device": "Classic Special Brit / British 4x12",
     "desc": "THR-II Classic Special Brit into British 4x12 + Gate, Comp, Echo (Youtube 3:24).",
     "wear": 0.1,
-    "master": 0.2646,
+    "master": 0.2832,
     "activeSlots": [
       0,
       2,

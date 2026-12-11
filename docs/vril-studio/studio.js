@@ -83,7 +83,13 @@
   const fmtMs = (min, max) => (v) => `${lerp(min, max, v).toFixed(v < 0.2 ? 1 : 0)} ms`;
   const fmtHz = (min, max) => (v) => `${lerp(min, max, v).toFixed(2)} Hz`;
   const fmtQ = (v) => `${(0.25 * Math.pow(64, v)).toFixed(2)}`;
-  const fmtRatio = (v) => `${(1.2 + v * 18.8).toFixed(1)}:1`;
+  const fmtRatio = (v) => `${(1.5 * Math.pow(20 / 1.5, v)).toFixed(1)}:1`;
+  // Readouts that follow the engine's exponential tapers (so the number matches what you hear)
+  const fmtMsLog = (min, max) => (v) => {
+    const ms = min * Math.pow(max / min, clamp(v, 0, 1));
+    return ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(ms < 10 ? 1 : 0)} ms`;
+  };
+  const fmtHzLog = (min, max) => (v) => `${(min * Math.pow(max / min, clamp(v, 0, 1))).toFixed(2)} Hz`;
 
   function hzToNote(hz) {
     if (hz < 16) return '--';
@@ -895,17 +901,17 @@
 
     // --- View 2: VM-COMP Sidechain & Main Knobs ---
     const scHost = document.getElementById('vmScKnobs');
-    createKnob(scHost, { slot: 5, param: 10, label: 'SC HPF', fmt: fmtFreq(20, 400), color: '#60a5fa', size: 'sm' });
-    createKnob(scHost, { slot: 5, param: 11, label: 'MID HZ', fmt: fmtFreq(200, 6000), color: '#60a5fa', size: 'sm' });
+    createKnob(scHost, { slot: 5, param: 10, label: 'SC HPF', fmt: fmtFreq(20, 500), color: '#60a5fa', size: 'sm' });
+    createKnob(scHost, { slot: 5, param: 11, label: 'MID HZ', fmt: fmtFreq(100, 6000), color: '#60a5fa', size: 'sm' });
     createKnob(scHost, { slot: 5, param: 12, label: 'MID DB', fmt: fmtDb(-12, 12), color: '#60a5fa', size: 'sm', bipolar: true });
 
     const vmMain = document.getElementById('vmMainKnobs');
-    createKnob(vmMain, { slot: 5, param: 1, label: 'THRESHOLD', fmt: fmtDb(-40, 0), color: '#38bdf8', size: 'lg' });
+    createKnob(vmMain, { slot: 5, param: 1, label: 'THRESHOLD', fmt: fmtDb(-48, 0), color: '#38bdf8', size: 'lg' });
     createKnob(vmMain, { slot: 5, param: 2, label: 'RATIO', fmt: fmtRatio, color: '#38bdf8', size: 'lg' });
-    createKnob(vmMain, { slot: 5, param: 3, label: 'ATTACK', fmt: fmtMs(0.1, 100), color: '#60a5fa', size: 'lg' });
-    createKnob(vmMain, { slot: 5, param: 4, label: 'RELEASE', fmt: fmtMs(15, 1200), color: '#60a5fa', size: 'lg' });
+    createKnob(vmMain, { slot: 5, param: 3, label: 'ATTACK', fmt: fmtMsLog(0.1, 100), color: '#60a5fa', size: 'lg' });
+    createKnob(vmMain, { slot: 5, param: 4, label: 'RELEASE', fmt: fmtMsLog(10, 1500), color: '#60a5fa', size: 'lg' });
     createKnob(vmMain, { slot: 5, param: 5, label: 'DUAL INPUT', fmt: fmtDb(-12, 18), color: '#f59e0b', size: 'lg' });
-    createKnob(vmMain, { slot: 5, param: 6, label: 'MAKEUP', fmt: fmtDb(-6, 24), color: '#10b981', size: 'lg' });
+    createKnob(vmMain, { slot: 5, param: 6, label: 'MAKEUP', fmt: fmtDb(-12, 24), color: '#10b981', size: 'lg' });
     createKnob(vmMain, { slot: 5, param: 7, label: 'MIX', fmt: fmtPct, color: '#a855f7', size: 'lg' });
 
     // --- View 3: Neural Amp, Tube Amp & Cab IR Knobs ---
@@ -914,7 +920,7 @@
     createKnob(nHost, { slot: 3, param: 3, label: 'BASS', fmt: fmtPct, color: '#fb7185', size: 'sm' });
     createKnob(nHost, { slot: 3, param: 4, label: 'MID', fmt: fmtPct, color: '#fb7185', size: 'sm' });
     createKnob(nHost, { slot: 3, param: 5, label: 'TREBLE', fmt: fmtPct, color: '#fb7185', size: 'sm' });
-    createKnob(nHost, { slot: 3, param: 6, label: 'CALIB', fmt: fmtDb(-12, 12), color: '#f59e0b', size: 'sm', bipolar: true });
+    createKnob(nHost, { slot: 3, param: 6, label: 'dBu CAL', fmt: (v) => (v >= 0.5 ? 'ON' : 'OFF'), color: '#f59e0b', size: 'sm' });
     createKnob(nHost, { slot: 3, param: 2, label: 'OUTPUT', fmt: fmtDb(-18, 18), color: '#10b981', size: 'sm', bipolar: true });
     createKnob(nHost, { slot: 3, param: 7, label: 'MIX', fmt: fmtPct, color: '#38bdf8', size: 'sm' });
 
@@ -929,16 +935,16 @@
 
     const cHost = document.getElementById('cabIrKnobs');
     createKnob(cHost, { slot: 4, param: 1, label: 'MIC POS', fmt: fmtPct, color: '#38bdf8', size: 'sm' });
-    createKnob(cHost, { slot: 4, param: 2, label: 'LOW CUT', fmt: fmtFreq(20, 350), color: '#38bdf8', size: 'sm' });
-    createKnob(cHost, { slot: 4, param: 3, label: 'HIGH CUT', fmt: fmtFreq(2000, 18000), color: '#38bdf8', size: 'sm' });
+    createKnob(cHost, { slot: 4, param: 2, label: 'LOW CUT', fmt: fmtFreq(20, 240), color: '#38bdf8', size: 'sm' });
+    createKnob(cHost, { slot: 4, param: 3, label: 'HIGH CUT', fmt: fmtFreq(2200, 18000), color: '#38bdf8', size: 'sm' });
     createKnob(cHost, { slot: 4, param: 4, label: 'ROOM', fmt: fmtPct, color: '#a855f7', size: 'sm' });
     createKnob(cHost, { slot: 4, param: 5, label: 'MIX', fmt: fmtPct, color: '#10b981', size: 'sm' });
 
     // --- View 4: Pedalboard Knobs ---
     const p0 = document.getElementById('pedalKnobs-0');
-    createKnob(p0, { slot: 0, param: 0, label: 'THRESH', fmt: fmtDb(-80, -10), color: '#e2e8f0', size: 'sm' });
-    createKnob(p0, { slot: 0, param: 1, label: 'ATTACK', fmt: fmtMs(0.2, 40), color: '#cbd5e1', size: 'sm' });
-    createKnob(p0, { slot: 0, param: 2, label: 'RELEASE', fmt: fmtMs(15, 600), color: '#cbd5e1', size: 'sm' });
+    createKnob(p0, { slot: 0, param: 0, label: 'THRESH', fmt: fmtDb(-80, 0), color: '#e2e8f0', size: 'sm' });
+    createKnob(p0, { slot: 0, param: 1, label: 'ATTACK', fmt: fmtMsLog(0.1, 50), color: '#cbd5e1', size: 'sm' });
+    createKnob(p0, { slot: 0, param: 2, label: 'RELEASE', fmt: fmtMsLog(5, 500), color: '#cbd5e1', size: 'sm' });
     createKnob(p0, { slot: 0, param: 3, label: 'RANGE', fmt: fmtDb(-80, 0), color: '#94a3b8', size: 'sm' });
 
     const p1 = document.getElementById('pedalKnobs-1');
@@ -948,7 +954,7 @@
     createKnob(p1, { slot: 1, param: 4, label: 'MIX', fmt: fmtPct, color: '#fed7aa', size: 'sm' });
 
     const p7 = document.getElementById('pedalKnobs-7');
-    createKnob(p7, { slot: 7, param: 0, label: 'RATE', fmt: fmtHz(0.05, 8.0), color: '#e879f9', size: 'sm' });
+    createKnob(p7, { slot: 7, param: 0, label: 'RATE', fmt: fmtHzLog(0.05, 8.0), color: '#e879f9', size: 'sm' });
     createKnob(p7, { slot: 7, param: 1, label: 'DEPTH', fmt: fmtPct, color: '#c084fc', size: 'sm' });
     createKnob(p7, { slot: 7, param: 2, label: 'MANUAL', fmt: fmtPct, color: '#d8b4fe', size: 'sm' });
     createKnob(p7, { slot: 7, param: 3, label: 'FEEDBK', fmt: fmtPct, color: '#f0abfc', size: 'sm' });
@@ -958,7 +964,7 @@
     createKnob(p7, { slot: 7, param: 8, label: 'GRIT', fmt: fmtPct, color: '#fb923c', size: 'sm' });
 
     const p8 = document.getElementById('pedalKnobs-8');
-    createKnob(p8, { slot: 8, param: 1, label: 'RATE', fmt: fmtHz(0.1, 10), color: '#2dd4bf', size: 'sm' });
+    createKnob(p8, { slot: 8, param: 1, label: 'RATE', fmt: fmtHzLog(0.08, 10), color: '#2dd4bf', size: 'sm' });
     createKnob(p8, { slot: 8, param: 2, label: 'DEPTH', fmt: fmtPct, color: '#5eead4', size: 'sm' });
     createKnob(p8, { slot: 8, param: 3, label: 'FEEDBK', fmt: fmtPct, color: '#14b8a6', size: 'sm' });
     createKnob(p8, { slot: 8, param: 4, label: 'TONE', fmt: fmtPct, color: '#99f6e4', size: 'sm' });
@@ -966,7 +972,7 @@
     createKnob(p8, { slot: 8, param: 6, label: 'MIX', fmt: fmtPct, color: '#ccfbf1', size: 'sm' });
 
     const p9 = document.getElementById('pedalKnobs-9');
-    createKnob(p9, { slot: 9, param: 1, label: 'TIME', fmt: fmtMs(40, 1200), color: '#4ade80', size: 'sm' });
+    createKnob(p9, { slot: 9, param: 1, label: 'TIME', fmt: fmtMsLog(20, 1200), color: '#4ade80', size: 'sm' });
     createKnob(p9, { slot: 9, param: 2, label: 'FEEDBK', fmt: fmtPct, color: '#22c55e', size: 'sm' });
     createKnob(p9, { slot: 9, param: 3, label: 'WOW/FLT', fmt: fmtPct, color: '#86efac', size: 'sm' });
     createKnob(p9, { slot: 9, param: 4, label: 'TAPE SAT', fmt: fmtPct, color: '#fbbf24', size: 'sm' });
@@ -974,8 +980,8 @@
     createKnob(p9, { slot: 9, param: 7, label: 'MIX', fmt: fmtPct, color: '#bbf7d0', size: 'sm' });
 
     const p10 = document.getElementById('pedalKnobs-10');
-    createKnob(p10, { slot: 10, param: 1, label: 'DECAY', fmt: (v) => `${(0.4 + v * 11.6).toFixed(1)} s`, color: '#60a5fa', size: 'sm' });
-    createKnob(p10, { slot: 10, param: 2, label: 'PREDELAY', fmt: fmtMs(0, 150), color: '#93c5fd', size: 'sm' });
+    createKnob(p10, { slot: 10, param: 1, label: 'DECAY', fmt: (v) => `${(0.35 * Math.pow(32, v)).toFixed(1)} s`, color: '#60a5fa', size: 'sm' });
+    createKnob(p10, { slot: 10, param: 2, label: 'PREDELAY', fmt: fmtMs(0, 120), color: '#93c5fd', size: 'sm' });
     createKnob(p10, { slot: 10, param: 3, label: 'DAMP', fmt: fmtPct, color: '#3b82f6', size: 'sm' });
     createKnob(p10, { slot: 10, param: 4, label: 'SIZE', fmt: fmtPct, color: '#60a5fa', size: 'sm' });
     createKnob(p10, { slot: 10, param: 5, label: 'MOD', fmt: fmtPct, color: '#93c5fd', size: 'sm' });
@@ -1020,9 +1026,9 @@
     // Clear old band knob bindings to prevent leaks
     for (let k = 2; k <= 6; k++) KNOB_BINDINGS.delete(`6:${base + k}`);
     createKnob(knobsHost, { slot: 6, param: base + 2, label: 'FREQ', fmt: fmtFreq(20, 20000), color, size: 'sm' });
-    createKnob(knobsHost, { slot: 6, param: base + 3, label: 'GAIN', fmt: fmtDb(-24, 24), color, size: 'sm', bipolar: true, defaultVal: 0.5 });
+    createKnob(knobsHost, { slot: 6, param: base + 3, label: 'GAIN', fmt: fmtDb(-18, 18), color, size: 'sm', bipolar: true, defaultVal: 0.5 });
     createKnob(knobsHost, { slot: 6, param: base + 4, label: 'Q', fmt: fmtQ, color, size: 'sm', defaultVal: 0.4 });
-    createKnob(knobsHost, { slot: 6, param: base + 5, label: 'DYN', fmt: fmtDb(-18, 18), color, size: 'sm', bipolar: true, defaultVal: 0.5 });
+    createKnob(knobsHost, { slot: 6, param: base + 5, label: 'DYN', fmt: fmtDb(-12, 12), color, size: 'sm', bipolar: true, defaultVal: 0.5 });
     createKnob(knobsHost, { slot: 6, param: base + 6, label: 'THRESH', fmt: fmtDb(-48, 0), color, size: 'sm', defaultVal: 0.5 });
 
     const typeSel = document.getElementById('proqBandType');

@@ -68,8 +68,8 @@ fn norm_to_ratio(n: f32) -> f32 {
 
 #[inline]
 fn norm_to_attack_ms(n: f32) -> f32 {
-    // 0.05 ms to 100 ms exponential curve
-    0.05 * (2000.0_f32).powf(n.clamp(0.0, 1.0))
+    // 0.1 ms to 100 ms exponential curve
+    0.1 * (1000.0_f32).powf(n.clamp(0.0, 1.0))
 }
 
 #[inline]

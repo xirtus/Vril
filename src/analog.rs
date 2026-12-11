@@ -981,10 +981,14 @@ impl TubeAmp {
         let prof = VoicingProfile::for_voicing(self.voicing);
 
         // Passive 3-band tone stack gains
-        let bass_db = (self.bass_norm - 0.5) * 16.0;
-        let mid_db = (self.mid_norm - 0.5) * 14.0 + prof.mid_scoop_db;
-        let treble_db = (self.treble_norm - 0.5) * 15.0;
-        let pres_db = (self.presence_norm - 0.5) * 12.0;
+        // Passive TMB stacks swing roughly +/-10 dB (bass, treble) and up to -15 dB of mid
+        // scoop; presence (power-amp NFB shelf) about +/-8 dB. Centre (0.5) stays flat so
+        // existing presets keep their voice; the extremes now sound like real amp knobs.
+        let bass_db = (self.bass_norm - 0.5) * 20.0;
+        let mid_c = self.mid_norm - 0.5;
+        let mid_db = if mid_c < 0.0 { mid_c * 26.0 } else { mid_c * 16.0 } + prof.mid_scoop_db;
+        let treble_db = (self.treble_norm - 0.5) * 20.0;
+        let pres_db = (self.presence_norm - 0.5) * 16.0;
 
         for c in &mut self.ch {
             for (idx, st) in c.stages.iter_mut().enumerate() {
@@ -994,14 +998,16 @@ impl TubeAmp {
                 st.hp.set_params(BiquadKind::HighPass, hp, 0.707, 0.0, sr * 4.0);
                 st.lp.set_params(BiquadKind::LowPass, lp, 0.707, 0.0, sr * 4.0);
             }
+            // Shelf corners sit where a guitar actually has energy (bass ~2x the old corner,
+            // treble ~0.6x), like the broad curves of a Fender/Marshall stack.
             c.ts_bass
-                .set_params(BiquadKind::LowShelf, prof.bass_freq, 0.75, bass_db, sr);
+                .set_params(BiquadKind::LowShelf, prof.bass_freq * 2.1, 0.6, bass_db, sr);
             c.ts_mid
-                .set_params(BiquadKind::Peak, prof.mid_freq, 0.9, mid_db, sr);
+                .set_params(BiquadKind::Peak, prof.mid_freq, 0.7, mid_db, sr);
             c.ts_treble
-                .set_params(BiquadKind::HighShelf, prof.treble_freq, 0.75, treble_db, sr);
+                .set_params(BiquadKind::HighShelf, prof.treble_freq * 0.6, 0.6, treble_db, sr);
             c.presence
-                .set_params(BiquadKind::HighShelf, 4200.0, 0.8, pres_db, sr);
+                .set_params(BiquadKind::HighShelf, 2600.0, 0.7, pres_db, sr);
         }
     }
 }

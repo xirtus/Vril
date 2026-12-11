@@ -590,9 +590,10 @@ impl ModChannel {
 
     fn update_tone(&mut self, sr: f32, tone: f32) {
         let sr = sr.max(8000.0);
-        let chorus_cut = 3200.0 + tone * 8800.0;
+        // BBD bandwidth: dark vintage (1.8 kHz) .. open modern (14 kHz), log taper
+        let chorus_cut = 1800.0 * (14000.0_f32 / 1800.0).powf(tone);
         self.chorus_lp
-            .set_params(BiquadKind::LowPass, chorus_cut, 0.72, 0.0, sr);
+            .set_params(BiquadKind::LowPass, chorus_cut, 0.707, 0.0, sr);
         // Harmonic tremolo crossover frequency (350 Hz .. 1400 Hz)
         let xover = 350.0 * (4.0_f32).powf(tone);
         self.trem_lp
@@ -803,7 +804,8 @@ impl VoltEffect for ModRack {
                 0 => {
                     let lfo_l = analog_tri(self.lfo_phase);
                     let lfo_r = analog_tri(self.lfo_phase + phase_offset);
-                    let fb_amt = fb * 0.35;
+                    // Feedback walks from lush chorus into metallic, flanger-ish regen
+                    let fb_amt = fb * 0.68;
 
                     for ch_idx in 0..2 {
                         let c = &mut self.ch[ch_idx];
@@ -833,7 +835,9 @@ impl VoltEffect for ModRack {
                 1 => {
                     let lfo_l = analog_tri(self.lfo_phase);
                     let lfo_r = analog_tri(self.lfo_phase + phase_offset);
-                    let fb_amt = fb * 0.78;
+                    // Resonance taper even in dB (peak ~ -20log(1-g)) instead of only waking up
+                    // in the last third of the knob
+                    let fb_amt = 0.82 * (1.0 - (10.0_f32).powf(-1.4 * fb)) / (1.0 - (10.0_f32).powf(-1.4));
                     let base_hz = 120.0 + self.tone_norm * 320.0;
 
                     for ch_idx in 0..2 {
@@ -909,9 +913,12 @@ impl VoltEffect for ModRack {
                         let dry = if ch_idx == 0 { dry_l } else { dry_r };
                         let ph = if ch_idx == 0 { ph_l } else { ph_r };
 
-                        // Target lamp drive for low and high bands in anti-phase
-                        let lamp_lo = 0.5 + 0.5 * ph.sin();
-                        let lamp_hi = 0.5 - 0.5 * ph.sin();
+                        // Target lamp drive for low and high bands in anti-phase.
+                        // Feedback = LFO shape: smooth sine (0) .. choppy square-ish pulse (1)
+                        let shp = 1.0 + 7.0 * fb;
+                        let s = fast_tanh(ph.sin() * shp) / fast_tanh(shp);
+                        let lamp_lo = 0.5 + 0.5 * s;
+                        let lamp_hi = 0.5 - 0.5 * s;
 
                         // Vactrol asymmetric rise/fall smoothing
                         let c_lo = if lamp_lo > c.trem_opt_lo {

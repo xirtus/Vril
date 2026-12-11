@@ -259,13 +259,17 @@ impl VoltEffect for TapeEcho {
         let wow_inc = TAU * 0.65 / sr;
         let flut_inc = TAU * 5.80 / sr;
         let wf_amt = self.wow_flutter_norm;
-        let sat_drive = 1.0 + self.tape_sat_norm * 3.2;
-        let sat_inv = 1.0 / fast_tanh(sat_drive).max(0.25);
+        // Record-head saturation with unity small-signal gain: Sat adds harmonic grit and
+        // compresses peaks, it must not add loop gain (that made the default patch run away).
+        let sat_drive = 1.0 + 9.0 * self.tape_sat_norm * self.tape_sat_norm.sqrt();
+        let sat_inv = 1.0 / sat_drive;
         let pp = self.ping_pong_norm;
 
         for i in 0..n {
             let base_ms = self.time_ms_sm.next();
-            let fb = self.fb_sm.next() * 1.02; // Allows warm tape self-oscillation bounded by sat
+            // Intensity: even growth of repeats, warm self-oscillation only in the last ~15%
+            // (loop losses from the tone/head filters bring the effective gain under 1 below that)
+            let fb = self.fb_sm.next() * 1.18;
             let mix = self.mix_sm.next();
 
             self.wow_phase += wow_inc;
