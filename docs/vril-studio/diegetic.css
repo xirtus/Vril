@@ -1112,3 +1112,19 @@ body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .v-knob svg {
 .dg-repair .dg-monitor-glass { inset: 10px 10px 10px; }
 .dg-repair .rk-wide { grid-column: span 2 !important; }
 .dg-repair .rk-wide .rk-name { font-size: 11px !important; }
+
+/* ==================== AMP fills its block (front deck + page) ==================== */
+.dg-rig-main { align-self: stretch; }
+.deck-grid-all #view-amp .dg-rig-main { display: flex; flex-direction: column; gap: 6px; }
+.deck-grid-all #view-amp .dg-amp-head { flex: 0 0 400px; height: 400px !important; }
+.deck-grid-all #view-amp .dg-amp-grille .thr-grille-header, .deck-grid-all #view-amp .thr-grille-header.dg-amp-grille { min-height: 0 !important; height: 100% !important; }
+.deck-grid-all #view-amp .dg-amp-grille .thr-tube-glow-layer { margin: 6px 8px 6px !important; padding: 2% 3% 1% !important; gap: 3% !important; border-radius: 14px; }
+.deck-grid-all #view-amp .dg-amp-grille .thr-tube-filament,
+.dg-amp-grille .thr-tube-glow-layer .thr-tube-filament { height: 96% !important; width: auto !important; max-height: none !important; flex: 1 1 0; max-width: 23%; }
+.dg-amp-grille .thr-tube-filament svg { object-fit: contain; }
+.deck-grid-all #view-amp .dg-tube-legend { margin-bottom: 6px; }
+.deck-grid-all #view-amp .dg-amp-panel { flex: 1 1 auto; align-content: stretch; }
+.deck-grid-all #view-amp .dg-amp-sec { display: flex; flex-direction: column; justify-content: space-evenly; }
+.deck-grid-all #view-amp .dg-amp-sec .v-knob svg { width: 96px !important; height: 96px !important; }
+/* amp page: grille window also edge to edge */
+.dg-amp-grille .thr-tube-glow-layer { margin: 6px 8px !important; }
