@@ -234,6 +234,11 @@ pub struct StudioCompressor {
 
     // DC blockers for asymmetric tube saturation
     dc_l: DcBlocker,
+    /// Sidechain level detectors (topology-specific ballistics ahead of the gain computer).
+    lvl: [f32; 2],
+    lvl_pos: [f32; 2],
+    lvl_neg: [f32; 2],
+    hold: [usize; 2],
     dc_r: DcBlocker,
 
     // Detector states (L & R)
@@ -291,6 +296,10 @@ impl StudioCompressor {
             sc_mid_l: Biquad::bypass(),
             sc_mid_r: Biquad::bypass(),
             dc_l: DcBlocker::new(sr),
+            lvl: [0.0; 2],
+            lvl_pos: [0.0; 2],
+            lvl_neg: [0.0; 2],
+            hold: [0; 2],
             dc_r: DcBlocker::new(sr),
             det_l: DetectorState::default(),
             det_r: DetectorState::default(),
@@ -369,18 +378,21 @@ impl StudioCompressor {
     /// Input stage tube / transformer saturation per topology.
     #[inline(always)]
     fn saturate_input(&self, x: f32, hi_ratio: bool, dc: &mut DcBlocker) -> f32 {
+        // Headroom is set so THD at -6 dBFS lands near the published hardware specs:
+        // vari-mu ~0.8% (H2-led), 1176 ~0.4%, LA-2A ~0.25% (H2-led), VCA bus < 0.03%.
+        // Pushing Input Drive still walks each one into its own kind of saturation.
         match self.topology {
             CompTopology::VariMu => {
                 // Dual-triode asymmetric warmth + transformer saturation
-                let driven = x * 0.85;
-                let asym = driven + 0.055 * driven * driven;
-                let sat = fast_tanh(asym) / 0.85;
-                dc.tick(sat)
+                let k = 1.6;
+                let d = x / k;
+                let asym = d + 0.10 * d * d;
+                dc.tick(fast_tanh(asym) * k)
             }
             CompTopology::Fet1176 => {
                 // FET input stage; All-Buttons-In adds extra grit & punch
-                let drive = if hi_ratio { 1.35 } else { 0.95 };
-                let sat = fast_tanh(x * drive) / drive;
+                let k = if hi_ratio { 1.4 } else { 2.0 };
+                let sat = fast_tanh(x / k) * k;
                 if hi_ratio {
                     dc.tick(sat + 0.03 * sat * sat)
                 } else {
@@ -388,13 +400,15 @@ impl StudioCompressor {
                 }
             }
             CompTopology::OptoLa2a => {
-                // Warm 12AX7 tube input stage
-                let asym = x * 0.8 + 0.04 * x * x;
-                dc.tick(fast_tanh(asym) / 0.8)
+                // Warm 12AX7 tube input stage (second harmonic first)
+                let k = 2.6;
+                let d = x / k;
+                dc.tick(fast_tanh(d + 0.12 * d * d) * k)
             }
             CompTopology::VcaGlue => {
-                // Clean SSL VCA bus with high headroom gentle rounding
-                1.5 * fast_tanh(x * (1.0 / 1.5))
+                // Clean SSL-style VCA bus, very high headroom
+                let k = 4.6;
+                fast_tanh(x / k) * k
             }
             CompTopology::Limiter => {
                 // Clean transparent front-end for brickwall limiting
@@ -657,9 +671,9 @@ impl StudioCompressor {
                 det.gr_db
             }
             CompTopology::Limiter => {
-                // Ultra-fast attack for brickwall lookahead catching
-                let a = ms_to_coeff(self.attack_ms.min(0.35).max(0.02), sr);
-                let r = ms_to_coeff(self.release_ms.clamp(15.0, 800.0), sr);
+                // Attack spans the lookahead (GR is fully down when the peak leaves the delay)
+                let a = ms_to_coeff(0.4, sr);
+                let r = ms_to_coeff(self.release_ms.clamp(25.0, 800.0), sr);
                 let c = if target_gr_db < det.gr_db { a } else { r };
                 det.gr_db = flush_denormal(c * det.gr_db + (1.0 - c) * target_gr_db);
                 det.gr_db
@@ -801,6 +815,10 @@ impl VoltEffect for StudioCompressor {
         self.sc_mid_l.reset();
         self.sc_mid_r.reset();
         self.dc_l.reset();
+        self.lvl = [0.0; 2];
+        self.lvl_pos = [0.0; 2];
+        self.lvl_neg = [0.0; 2];
+        self.hold = [0; 2];
         self.dc_r.reset();
         self.det_l.reset();
         self.det_r.reset();
@@ -844,6 +862,22 @@ impl VoltEffect for StudioCompressor {
         let is_limiter = self.topology == CompTopology::Limiter;
         let ceil_lin = db_to_lin(self.threshold_db).max(1e-4);
         let sr = self.sr;
+        // Level-detector ballistics (Giannoulis/Massberg/Reiss 2012; circuit references):
+        //  VCA  -> true-RMS detector (dbx/SSL style), ~8 ms averaging
+        //  Opto -> electroluminescent panel driven by the rectified signal, ~10 ms lamp lag
+        //  FET  -> fast peak rectifier with a short hold-release so the GR does not ride
+        //          individual waveform cycles (that ripple was 1-5% THD on bass)
+        //  VariMu -> per-polarity peak-hold into the ButterComp-style bipolar core
+        let rms_c = ms_to_coeff(8.0, sr);
+        let lamp_rise = ms_to_coeff(1.5, sr);
+        let lamp_fall = ms_to_coeff(10.0, sr);
+        let pk_rel = ms_to_coeff(if hi_ratio { 9.0 } else { 14.0 }, sr);
+        let vm_rel = ms_to_coeff(18.0, sr);
+        let topo = self.topology;
+        // Limiter: peak-hold across the 1.5 ms lookahead so the gain is already down when the
+        // delayed peak arrives (no waveform clipping), then a smooth release.
+        let la = self.lookahead_samples;
+        let lim_rel = ms_to_coeff(self.release_ms.clamp(25.0, 800.0) * 0.25, sr);
 
         let mut peak_gr_l = 0.0_f32;
         let mut peak_gr_r = 0.0_f32;
@@ -873,10 +907,14 @@ impl VoltEffect for StudioCompressor {
             // 3-5. Topology detection, ballistics & audio gain stage
             let (mut wet_l, mut wet_r) = if is_varimu {
                 // Airwindows ButterComp2-inspired interleaved bipolar Vari-Mu compression
-                let pos_l = sc_l.max(0.0);
-                let neg_l = (-sc_l).max(0.0);
-                let pos_r = sc_r.max(0.0);
-                let neg_r = (-sc_r).max(0.0);
+                let hold = |st: &mut f32, x: f32| {
+                    *st = if x > *st { x } else { flush_denormal(x + (*st - x) * vm_rel) };
+                    *st
+                };
+                let pos_l = hold(&mut self.lvl_pos[0], sc_l.max(0.0));
+                let neg_l = hold(&mut self.lvl_neg[0], (-sc_l).max(0.0));
+                let pos_r = hold(&mut self.lvl_pos[1], sc_r.max(0.0));
+                let neg_r = hold(&mut self.lvl_neg[1], (-sc_r).max(0.0));
                 let pos_linked = pos_l.max(pos_r);
                 let neg_linked = neg_l.max(neg_r);
 
@@ -900,8 +938,41 @@ impl VoltEffect for StudioCompressor {
                 (comp_l * mk_gain, comp_r * mk_gain)
             } else {
                 // Stereo link vs Dual Mono detection
-                let abs_l = sc_l.abs();
-                let abs_r = sc_r.abs();
+                let mut det = |k: usize, x: f32| -> f32 {
+                    let st = &mut self.lvl[k];
+                    match topo {
+                        CompTopology::VcaGlue => {
+                            *st = flush_denormal(x * x + (*st - x * x) * rms_c);
+                            (2.0 * *st).sqrt() // sine-peak equivalent so thresholds read the same
+                        }
+                        CompTopology::OptoLa2a => {
+                            let a = x.abs();
+                            let c = if a > *st { lamp_rise } else { lamp_fall };
+                            *st = flush_denormal(a + (*st - a) * c);
+                            *st * 1.25
+                        }
+                        CompTopology::Fet1176 => {
+                            let a = x.abs();
+                            *st = if a > *st { a } else { flush_denormal(a + (*st - a) * pk_rel) };
+                            *st
+                        }
+                        CompTopology::Limiter => {
+                            let a = x.abs();
+                            if a >= *st {
+                                *st = a;
+                                self.hold[k] = la + 1;
+                            } else if self.hold[k] > 0 {
+                                self.hold[k] -= 1;
+                            } else {
+                                *st = flush_denormal(a + (*st - a) * lim_rel);
+                            }
+                            *st
+                        }
+                        _ => x.abs(),
+                    }
+                };
+                let abs_l = det(0, sc_l);
+                let abs_r = det(1, sc_r);
                 let linked = abs_l.max(abs_r);
                 let det_l_lin = abs_l * (1.0 - link) + linked * link;
                 let det_r_lin = abs_r * (1.0 - link) + linked * link;
@@ -932,9 +1003,20 @@ impl VoltEffect for StudioCompressor {
                     let d_r = self.la_r.push_and_read(sat_r, self.lookahead_samples);
                     let lim_l = d_l * gr_lin_l;
                     let lim_r = d_r * gr_lin_r;
-                    // Soft-clip brickwall safety at ceiling
-                    let safe_l = ceil_lin * fast_tanh(lim_l / ceil_lin);
-                    let safe_r = ceil_lin * fast_tanh(lim_r / ceil_lin);
+                    // Brickwall safety that only touches what slips past the ceiling
+                    // (the old full-range tanh added ~7% THD to everything at the ceiling)
+                    let safe = |y: f32| -> f32 {
+                        let a = y.abs();
+                        let k = 0.94 * ceil_lin;
+                        if a <= k {
+                            y
+                        } else {
+                            let w = ceil_lin - k;
+                            y.signum() * (k + w * fast_tanh((a - k) / w))
+                        }
+                    };
+                    let safe_l = safe(lim_l);
+                    let safe_r = safe(lim_r);
                     (safe_l * mk_gain, safe_r * mk_gain)
                 } else {
                     (sat_l * gr_lin_l * mk_gain, sat_r * gr_lin_r * mk_gain)
@@ -943,8 +1025,8 @@ impl VoltEffect for StudioCompressor {
 
             // Subtle output transformer polish on analog topologies
             if matches!(self.topology, CompTopology::VariMu | CompTopology::OptoLa2a) {
-                wet_l = 1.6 * fast_tanh(wet_l * 0.625);
-                wet_r = 1.6 * fast_tanh(wet_r * 0.625);
+                wet_l = 3.0 * fast_tanh(wet_l * (1.0 / 3.0));
+                wet_r = 3.0 * fast_tanh(wet_r * (1.0 / 3.0));
             }
 
             // 6. Parallel NY compression mix

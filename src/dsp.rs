@@ -413,15 +413,17 @@ impl<const N: usize> HalfbandOs<N> {
         for st in &mut self.up_b {
             s1 = st.tick(s1);
         }
-        let y0 = f(s0);
-        let y1 = f(s1);
+        // HIIR phase order: the even-coefficient path (B) is the FIRST upsampled sample, the
+        // odd path (A) the second; the decimator feeds the first sample to A and the second
+        // to B with no extra delay. (Swapping these left images/aliases almost unfiltered.)
+        let y0 = f(s1);
+        let y1 = f(s0);
 
         let mut a = y0;
         for st in &mut self.dn_a {
             a = st.tick(a);
         }
-        let mut b = self.dn_delay;
-        self.dn_delay = y1;
+        let mut b = y1;
         for st in &mut self.dn_b {
             b = st.tick(b);
         }
@@ -433,9 +435,8 @@ impl<const N: usize> HalfbandOs<N> {
 // 8 coefs, transition 0.04: ~-69 dB stopband, flat to ~21 kHz at 48 kHz base rate.
 const HB8_A: [f32; 4] = [0.150_505_13, 0.460_774_5, 0.738_503_84, 0.949_742_8];
 const HB8_B: [f32; 4] = [0.040_633_46, 0.300_757_06, 0.609_524_3, 0.849_223_8];
-// 4 coefs, wide transition: plenty for the 2nd (96 -> 192 kHz) stage of a 4x cascade.
-const HB4_A: [f32; 2] = [0.161_758_5, 0.733_028_9];
-const HB4_B: [f32; 2] = [0.041_330_06, 0.459_862_6];
+// (A 4-coefficient set used to sit here for the upper cascade stages; measured, it let images
+// through at about -36 dB, so every stage now uses the 8-coefficient design.)
 
 /// 2x oversampler for nonlinear stages (high-rejection 8-coefficient half-band).
 pub type Oversampler2x = HalfbandOs<4>;
@@ -456,7 +457,7 @@ impl HalfbandOs<4> {
 #[derive(Debug, Clone, Copy)]
 pub struct Oversampler4x {
     s1: HalfbandOs<4>,
-    s2: HalfbandOs<2>,
+    s2: HalfbandOs<4>,
 }
 
 impl Default for Oversampler4x {
@@ -467,7 +468,7 @@ impl Default for Oversampler4x {
 
 impl Oversampler4x {
     pub const fn new() -> Self {
-        Self { s1: HalfbandOs::<4>::new(), s2: HalfbandOs::from_coefs(HB4_A, HB4_B) }
+        Self { s1: HalfbandOs::<4>::new(), s2: HalfbandOs::<4>::new() }
     }
 
     pub fn reset(&mut self) {
@@ -479,6 +480,82 @@ impl Oversampler4x {
     pub fn process_sample<F: FnMut(f32) -> f32>(&mut self, x: f32, mut f: F) -> f32 {
         let s2 = &mut self.s2;
         self.s1.process_sample(x, |u| s2.process_sample(u, &mut f))
+    }
+}
+
+/// 8x oversampler for hard nonlinearities (high-gain clippers, fuzz): steep first stage,
+/// relaxed upper stages. Used where 2x left aliasing within 20-40 dB of the signal.
+#[derive(Debug, Clone, Copy)]
+pub struct Oversampler8x {
+    s1: HalfbandOs<4>,
+    s2: HalfbandOs<4>,
+    s3: HalfbandOs<4>,
+}
+
+impl Default for Oversampler8x {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Oversampler8x {
+    pub const fn new() -> Self {
+        Self {
+            s1: HalfbandOs::<4>::new(),
+            s2: HalfbandOs::<4>::new(),
+            s3: HalfbandOs::<4>::new(),
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.s1.reset();
+        self.s2.reset();
+        self.s3.reset();
+    }
+
+    #[inline(always)]
+    pub fn process_sample<F: FnMut(f32) -> f32>(&mut self, x: f32, mut f: F) -> f32 {
+        let s2 = &mut self.s2;
+        let s3 = &mut self.s3;
+        self.s1.process_sample(x, |u| s2.process_sample(u, |w| s3.process_sample(w, &mut f)))
+    }
+}
+
+/// Topology-preserving (TPT) first-order filter: one pole, exact bilinear cutoff.
+/// Circuit RC sections are first order, so tone controls use this rather than a biquad.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct OnePole {
+    g: f32,
+    s: f32,
+}
+
+impl OnePole {
+    pub const fn new() -> Self {
+        Self { g: 0.0, s: 0.0 }
+    }
+
+    pub fn set(&mut self, fc: f32, sr: f32) {
+        let fc = fc.clamp(1.0, sr * 0.49);
+        let wc = (core::f32::consts::PI * fc / sr).tan();
+        self.g = wc / (1.0 + wc);
+    }
+
+    pub fn reset(&mut self) {
+        self.s = 0.0;
+    }
+
+    /// Returns the low-pass output; high-pass is `x - lp`.
+    #[inline(always)]
+    pub fn lp(&mut self, x: f32) -> f32 {
+        let v = (x - self.s) * self.g;
+        let y = v + self.s;
+        self.s = flush_denormal(y + v);
+        y
+    }
+
+    #[inline(always)]
+    pub fn hp(&mut self, x: f32) -> f32 {
+        x - self.lp(x)
     }
 }
 
@@ -550,5 +627,38 @@ impl SafetyLimiter {
             self.gain += (needed.min(1.0) - self.gain) * c;
         }
         (Self::knee(l * self.gain), Self::knee(r * self.gain))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Regression: the decimator must actually reject content above the base Nyquist
+    /// (a phase-order bug once let 25-36 kHz through at ~0 dB, i.e. straight aliasing).
+    #[test]
+    fn oversampler_rejects_images() {
+        for k in [2usize, 4, 8] {
+            let osr = 48000.0 * k as f64;
+            let mut o2 = Oversampler2x::new();
+            let mut o4 = Oversampler4x::new();
+            let mut o8 = Oversampler8x::new();
+            let mut t = 0usize;
+            let mut g = |_x: f32| {
+                let v = (2.0 * core::f64::consts::PI * 30000.0 * t as f64 / osr).sin() as f32;
+                t += 1;
+                v
+            };
+            let n = 8192;
+            let y: Vec<f32> = (0..n)
+                .map(|_| match k {
+                    2 => o2.process_sample(0.0, &mut g),
+                    4 => o4.process_sample(0.0, &mut g),
+                    _ => o8.process_sample(0.0, &mut g),
+                })
+                .collect();
+            let rms = (y[n / 2..].iter().map(|v| v * v).sum::<f32>() / (n / 2) as f32).sqrt();
+            assert!(rms < 1e-4, "{k}x passes 30 kHz at {rms}");
+        }
     }
 }

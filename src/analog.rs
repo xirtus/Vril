@@ -2,9 +2,8 @@
 //! Zero external dependencies; zero heap allocations inside `process()`.
 
 use crate::dsp::{
-    db_to_lin, fast_tanh, flush_denormal, lin_to_db, Biquad, BiquadKind, DcBlocker, Oversampler2x,
-    Oversampler4x,
-    Smoother,
+    db_to_lin, fast_tanh, flush_denormal, lin_to_db, Biquad, BiquadKind, DcBlocker, OnePole,
+    Oversampler2x, Oversampler4x, Oversampler8x, Smoother,
 };
 use crate::effect::{ControlGroup, ControlSpec, VoltEffect};
 
@@ -420,42 +419,144 @@ fn tick_wdf_rc_diode(
     v
 }
 
+/// Feedback-diode clipper of the TS808 gain stage (Yeh 2009, ch. 3): the op-amp drives
+/// Rf in parallel with an antiparallel 1N914 pair, so the feedback voltage obeys
+///   v + Rf * (Is+ (e^(v/nVt) - 1) - Is- (e^(-v/nVt) - 1)) = u,  u = linear stage output.
+/// Seeded with the asinh asymptote, then two Newton steps (exact to < 1e-5 V).
+#[inline(always)]
+fn ts_feedback_clip(u: f32, rf: f32, prev: f32) -> f32 {
+    const IS_P: f32 = 2.52e-9;
+    const IS_N: f32 = 2.75e-9; // ~10% pair mismatch -> the faint 2nd harmonic of real units
+    const NVT: f32 = 0.04519;
+    let kp = rf * IS_P;
+    let kn = rf * IS_N;
+    let k = 0.5 * (kp + kn);
+    let mut v = if (u - prev).abs() < 0.05 { prev } else { NVT * (u / (2.0 * k)).asinh() };
+    for _ in 0..3 {
+        let ep = (v / NVT).clamp(-30.0, 30.0).exp();
+        let en = (-v / NVT).clamp(-30.0, 30.0).exp();
+        let f = v + kp * (ep - 1.0) - kn * (en - 1.0) - u;
+        let df = 1.0 + (kp * ep + kn * en) / NVT;
+        let step = f / df;
+        v -= step;
+        if step.abs() < 1e-6 {
+            break;
+        }
+    }
+    v
+}
+
+/// First-order antiderivative-antialiasing (Parker et al. 2016; Bilbao 2017) of the implicit
+/// TS feedback clipper v = g(u). With u(v) known in closed form,
+///   F(u) = u*v - [v^2/2 + kp*(nVt*e^(v/nVt) - v) + kn*(nVt*e^(-v/nVt) + v)]
+/// and the antialiased output is (F(u_n) - F(u_{n-1})) / (u_n - u_{n-1}). Evaluated in f64.
+#[inline(always)]
+fn ts_clip_antiderivative(u: f32, v: f32, rf: f32) -> f64 {
+    const IS_P: f64 = 2.52e-9;
+    const IS_N: f64 = 2.75e-9;
+    const NVT: f64 = 0.04519;
+    let (u, v, rf) = (u as f64, v as f64, rf as f64);
+    let (kp, kn) = (rf * IS_P, rf * IS_N);
+    let x = (v / NVT).clamp(-40.0, 40.0);
+    u * v - (0.5 * v * v + kp * (NVT * x.exp() - v) + kn * (NVT * (-x).exp() + v))
+}
+
+/// ln(cosh(x)), overflow-safe: the antiderivative of tanh.
+#[inline(always)]
+fn ln_cosh(x: f64) -> f64 {
+    let a = x.abs();
+    a + (-2.0 * a).exp().ln_1p() - core::f64::consts::LN_2
+}
+
+/// Op-amp rail saturation `r * tanh(u / r)` with first-order ADAA (state: previous u, F(u)).
+#[inline(always)]
+fn rail_adaa(u: f32, r: f32, px: &mut f32, pf: &mut f64) -> f32 {
+    let xr = (u / r) as f64;
+    let f = ln_cosh(xr);
+    let dx = xr - (*px / r) as f64;
+    let y = if dx.abs() > 1e-5 {
+        ((f - *pf) / dx) as f32
+    } else {
+        fast_tanh(0.5 * (u + *px) / r)
+    };
+    *px = u;
+    *pf = f;
+    r * y
+}
+
 #[derive(Clone)]
 struct PedalChannel {
-    pre_hp: Biquad,
+    in_hp: OnePole,
     pre_mid: Biquad,
-    tone_lp: Biquad,
+    tone: OnePole,
+    out_lp: OnePole,
     dc: DcBlocker,
-    os: Oversampler2x,
+    os: Oversampler8x,
+    // Filters that run inside the oversampled clipping stage
+    g_hp1: OnePole,
+    g_hp2: OnePole,
+    g_lp: OnePole,
     prev_v: f32,
     b_c: f32,
     fuzz_bias_env: f32,
+    /// ADAA memory (previous clipper input / its antiderivative) and op-amp slew state
+    prev_u: f32,
+    prev_f: f64,
+    slew: f32,
+    rail_x: f32,
+    rail_f: f64,
 }
 
 impl PedalChannel {
     fn new(sr: f32) -> Self {
         Self {
-            pre_hp: Biquad::bypass(),
+            in_hp: OnePole::new(),
             pre_mid: Biquad::bypass(),
-            tone_lp: Biquad::bypass(),
+            tone: OnePole::new(),
+            out_lp: OnePole::new(),
             dc: DcBlocker::new(sr),
-            os: Oversampler2x::new(),
+            os: Oversampler8x::new(),
+            g_hp1: OnePole::new(),
+            g_hp2: OnePole::new(),
+            g_lp: OnePole::new(),
             prev_v: 0.0,
             b_c: 0.0,
             fuzz_bias_env: 0.0,
+            prev_u: 0.0,
+            prev_f: 0.0,
+            slew: 0.0,
+            rail_x: 0.0,
+            rail_f: 0.0,
         }
     }
 
     fn reset(&mut self) {
-        self.pre_hp.reset();
+        self.in_hp.reset();
         self.pre_mid.reset();
-        self.tone_lp.reset();
+        self.tone.reset();
+        self.out_lp.reset();
         self.dc.reset();
         self.os.reset();
+        self.g_hp1.reset();
+        self.g_hp2.reset();
+        self.g_lp.reset();
         self.prev_v = 0.0;
         self.b_c = 0.0;
         self.fuzz_bias_env = 0.0;
+        self.prev_u = 0.0;
+        self.prev_f = 0.0;
+        self.slew = 0.0;
+        self.rail_x = 0.0;
+        self.rail_f = 0.0;
     }
+}
+
+/// Pot tapers: drive pots on these circuits are audio (log) taper.
+#[inline(always)]
+fn audio_taper(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    // 10% at mid-rotation, like an "A" taper pot
+    (x * x * (0.2 + 0.8 * x)).max(0.0)
 }
 
 pub struct PedalDrive {
@@ -480,6 +581,9 @@ impl Default for PedalDrive {
     }
 }
 
+/// Per-mode output trims so each circuit sits at the loudness the presets were voiced at.
+const PEDAL_OUT_TRIM: [f32; 4] = [0.79, 0.85, 0.86, 1.02];
+
 impl PedalDrive {
     pub fn new(sr: f32) -> Self {
         let sr = sr.max(8000.0);
@@ -503,19 +607,68 @@ impl PedalDrive {
 
     fn update_filters(&mut self) {
         let sr = self.sr.max(8000.0);
-        let (hp_f, mid_f, mid_q, mid_db) = match self.mode {
-            0 => (150.0, 820.0, 0.85, 2.5),  // Symmetric Silicon OD
-            1 => (320.0, 720.0, 1.05, 5.5),  // Asymmetric Tube Screamer mid-hump
-            2 => (110.0, 1400.0, 0.9, 3.5),  // Hard-Clip Distortion
-            _ => (55.0, 420.0, 0.7, 3.0),    // Germanium Fuzz
+        let t = self.tone_norm.clamp(0.0, 1.0);
+        // Input coupling, voicing peak (Biquad), tone (first-order, like the RC networks)
+        let (hp_f, mid_f, mid_q, mid_db, tone_fc, out_fc) = match self.mode {
+            // Silicon OD (OD-1/SD-1 family): 6 dB/oct tone, 700 Hz .. 14 kHz
+            0 => (110.0, 820.0, 0.8, 2.0, 700.0 * (20.0_f32).powf(t), 12_000.0),
+            // TS808: input buffer coupling only; the mid hump comes from the gain stage itself.
+            // Tone stage: fixed 723 Hz pole (1k / 0.22 uF) with the treble pot setting how much
+            // of the top end is blended back (a shelf, applied in process()); output ~7 kHz.
+            1 => (25.0, 720.0, 0.7, 0.0, 723.0, 7_000.0),
+            // RAT "Filter": 1.5k + 100k audio pot with 3.3 nF -> 475 Hz .. 32 kHz, reversed knob
+            2 => {
+                let r = 1500.0 + 100_000.0 * audio_taper(1.0 - t);
+                let fc = 1.0 / (2.0 * core::f32::consts::PI * r * 3.3e-9);
+                (20.0, 1000.0, 0.7, 0.0, fc, 16_000.0)
+            }
+            // Germanium fuzz: big input cap, warm mids, 6 dB/oct tone
+            _ => (55.0, 420.0, 0.7, 3.0, 600.0 * (20.0_f32).powf(t), 9_000.0),
         };
-        let tone_freq = 750.0 * (10.5_f32).powf(self.tone_norm);
-        let tone_q = if self.mode == 3 { 0.65 } else { 0.72 };
-
         for c in &mut self.ch {
-            c.pre_hp.set_params(BiquadKind::HighPass, hp_f, 0.707, 0.0, sr);
+            c.in_hp.set(hp_f, sr);
             c.pre_mid.set_params(BiquadKind::Peak, mid_f, mid_q, mid_db, sr);
-            c.tone_lp.set_params(BiquadKind::LowPass, tone_freq, tone_q, 0.0, sr);
+            c.tone.set(tone_fc, sr);
+            c.out_lp.set(out_fc, sr);
+        }
+    }
+
+    /// Drive-dependent filters inside the 8x stage (op-amp GBW, feedback caps, RAT gain legs).
+    fn update_gain_filters(&mut self, drv: f32) {
+        let osr = self.sr * 8.0;
+        let dt = audio_taper(drv);
+        match self.mode {
+            0 => {
+                // TL072-class GBW (~1 MHz) limits the closed-loop bandwidth at high gain
+                let a = 1.5 + 140.0 * dt;
+                for c in &mut self.ch {
+                    c.g_lp.set((1.0e6 / a).clamp(4_000.0, 40_000.0), osr);
+                }
+            }
+            1 => {
+                // 4.7k + 0.047 uF leg -> 720 Hz high-pass; 51 pF across Rf -> drive-dependent LPF
+                let rf = 51_000.0 + 500_000.0 * dt;
+                for c in &mut self.ch {
+                    c.g_hp1.set(720.0, osr);
+                    c.g_lp.set(1.0 / (2.0 * core::f32::consts::PI * rf * 51e-12), osr);
+                }
+            }
+            2 => {
+                // RAT: 47R+2.2uF (1.54 kHz) and 560R+4.7uF (60 Hz) legs; LM308 GBW ~0.7 MHz
+                let rd = 100_000.0 * dt;
+                let a_mid = 1.0 + rd / 560.0 + 0.5 * rd / 47.0;
+                for c in &mut self.ch {
+                    c.g_hp1.set(1539.0, osr);
+                    c.g_hp2.set(60.5, osr);
+                    c.g_lp.set((0.7e6 / a_mid).clamp(350.0, 40_000.0), osr);
+                }
+            }
+            _ => {
+                // Transistor Miller capacitance rolls the fuzz top end before the clip
+                for c in &mut self.ch {
+                    c.g_lp.set(7_500.0, osr);
+                }
+            }
         }
     }
 }
@@ -614,49 +767,120 @@ impl VoltEffect for PedalDrive {
             return;
         }
         let n = left.len().min(right.len());
-        let dp = DiodeParams::for_mode(self.mode);
-        let wdf = WdfRcDiodeCoeffs::new(&dp, self.sr * 2.0);
-        let is_fuzz = self.mode == 3;
-        let bias_coeff = 1.0 - (-1.0 / (0.015 * self.sr * 2.0).max(1.0)).exp();
+        let mode = self.mode;
+        let mut dp = DiodeParams::for_mode(mode);
+        if mode == 2 {
+            // RAT: 1N914 pair to ground behind a 1k resistor, no big smoothing cap
+            // The Filter network (1.5k + pot, 3.3 nF) hangs on the same node as the diodes,
+            // so its cap loads the clipper; seen through the pot it shrinks as Filter turns up.
+            dp.r_s = 1_000.0;
+            let r_pot = 100_000.0 * audio_taper(1.0 - self.tone_norm);
+            dp.c_p = 3.3e-9 * 1_500.0 / (1_500.0 + r_pot) + 0.47e-9;
+        }
+        let wdf = WdfRcDiodeCoeffs::new(&dp, self.sr * 8.0);
+        let bias_coeff = 1.0 - (-1.0 / (0.015 * self.sr * 8.0).max(1.0)).exp();
+        let d_now = self.drive_sm.next();
+        self.update_gain_filters(d_now);
+        let trim = PEDAL_OUT_TRIM[mode.min(3)];
+        let slew_step = 0.3e6 / (self.sr * 8.0);
+        // TS treble blend above 723 Hz: -21 dB (dark) .. 0 dB (flat, the real pot's maximum)
+        let ts_treble = 10.0_f32.powf((-21.0 + 21.0 * self.tone_norm) / 20.0);
+        // LM308 as a GBW-limited integrator whose drive current saturates at the slew rate:
+        // small signals see a one-pole at GBW / A, big ones are rate-limited, and the move
+        // between the two is smooth (no corners for the oversampler to alias).
+        let rat_g = {
+            let rd = 100_000.0 * audio_taper(d_now);
+            let a_mid = 1.0 + rd / 560.0 + 0.5 * rd / 47.0;
+            let fc = (0.7e6 / a_mid).clamp(350.0, 40_000.0);
+            1.0 - (-2.0 * core::f32::consts::PI * fc / (self.sr * 8.0)).exp()
+        };
 
         for i in 0..n {
             let drv = self.drive_sm.next();
-            let lvl = self.level_sm.next() * 1.8;
+            let lvl = self.level_sm.next() * 1.8 * trim;
             let mix = self.mix_sm.next();
-
-            let pre_gain = match self.mode {
-                0 => 1.5 + drv * drv * 26.0,
-                1 => 1.8 + drv * drv * 22.0,
-                2 => 2.5 + drv * drv * 52.0,
-                _ => 3.5 + drv * drv * 65.0,
-            };
+            let dt = audio_taper(drv);
 
             let dry_l = left[i];
             let dry_r = right[i];
 
             for (idx, sample) in [dry_l, dry_r].iter().enumerate() {
                 let c = &mut self.ch[idx];
-                let shaped = c.pre_mid.tick(c.pre_hp.tick(*sample));
+                let x_in = c.pre_mid.tick(c.in_hp.hp(*sample));
                 let mut prev_v = c.prev_v;
                 let mut b_c = c.b_c;
                 let mut bias_env = c.fuzz_bias_env;
+                let mut prev_u = c.prev_u;
+                let mut prev_f = c.prev_f;
+                let mut slew = c.slew;
+                let (mut rail_x, mut rail_f) = (c.rail_x, c.rail_f);
+                let (g_hp1, g_hp2, g_lp) = (&mut c.g_hp1, &mut c.g_hp2, &mut c.g_lp);
 
-                let clipped = c.os.process_sample(shaped, |x| {
-                    let mut v_in = x * pre_gain;
-                    if is_fuzz {
-                        // Dynamic germanium collector bias shift
-                        bias_env = flush_denormal(bias_env + (x.abs() - bias_env) * bias_coeff);
-                        v_in -= bias_env * 0.65;
+                let clipped = c.os.process_sample(x_in, |x| match mode {
+                    0 => {
+                        // Op-amp gain -> GBW roll-off -> 1N4148 pair to ground (WDF RC-diode)
+                        // 9 V supply: the op-amp output rails at about +/-4.5 V before the diodes
+                        let u = g_lp.lp(x * (1.5 + 140.0 * dt));
+                        let u = rail_adaa(u, 4.5, &mut rail_x, &mut rail_f);
+                        let v = tick_wdf_rc_diode(u, &mut prev_v, &mut b_c, &dp, &wdf);
+                        (v + dp.clean_blend * x) * dp.out_makeup
                     }
-                    let v = tick_wdf_rc_diode(v_in, &mut prev_v, &mut b_c, &dp, &wdf);
-                    let mixed = v + dp.clean_blend * fast_tanh(x * 1.4);
-                    mixed * dp.out_makeup
+                    1 => {
+                        // TS808: out = in + v_feedback (non-inverting stage, diodes in Rf)
+                        let rf = 51_000.0 + 500_000.0 * dt;
+                        let u = g_lp.lp(g_hp1.hp(x) * (rf / 4_700.0));
+                        let v = ts_feedback_clip(u, rf, prev_v);
+                        prev_v = v;
+                        let f = ts_clip_antiderivative(u, v, rf);
+                        let du = u - prev_u;
+                        let v_aa = if du.abs() > 1e-4 {
+                            ((f - prev_f) / du as f64) as f32
+                        } else {
+                            ts_feedback_clip(0.5 * (u + prev_u), rf, v)
+                        };
+                        prev_u = u;
+                        prev_f = f;
+                        (x + v_aa) * 1.6
+                    }
+                    2 => {
+                        // RAT: frequency-dependent gain legs, GBW-limited op-amp, rail clip,
+                        // then hard 1N914 clipping to ground
+                        let rd = 100_000.0 * dt;
+                        let i_leg = g_hp1.hp(x) / 47.0 + g_hp2.hp(x) / 560.0;
+                        let u = x + rd * i_leg;
+                        let e = rat_g * (u - slew);
+                        slew += slew_step * fast_tanh(e / slew_step);
+                        let rail = rail_adaa(slew, 4.2, &mut rail_x, &mut rail_f);
+                        let v = tick_wdf_rc_diode(rail, &mut prev_v, &mut b_c, &dp, &wdf);
+                        v * dp.out_makeup
+                    }
+                    _ => {
+                        // Germanium fuzz with dynamic collector bias shift
+                        bias_env = flush_denormal(bias_env + (x.abs() - bias_env) * bias_coeff);
+                        let u = g_lp.lp(x * (3.5 + 65.0 * drv * drv) - bias_env * 0.65 * (3.5 + 20.0 * drv));
+                        // two-transistor stage swings only a couple of volts
+                        let u = rail_adaa(u, 2.2, &mut rail_x, &mut rail_f);
+                        let v = tick_wdf_rc_diode(u, &mut prev_v, &mut b_c, &dp, &wdf);
+                        v * dp.out_makeup
+                    }
                 });
                 c.prev_v = prev_v;
                 c.b_c = b_c;
                 c.fuzz_bias_env = bias_env;
+                c.prev_u = prev_u;
+                c.prev_f = prev_f;
+                c.slew = slew;
+                c.rail_x = rail_x;
+                c.rail_f = rail_f;
 
-                let wet = c.tone_lp.tick(c.dc.tick(clipped)) * lvl;
+                let d = c.dc.tick(clipped);
+                let toned = if mode == 1 {
+                    let lp = c.tone.lp(d);
+                    lp + ts_treble * (d - lp)
+                } else {
+                    c.tone.lp(d)
+                };
+                let wet = c.out_lp.lp(toned) * lvl;
                 let out = *sample * (1.0 - mix) + wet * mix;
                 if idx == 0 {
                     left[i] = out;
