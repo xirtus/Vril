@@ -430,6 +430,67 @@ impl PartitionedConvolver {
     }
 }
 
+/// Zero-latency 4-channel True-Stereo (`L->L`, `L->R`, `R->L`, `R->R`) UPOLS convolver
+/// for concert-hall early-field IRs and directional instrument body IRs.
+#[derive(Debug, Clone)]
+pub struct TrueStereoConvolver {
+    ll: PartitionedConvolver,
+    lr: PartitionedConvolver,
+    rl: PartitionedConvolver,
+    rr: PartitionedConvolver,
+}
+
+impl Default for TrueStereoConvolver {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TrueStereoConvolver {
+    pub fn new() -> Self {
+        let mut lr = PartitionedConvolver::new();
+        let mut rl = PartitionedConvolver::new();
+        lr.load_ir(&[0.0]);
+        rl.load_ir(&[0.0]);
+        Self {
+            ll: PartitionedConvolver::new(),
+            lr,
+            rl,
+            rr: PartitionedConvolver::new(),
+        }
+    }
+
+    pub fn load_quad_ir(&mut self, ll: &[f32], lr: &[f32], rl: &[f32], rr: &[f32]) {
+        self.ll.load_ir(ll);
+        self.lr.load_ir(lr);
+        self.rl.load_ir(rl);
+        self.rr.load_ir(rr);
+    }
+
+    pub fn reset(&mut self) {
+        self.ll.reset();
+        self.lr.reset();
+        self.rl.reset();
+        self.rr.reset();
+    }
+
+    #[inline]
+    pub fn process_sample(&mut self, in_l: f32, in_r: f32) -> (f32, f32) {
+        let out_l = self.ll.process_sample(in_l) + self.rl.process_sample(in_r);
+        let out_r = self.lr.process_sample(in_l) + self.rr.process_sample(in_r);
+        (flush_denormal(out_l), flush_denormal(out_r))
+    }
+
+    pub fn process_stereo_block(&mut self, left: &mut [f32], right: &mut [f32]) {
+        let n = left.len().min(right.len());
+        for i in 0..n {
+            let (ol, or) = self.process_sample(left[i], right[i]);
+            left[i] = ol;
+            right[i] = or;
+        }
+    }
+}
+
 /// Stereo cabinet slot holding pre-partitioned L/R convolvers and metadata.
 #[derive(Debug, Clone)]
 struct CabSlot {

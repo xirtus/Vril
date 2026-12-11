@@ -714,8 +714,94 @@ class VoltProcessor extends AudioWorkletProcessor {
       case 'loadCabIr':
         this._loadBinaryPayload('volt_load_cab_ir', msg.bytes, 'cabIrLoaded', msg.name || 'custom.wav');
         break;
+      case 'loadPmsWasm':
+        this._initPmsWasm(msg.bytes);
+        break;
+      case 'pmsProgram':
+        if (this._pmsExports && this._pmsExports.pms_load_program) {
+          this._pmsExports.pms_load_program(msg.index >>> 0);
+        }
+        break;
+      case 'pmsNoteOn':
+        if (this._pmsExports && this._pmsExports.pms_note_on) {
+          this._pmsExports.pms_note_on(msg.note & 127, msg.vel & 127);
+        }
+        break;
+      case 'pmsNoteOff':
+        if (this._pmsExports && this._pmsExports.pms_note_off) {
+          this._pmsExports.pms_note_off(msg.note & 127, (msg.rel ?? 64) & 127);
+        }
+        break;
+      case 'pmsCc':
+        if (this._pmsExports && this._pmsExports.pms_cc) {
+          this._pmsExports.pms_cc(msg.cc & 127, msg.val & 127);
+        }
+        break;
+      case 'pmsPitchBend':
+        if (this._pmsExports && this._pmsExports.pms_pitch_bend) {
+          this._pmsExports.pms_pitch_bend(msg.val14 & 16383);
+        }
+        break;
+      case 'pmsPanic':
+        if (this._pmsExports && this._pmsExports.pms_panic) {
+          this._pmsExports.pms_panic();
+        }
+        break;
+      case 'stageEnabled':
+        if (exp.volt_stage_set_enabled) exp.volt_stage_set_enabled(msg.enabled ? 1 : 0);
+        break;
+      case 'stageRoom':
+        if (exp.volt_stage_set_room) {
+          exp.volt_stage_set_room(+msg.width, +msg.depth, +msg.height, msg.material >>> 0);
+        }
+        break;
+      case 'stagePose':
+        if (exp.volt_stage_set_pose) {
+          exp.volt_stage_set_pose(+msg.x, +msg.y, +msg.z, +msg.yaw, +(msg.endpin ?? 0.2));
+        }
+        break;
+      case 'stageMic':
+        if (exp.volt_stage_set_mic) {
+          exp.volt_stage_set_mic(msg.kind >>> 0, +msg.x, +msg.y, +msg.z);
+        }
+        break;
+      case 'stageMix':
+        if (exp.volt_stage_set_mix) {
+          exp.volt_stage_set_mix(+msg.direct, +msg.early, +msg.late, +(msg.feedback ?? 0.12));
+        }
+        break;
       default:
         break;
+    }
+  }
+
+  async _initPmsWasm(bytes) {
+    if (!bytes) return;
+    try {
+      const res = await WebAssembly.instantiate(bytes, {});
+      const pexp = res.instance.exports;
+      pexp.pms_init(sampleRate);
+      this._pmsExports = pexp;
+      this._pmsPtrL = pexp.pms_out_l_ptr();
+      this._pmsPtrR = pexp.pms_out_r_ptr();
+      this._pmsMemBuf = null;
+      this._refreshPmsViews();
+      this.port.postMessage({ type: 'pmsReady' });
+    } catch (err) {
+      this.port.postMessage({
+        type: 'pmsError',
+        message: err && err.message ? err.message : String(err),
+      });
+    }
+  }
+
+  _refreshPmsViews() {
+    if (!this._pmsExports) return;
+    const buf = this._pmsExports.memory.buffer;
+    if (this._pmsMemBuf !== buf) {
+      this._pmsMemBuf = buf;
+      this._pmsOutL = new Float32Array(buf, this._pmsPtrL, MAX_BLOCK);
+      this._pmsOutR = new Float32Array(buf, this._pmsPtrR, MAX_BLOCK);
     }
   }
 
@@ -766,6 +852,16 @@ class VoltProcessor extends AudioWorkletProcessor {
         this._inL.fill(0, 0, n);
         this._inR.fill(0, 0, n);
       }
+    } else if (this._gen.source === 9) {
+      if (this._pmsExports) {
+        this._pmsExports.pms_render(n >>> 0);
+        this._refreshPmsViews();
+        this._inL.set(this._pmsOutL.subarray(0, n));
+        this._inR.set(this._pmsOutR.subarray(0, n));
+      } else {
+        this._inL.fill(0, 0, n);
+        this._inR.fill(0, 0, n);
+      }
     } else {
       this._gen.fill(this._inL, this._inR, n);
     }
@@ -791,7 +887,16 @@ class VoltProcessor extends AudioWorkletProcessor {
         rack = this._rackCopy;
       }
       const filePos = this._fileL ? this._filePos / this._fileL.length : -1;
-      this.port.postMessage({ type: 'telemetry', data: this._telemCopy, rack, filePos });
+      const stagePressure = this._exports.volt_stage_room_pressure
+        ? this._exports.volt_stage_room_pressure()
+        : 0;
+      this.port.postMessage({
+        type: 'telemetry',
+        data: this._telemCopy,
+        rack,
+        filePos,
+        stagePressure,
+      });
     }
 
     return true;

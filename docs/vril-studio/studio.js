@@ -499,6 +499,7 @@
             TELEM.rack.set(msg.rack);
           }
           TELEM.filePos = msg.filePos;
+          TELEM.stagePressure = msg.stagePressure || 0;
           TELEM.lastWasmTelemMs = performance.now();
         } else if (msg.type === 'neuralLoaded') {
           const badgeMeta = document.getElementById('neuralModelMeta');
@@ -2695,6 +2696,8 @@
       const r = TELEM.raw;
       TELEM.inPkL = r[0]; TELEM.inPkR = r[1];
       TELEM.outPkL = r[2]; TELEM.outPkR = r[3];
+      TELEM.inRmsL = lerp(TELEM.inRmsL || 0, r[4], 0.25);
+      TELEM.inRmsR = lerp(TELEM.inRmsR || 0, r[5], 0.25);
       TELEM.outRmsL = lerp(TELEM.outRmsL, r[6], 0.25);
       TELEM.outRmsR = lerp(TELEM.outRmsR, r[7], 0.25);
       TELEM.grSmooth = lerp(TELEM.grSmooth, Math.abs(0.5 * (r[8] + r[9])), 0.25);

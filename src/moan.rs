@@ -4,6 +4,7 @@
 //! matching `prowave_engine::BlockEffect` so VRIL can be mounted directly as a
 //! native insert effect inside Moan.
 
+use crate::acoustic_stage::{AcousticStage, MicArrayKind, Radiator4, RoomGeometry, StagePose};
 use crate::chain::{VolkerChain, PRESET_NAMES};
 use crate::ir::IrInfo;
 use crate::neural::ModelInfo;
@@ -14,9 +15,12 @@ pub const MOAN_PLUGIN_BLOCK: usize = 128;
 /// Number of normalized `[0.0, 1.0]` macro parameters exposed to Moan.
 pub const MOAN_NUM_PARAMS: usize = 24;
 
-/// Drop-in `prowave_engine::BlockEffect` adapter wrapping [`VolkerChain`].
+/// Drop-in `prowave_engine::BlockEffect` adapter wrapping [`VolkerChain`]
+/// plus an optional physical 3D [`AcousticStage`] for PMS/SYMP multipole strings.
 pub struct VrilMoanEffect {
     chain: VolkerChain,
+    stage: AcousticStage,
+    stage_enabled: bool,
     params: [f32; MOAN_NUM_PARAMS],
 }
 
@@ -29,6 +33,8 @@ impl VrilMoanEffect {
         params[2] = 0.0; // Analog wear off
         Self {
             chain: VolkerChain::new(sr),
+            stage: AcousticStage::new(sr),
+            stage_enabled: false,
             params,
         }
     }
@@ -185,6 +191,72 @@ impl VrilMoanEffect {
     /// Reset all DSP delay lines, envelopes, and filter states.
     pub fn reset(&mut self) {
         self.chain.reset();
+        self.stage.reset();
+    }
+
+    /// Enable or disable the 3D physical [`AcousticStage`] post-stage processor.
+    pub fn set_acoustic_stage_enabled(&mut self, enabled: bool) {
+        self.stage_enabled = enabled;
+    }
+
+    /// Configure room geometry, source pose, and virtual mic array for the 3D stage.
+    pub fn configure_stage(
+        &mut self,
+        room: RoomGeometry,
+        pose: StagePose,
+        mic: MicArrayKind,
+        mic_xyz: [f32; 3],
+    ) {
+        self.stage.set_room(room);
+        self.stage.set_source_pose(pose);
+        self.stage.set_mic_array(mic, mic_xyz[0], mic_xyz[1], mic_xyz[2]);
+    }
+
+    /// Process a 4-channel `(W, X, Y, Z)` multipole radiator block from PMS or SYMP
+    /// through the 3D [`AcousticStage`] and return the room-pressure bus for
+    /// sympathetic string bleed or cab-to-string acoustic feedback.
+    pub fn process_radiator(
+        &mut self,
+        w: &[f32],
+        x: &[f32],
+        y: &[f32],
+        z: &[f32],
+        out_l: &mut [f32],
+        out_r: &mut [f32],
+        room_pressure_out: Option<&mut [f32]>,
+    ) {
+        self.stage
+            .process_radiator_block(w, x, y, z, out_l, out_r, room_pressure_out);
+        if self.stage_enabled {
+            let n = out_l.len().min(out_r.len());
+            let mut offset = 0;
+            while offset < n {
+                let chunk = (n - offset).min(MOAN_PLUGIN_BLOCK);
+                self.chain.process(
+                    &mut out_l[offset..offset + chunk],
+                    &mut out_r[offset..offset + chunk],
+                );
+                offset += chunk;
+            }
+        }
+    }
+
+    /// Immutable access to the underlying 3D [`AcousticStage`].
+    #[inline]
+    pub fn stage(&self) -> &AcousticStage {
+        &self.stage
+    }
+
+    /// Mutable access to the underlying 3D [`AcousticStage`].
+    #[inline]
+    pub fn stage_mut(&mut self) -> &mut AcousticStage {
+        &mut self.stage
+    }
+
+    /// Convenience helper for single-sample multipole testing/integration.
+    #[inline]
+    pub fn tick_radiator(&mut self, rad: Radiator4) -> (f32, f32, f32) {
+        self.stage.process_radiator_sample(rad)
     }
 
     /// Load one of VRIL's curated studio presets by index.

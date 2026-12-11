@@ -3,6 +3,7 @@
 //!
 //! Licensed under GPL-3.0-or-later.
 
+pub mod acoustic_stage;
 pub mod analog;
 pub mod chain;
 pub mod dsp;
@@ -24,6 +25,7 @@ pub mod wear;
 #[cfg(target_arch = "wasm32")]
 pub mod wasm_rt;
 
+pub use acoustic_stage::{AcousticStage, MicArrayKind, Radiator4, RoomGeometry, RoomMaterial, StagePose};
 pub use chain::{SlotId, VolkerChain, NUM_SLOTS, PRESET_NAMES};
 pub use effect::{ControlGroup, ControlSpec, VoltEffect};
 pub use telemetry::VoltTelemetry;

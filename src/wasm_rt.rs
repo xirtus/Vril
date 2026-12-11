@@ -4,6 +4,7 @@
 //! to the compiled pure-Rust DSP engine with zero JS glue or wasm-bindgen overhead.
 
 use core::cell::UnsafeCell;
+use crate::acoustic_stage::{AcousticStage, MicArrayKind, RoomGeometry, RoomMaterial, StagePose};
 use crate::chain::VolkerChain;
 use crate::restore::{VoiceRack, TELEM_LEN as RACK_TELEM_LEN};
 use crate::telemetry::{EQ_CURVE_LEN, GR_HISTORY_LEN, SC_CURVE_LEN, SCOPE_LEN};
@@ -29,6 +30,9 @@ impl<T> WasmCell<T> {
 
 static CHAIN: WasmCell<Option<VolkerChain>> = WasmCell::new(None);
 static RACK: WasmCell<Option<VoiceRack>> = WasmCell::new(None);
+static STAGE: WasmCell<Option<AcousticStage>> = WasmCell::new(None);
+static STAGE_ENABLED: WasmCell<bool> = WasmCell::new(false);
+static STAGE_PRESSURE: WasmCell<f32> = WasmCell::new(0.0);
 static RACK_TELEM: WasmCell<[f32; RACK_TELEM_LEN]> = WasmCell::new([0.0; RACK_TELEM_LEN]);
 static IN_L: WasmCell<[f32; BLOCK_MAX]> = WasmCell::new([0.0; BLOCK_MAX]);
 static IN_R: WasmCell<[f32; BLOCK_MAX]> = WasmCell::new([0.0; BLOCK_MAX]);
@@ -75,6 +79,9 @@ pub extern "C" fn volt_init(sample_rate: f32) {
     pack_telemetry(&chain);
     *CHAIN.get_mut() = Some(chain);
     *RACK.get_mut() = Some(VoiceRack::new(sample_rate));
+    *STAGE.get_mut() = Some(AcousticStage::new(sample_rate));
+    *STAGE_ENABLED.get_mut() = false;
+    *STAGE_PRESSURE.get_mut() = 0.0;
 }
 
 #[no_mangle]
@@ -120,6 +127,12 @@ pub extern "C" fn volt_process(n: u32) {
     if let Some(chain) = CHAIN.get_mut().as_mut() {
         chain.process(&mut out_l[..n], &mut out_r[..n]);
         pack_telemetry(chain);
+    }
+    if *STAGE_ENABLED.get() {
+        if let Some(stage) = STAGE.get_mut().as_mut() {
+            stage.process_stereo_inplace(&mut out_l[..n], &mut out_r[..n]);
+            *STAGE_PRESSURE.get_mut() = stage.last_room_pressure();
+        }
     }
     if let Some(r) = rack {
         r.process_post(&mut out_l[..n], &mut out_r[..n]);
@@ -233,4 +246,56 @@ pub extern "C" fn volt_load_cab_ir(ptr: *const u8, len: u32) -> i32 {
     } else {
         -3
     }
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_set_enabled(enabled: u32) {
+    *STAGE_ENABLED.get_mut() = enabled != 0;
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_set_room(width: f32, depth: f32, height: f32, material_idx: u32) {
+    if let Some(stage) = STAGE.get_mut().as_mut() {
+        stage.set_room(RoomGeometry {
+            width: width.clamp(3.0, 35.0),
+            depth: depth.clamp(4.0, 50.0),
+            height: height.clamp(2.4, 24.0),
+            material: RoomMaterial::from_index(material_idx as usize),
+        });
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_set_pose(x: f32, y: f32, z: f32, yaw: f32, endpin: f32) {
+    if let Some(stage) = STAGE.get_mut().as_mut() {
+        stage.set_source_pose(StagePose {
+            x,
+            y,
+            z,
+            yaw,
+            endpin_coupling: endpin.clamp(0.0, 1.0),
+        });
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_set_mic(kind_idx: u32, x: f32, y: f32, z: f32) {
+    if let Some(stage) = STAGE.get_mut().as_mut() {
+        stage.set_mic_array(MicArrayKind::from_index(kind_idx as usize), x, y, z);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_set_mix(direct: f32, early: f32, late: f32, feedback: f32) {
+    if let Some(stage) = STAGE.get_mut().as_mut() {
+        stage.direct_gain = direct.clamp(0.0, 2.0);
+        stage.early_gain = early.clamp(0.0, 2.0);
+        stage.late_gain = late.clamp(0.0, 2.0);
+        stage.room_feedback_gain = feedback.clamp(0.0, 1.0);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_room_pressure() -> f32 {
+    *STAGE_PRESSURE.get()
 }

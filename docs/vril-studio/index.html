@@ -10,12 +10,14 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="workstation.css" />
   <link rel="stylesheet" href="diegetic.css" />
+  <link rel="stylesheet" href="stage3d.css" />
   <script src="presets_bank.js" defer></script>
   <script src="voice_presets.js" defer></script>
   <script src="studio.js" defer></script>
   <script src="workstation.js" defer></script>
   <script src="diegetic.js" defer></script>
   <script src="laser.js" defer></script>
+  <script src="stage3d.js" defer></script>
 </head>
 <body>
   <div class="volt-chassis">
@@ -100,6 +102,7 @@
             <option value="6">Club Techno Synth Bass &amp; Stabs</option>
             <option value="7">Full Studio Mix Loop</option>
             <option value="8">Your Audio File (drop / load)</option>
+            <option value="9">PMS Physical Modeling Synth (3D Stage)</option>
           </select>
         </div>
       </div>
@@ -207,6 +210,9 @@
       </button>
       <button class="view-tab" data-view="repair" role="tab" aria-selected="false">
         <span class="tab-dot" style="--c:#34d399"></span>VOICE &amp; REPAIR
+      </button>
+      <button class="view-tab" data-view="stage3d" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#5eead4"></span>3D ACOUSTIC STAGE
       </button>
     </div>
 
@@ -777,6 +783,120 @@
             </div>
             <div class="mod-slots" id="modMatrix"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 7: 3D PHYSICAL MODELING STAGE ==================== -->
+      <section class="studio-view" id="view-stage3d" data-title="3D ACOUSTIC STAGE">
+        <div class="stage3d-shell">
+          <div class="stage3d-viewport-card">
+            <canvas id="stage3dCanvas"></canvas>
+
+            <div class="stage3d-hud-top">
+              <div class="stage3d-badge-row">
+                <span class="stage3d-pill live" id="stage3dStatusPill">
+                  <span class="dot"></span>
+                  <span id="stage3dStatusText">READY · PMS × VRIL 3D STAGE</span>
+                </span>
+                <span class="stage3d-pill">Drag Instrument / Yaw Ring / Mic · Shift+Drag Height · Orbit Background</span>
+              </div>
+              <div class="stage3d-cam-bar" role="group" aria-label="Camera Presets">
+                <button class="stage3d-cam-btn active" data-cam="iso">ISO</button>
+                <button class="stage3d-cam-btn" data-cam="top">TOP</button>
+                <button class="stage3d-cam-btn" data-cam="stage">STAGE</button>
+                <button class="stage3d-cam-btn" data-cam="mic">MIC POV</button>
+              </div>
+            </div>
+
+            <div class="stage3d-hud-bottom">
+              <div class="stage3d-metrics-bar">
+                <div class="stage3d-metric"><span>EYRING RT60</span><b id="stage3dRt60">1.45 s</b></div>
+                <div class="stage3d-metric"><span>SRC↔MIC</span><b id="stage3dDist">5.33 m</b></div>
+                <div class="stage3d-metric"><span>DIRECT DELAY</span><b id="stage3dDelay">15.5 ms</b></div>
+                <div class="stage3d-metric"><span>YAW ANGLE</span><b id="stage3dYawVal">0°</b></div>
+                <div class="stage3d-metric"><span>ROOM PRESSURE</span><b id="stage3dPressDb">-42.0 dB</b></div>
+                <span class="stage3d-hint">Click keys below or hit Audition Phrase</span>
+              </div>
+              <div class="stage3d-kbd" id="stage3dKeyboard" aria-label="PMS Instrument Mini Keyboard"></div>
+            </div>
+          </div>
+
+          <aside class="stage3d-dock">
+            <div class="stage3d-card">
+              <div class="stage3d-card-head">
+                <span class="stage3d-card-title">PMS Physical Instrument</span>
+              </div>
+              <select class="stage3d-select" id="stage3dInstSelect" aria-label="Select PMS Physical Modeling Instrument"></select>
+              <div class="stage3d-btn-row">
+                <button class="stage3d-action-btn" id="stage3dAuditionBtn">&#9654; AUDITION PHRASE</button>
+                <button class="stage3d-action-btn active" id="stage3dEnableBtn">3D STAGE: ON</button>
+              </div>
+              <label class="stage3d-slider-row">
+                <span>Expression</span>
+                <input type="range" id="stage3dExpr" min="0.1" max="1" step="0.01" value="0.82" />
+                <b id="stage3dExprVal">82%</b>
+              </label>
+              <label class="stage3d-slider-row">
+                <span>Brightness</span>
+                <input type="range" id="stage3dBright" min="0" max="1" step="0.01" value="0.58" />
+                <b id="stage3dBrightVal">58%</b>
+              </label>
+              <label class="stage3d-slider-row">
+                <span>Wear / Age</span>
+                <input type="range" id="stage3dWear" min="0" max="1" step="0.01" value="0.08" />
+                <b id="stage3dWearVal">8%</b>
+              </label>
+            </div>
+
+            <div class="stage3d-card">
+              <div class="stage3d-card-head">
+                <span class="stage3d-card-title">Acoustic Space &amp; Material</span>
+              </div>
+              <div class="stage3d-pill-grid" id="stage3dMaterialPills"></div>
+              <label class="stage3d-slider-row">
+                <span>Width (Y)</span>
+                <input type="range" id="stage3dWidth" min="4" max="28" step="0.5" value="14" />
+                <b id="stage3dWidthVal">14.0m</b>
+              </label>
+              <label class="stage3d-slider-row">
+                <span>Depth (X)</span>
+                <input type="range" id="stage3dDepth" min="5" max="40" step="0.5" value="20" />
+                <b id="stage3dDepthVal">20.0m</b>
+              </label>
+              <label class="stage3d-slider-row">
+                <span>Height (Z)</span>
+                <input type="range" id="stage3dHeight" min="2.8" max="20" step="0.2" value="9" />
+                <b id="stage3dHeightVal">9.0m</b>
+              </label>
+            </div>
+
+            <div class="stage3d-card">
+              <div class="stage3d-card-head">
+                <span class="stage3d-card-title">Virtual Mic Array &amp; Coupling</span>
+              </div>
+              <div class="stage3d-pill-grid" id="stage3dMicPills"></div>
+              <label class="stage3d-slider-row">
+                <span>Floor Endpin</span>
+                <input type="range" id="stage3dEndpin" min="0" max="1" step="0.01" value="0.55" />
+                <b id="stage3dEndpinVal">55%</b>
+              </label>
+              <label class="stage3d-slider-row">
+                <span>Early Rays</span>
+                <input type="range" id="stage3dEarly" min="0" max="1.6" step="0.01" value="0.85" />
+                <b id="stage3dEarlyVal">85%</b>
+              </label>
+              <label class="stage3d-slider-row">
+                <span>Hall Tail</span>
+                <input type="range" id="stage3dLate" min="0" max="1.6" step="0.01" value="0.65" />
+                <b id="stage3dLateVal">65%</b>
+              </label>
+              <label class="stage3d-slider-row">
+                <span>Symp Bleed</span>
+                <input type="range" id="stage3dFeedback" min="0" max="1" step="0.01" value="0.22" />
+                <b id="stage3dFeedbackVal">22%</b>
+              </label>
+            </div>
+          </aside>
         </div>
       </section>
     </main>
