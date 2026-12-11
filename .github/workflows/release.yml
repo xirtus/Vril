@@ -1,0 +1,410 @@
+name: Release & GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "vril-pages"
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify (Unit Tests + 20 DSP Reality Verifiers + CLAP)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run VRIL unit tests & 20 DSP Reality Verifiers
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: cargo test --release
+
+      - name: Run vril-clap tests
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: cargo test --manifest-path crates/vril-clap/Cargo.toml --release
+
+  macos:
+    name: Build & Package (macOS Universal)
+    needs: [verify]
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version string
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.1.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Rust toolchain (macOS universal + WASM)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin,wasm32-unknown-unknown
+
+      - name: Build & bundle macOS universal (VRIL.clap + VRIL Studio.app + vril-cli + Installer)
+        env:
+          RUSTFLAGS: "-D warnings"
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          cargo build --manifest-path crates/vril-clap/Cargo.toml --release --target aarch64-apple-darwin
+          cargo build --manifest-path crates/vril-clap/Cargo.toml --release --target x86_64-apple-darwin
+          cargo build --release --bin vril-cli --target aarch64-apple-darwin
+          cargo build --release --bin vril-cli --target x86_64-apple-darwin
+          cargo build --release --lib --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/vril.wasm docs/vril-studio/volt_rt.wasm
+
+          mkdir -p out dist/VRIL.clap/Contents/MacOS "dist/VRIL Studio.app/Contents/MacOS" "dist/VRIL Studio.app/Contents/Resources/studio"
+
+          # 1. Universal VRIL.clap DAW plugin bundle
+          lipo -create \
+            crates/vril-clap/target/aarch64-apple-darwin/release/libvril_clap.dylib \
+            crates/vril-clap/target/x86_64-apple-darwin/release/libvril_clap.dylib \
+            -output dist/VRIL.clap/Contents/MacOS/VRIL
+
+          cat << EOF > dist/VRIL.clap/Contents/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key><string>English</string>
+            <key>CFBundleExecutable</key><string>VRIL</string>
+            <key>CFBundleIdentifier</key><string>org.xirtus.vril.clap</string>
+            <key>CFBundleName</key><string>VRIL Modular FX &amp; Neural Amp Engine</string>
+            <key>CFBundlePackageType</key><string>BNDL</string>
+            <key>CFBundleShortVersionString</key><string>${VER}</string>
+            <key>CFBundleSignature</key><string>????</string>
+            <key>CFBundleVersion</key><string>${VER}</string>
+          </dict>
+          </plist>
+          EOF
+          printf 'BNDL????' > dist/VRIL.clap/Contents/PkgInfo
+          codesign --force --deep --sign - dist/VRIL.clap
+
+          # 2. Universal CLI binary
+          lipo -create \
+            target/aarch64-apple-darwin/release/vril-cli \
+            target/x86_64-apple-darwin/release/vril-cli \
+            -output dist/vril-cli
+          chmod +x dist/vril-cli
+
+          # 3. Ready-to-run macOS VRIL Studio.app bundle
+          cp -r docs/vril-studio/* "dist/VRIL Studio.app/Contents/Resources/studio/"
+          cp dist/vril-cli "dist/VRIL Studio.app/Contents/MacOS/vril-cli"
+          cat << 'EOF' > "dist/VRIL Studio.app/Contents/MacOS/VRIL Studio"
+          #!/usr/bin/env bash
+          DIR="$(cd "$(dirname "$0")/../Resources/studio" && pwd)"
+          PORT=8765
+          if ! lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+            /usr/bin/python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$DIR" >/dev/null 2>&1 &
+            sleep 0.4
+          fi
+          open "http://127.0.0.1:${PORT}/"
+          EOF
+          chmod +x "dist/VRIL Studio.app/Contents/MacOS/VRIL Studio"
+
+          cat << EOF > "dist/VRIL Studio.app/Contents/Info.plist"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>VRIL Studio</string>
+            <key>CFBundleIdentifier</key><string>org.xirtus.vril.studio</string>
+            <key>CFBundleName</key><string>VRIL Studio</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${VER}</string>
+            <key>CFBundleVersion</key><string>${VER}</string>
+            <key>LSMinimumSystemVersion</key><string>12.0</string>
+          </dict>
+          </plist>
+          EOF
+          codesign --force --deep --sign - "dist/VRIL Studio.app"
+
+          # 4. 1-Click macOS Installer script
+          cat << 'EOF' > "dist/Install VRIL.command"
+          #!/usr/bin/env bash
+          set -e
+          HERE="$(cd "$(dirname "$0")" && pwd)"
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/CLAP"
+          rm -rf "$HOME/Library/Audio/Plug-Ins/CLAP/VRIL.clap"
+          cp -R "$HERE/VRIL.clap" "$HOME/Library/Audio/Plug-Ins/CLAP/VRIL.clap"
+          rm -rf "/Applications/VRIL Studio.app"
+          cp -R "$HERE/VRIL Studio.app" "/Applications/VRIL Studio.app"
+          echo "Installed VRIL.clap -> ~/Library/Audio/Plug-Ins/CLAP/"
+          echo "Installed VRIL Studio.app -> /Applications/"
+          open "/Applications/VRIL Studio.app"
+          EOF
+          chmod +x "dist/Install VRIL.command"
+
+          (cd dist && zip -r "../out/VRIL-macOS-universal.zip" "VRIL Studio.app" VRIL.clap vril-cli "Install VRIL.command")
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VRIL-macOS-universal
+          path: out/*
+          if-no-files-found: error
+
+  linux:
+    name: Build & Package (Linux x64 .tar.gz / .deb / Arch)
+    needs: [verify]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version string
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.1.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Rust toolchain (Linux x64 + WASM)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu,wasm32-unknown-unknown
+
+      - name: Build & package Linux x64 (.tar.gz + Debian .deb + Arch .pkg.tar.zst)
+        env:
+          RUSTFLAGS: "-D warnings"
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq zstd dpkg
+          cargo build --manifest-path crates/vril-clap/Cargo.toml --release --target x86_64-unknown-linux-gnu
+          cargo build --release --bin vril-cli --target x86_64-unknown-linux-gnu
+          cargo build --release --lib --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/vril.wasm docs/vril-studio/volt_rt.wasm
+
+          mkdir -p out dist/vril-studio
+          cp crates/vril-clap/target/x86_64-unknown-linux-gnu/release/libvril_clap.so dist/VRIL.clap
+          cp target/x86_64-unknown-linux-gnu/release/vril-cli dist/vril-cli
+          chmod +x dist/vril-cli
+          cp -r docs/vril-studio/* dist/vril-studio/
+
+          cat << 'EOF' > dist/vril-studio-launch
+          #!/usr/bin/env bash
+          PORT=8765
+          python3 -m http.server "$PORT" --bind 127.0.0.1 --directory /usr/share/vril-studio >/dev/null 2>&1 &
+          PID=$!
+          sleep 0.4
+          xdg-open "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 || true
+          wait "$PID"
+          EOF
+          chmod +x dist/vril-studio-launch
+
+          cat << 'EOF' > dist/vril-studio.desktop
+          [Desktop Entry]
+          Name=VRIL Studio
+          Comment=Pure-Rust Modular Signal Chain, Neural Amp & Studio FX Engine
+          Exec=vril-studio
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Audio;Music;
+          EOF
+
+          # 1. Generic Portable Linux .tar.gz
+          tar -czf "out/VRIL-Linux-x64.tar.gz" -C dist VRIL.clap vril-cli vril-studio vril-studio.desktop
+
+          # 2. Debian / Ubuntu .deb package
+          DEB_ROOT="pkg-deb/vril-fx_${VER}_amd64"
+          mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/usr/bin" "$DEB_ROOT/usr/lib/clap" "$DEB_ROOT/usr/share/vril-studio" "$DEB_ROOT/usr/share/applications"
+          cp dist/vril-cli "$DEB_ROOT/usr/bin/vril-cli"
+          cp dist/vril-studio-launch "$DEB_ROOT/usr/bin/vril-studio"
+          cp dist/VRIL.clap "$DEB_ROOT/usr/lib/clap/VRIL.clap"
+          cp -r dist/vril-studio/* "$DEB_ROOT/usr/share/vril-studio/"
+          cp dist/vril-studio.desktop "$DEB_ROOT/usr/share/applications/vril-studio.desktop"
+          cat << EOF > "$DEB_ROOT/DEBIAN/control"
+          Package: vril-fx
+          Version: ${VER}
+          Section: sound
+          Priority: optional
+          Architecture: amd64
+          Maintainer: xirtus <https://github.com/xirtus/Vril>
+          Description: VRIL — Pure-Rust Modular Signal Chain, Neural Amp & Studio FX Engine
+           Includes the native CLAP 1.2 DAW plugin (/usr/lib/clap/VRIL.clap),
+           CLI processor/benchmark tool (vril-cli), and real-time WASM VRIL Studio.
+          EOF
+          dpkg-deb --build "$DEB_ROOT" "out/vril-fx_${VER}_amd64.deb"
+
+          # 3. Arch Linux .pkg.tar.zst package (+ PKGBUILD)
+          ARCH_ROOT="pkg-arch"
+          mkdir -p "$ARCH_ROOT/usr/bin" "$ARCH_ROOT/usr/lib/clap" "$ARCH_ROOT/usr/share/vril-studio" "$ARCH_ROOT/usr/share/applications"
+          cp dist/vril-cli "$ARCH_ROOT/usr/bin/vril-cli"
+          cp dist/vril-studio-launch "$ARCH_ROOT/usr/bin/vril-studio"
+          cp dist/VRIL.clap "$ARCH_ROOT/usr/lib/clap/VRIL.clap"
+          cp -r dist/vril-studio/* "$ARCH_ROOT/usr/share/vril-studio/"
+          cp dist/vril-studio.desktop "$ARCH_ROOT/usr/share/applications/vril-studio.desktop"
+          SIZE_BYTES=$(du -sb "$ARCH_ROOT/usr" | awk '{print $1}')
+          cat << EOF > "$ARCH_ROOT/.PKGINFO"
+          pkgname = vril-fx
+          pkgver = ${VER}-1
+          pkgdesc = VRIL — Pure-Rust Modular Signal Chain, Neural Amp & Studio FX Engine (CLAP + CLI + WASM Studio)
+          url = https://github.com/xirtus/Vril
+          builddate = $(date +%s)
+          packager = xirtus <https://github.com/xirtus/Vril>
+          size = ${SIZE_BYTES}
+          arch = x86_64
+          license = GPL-3.0-or-later
+          EOF
+          (cd "$ARCH_ROOT" && tar --zstd -cf "../out/vril-fx-${VER}-1-x86_64.pkg.tar.zst" .PKGINFO usr)
+          cp packaging/arch/PKGBUILD out/PKGBUILD
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VRIL-Linux-x64
+          path: out/*
+          if-no-files-found: error
+
+  windows:
+    name: Build & Package (Windows x64)
+    needs: [verify]
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (Windows x64 + WASM)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc,wasm32-unknown-unknown
+
+      - name: Build & bundle Windows x64 (VRIL.clap + vril-cli.exe + VRIL Studio + Installer)
+        shell: pwsh
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: |
+          cargo build --manifest-path crates/vril-clap/Cargo.toml --release --target x86_64-pc-windows-msvc
+          cargo build --release --bin vril-cli --target x86_64-pc-windows-msvc
+          cargo build --release --lib --target wasm32-unknown-unknown
+          Copy-Item target/wasm32-unknown-unknown/release/vril.wasm docs/vril-studio/volt_rt.wasm
+
+          New-Item -ItemType Directory -Force -Path out, dist, dist/vril-studio | Out-Null
+          Copy-Item crates/vril-clap/target/x86_64-pc-windows-msvc/release/vril_clap.dll dist/VRIL.clap
+          Copy-Item target/x86_64-pc-windows-msvc/release/vril-cli.exe dist/vril-cli.exe
+          Copy-Item -Recurse docs/vril-studio/* dist/vril-studio/
+
+          @'
+          @echo off
+          set PORT=8765
+          start "" /B python -m http.server %PORT% --bind 127.0.0.1 --directory "%~dp0vril-studio"
+          timeout /t 1 /nobreak >nul
+          start "" "http://127.0.0.1:%PORT%/"
+          '@ | Set-Content -Encoding ASCII "dist/Launch VRIL Studio.bat"
+
+          @'
+          $clapDir = "$env:CommonProgramFiles\CLAP"
+          New-Item -ItemType Directory -Force -Path $clapDir | Out-Null
+          Copy-Item -Force "$PSScriptRoot\VRIL.clap" "$clapDir\VRIL.clap"
+          Write-Host "Installed VRIL.clap -> $clapDir\VRIL.clap" -ForegroundColor Green
+          '@ | Set-Content -Encoding UTF8 "dist/Install-VRIL.ps1"
+
+          Compress-Archive -Path dist/* -DestinationPath "out/VRIL-Windows-x64.zip"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VRIL-Windows-x64
+          path: out/*
+          if-no-files-found: error
+
+  wasm:
+    name: Build WASM AudioWorklet (volt_rt.wasm)
+    needs: [verify]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (wasm32-unknown-unknown)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Build volt_rt.wasm
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: |
+          cargo build --release --lib --target wasm32-unknown-unknown
+          mkdir -p out
+          cp target/wasm32-unknown-unknown/release/vril.wasm docs/vril-studio/volt_rt.wasm
+          cp target/wasm32-unknown-unknown/release/vril.wasm out/volt_rt.wasm
+          ls -lh docs/vril-studio/volt_rt.wasm
+
+      - name: Upload WASM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VRIL-WASM
+          path: out/volt_rt.wasm
+          if-no-files-found: error
+
+  pages:
+    name: Deploy VRIL Studio (WASM AudioWorklet) to GitHub Pages
+    needs: [wasm]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download freshly built volt_rt.wasm
+        uses: actions/download-artifact@v4
+        with:
+          name: VRIL-WASM
+          path: docs/vril-studio
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload VRIL Studio artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/vril-studio
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  release:
+    name: Publish GitHub Release
+    needs: [macos, linux, windows, wasm]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*

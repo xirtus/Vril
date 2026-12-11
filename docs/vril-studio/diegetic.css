@@ -1,0 +1,1143 @@
+/* ==========================================================================
+   VRIL Studio — diegetic hardware layer (loaded last)
+   Walnut cheeks · rack chassis · windowed module title bars · die-cast pedals
+   with jacks, bezel LEDs & chrome 3PDT footswitches · patch cables · glass
+   tubes · status bar. Everything is CSS + inline SVG; no bitmaps.
+   ========================================================================== */
+
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.08), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 110%, rgba(167, 139, 250, 0.07), transparent 70%),
+    #07090d;
+}
+
+/* ---------- Rack chassis with walnut end-cheeks ---------- */
+.volt-chassis {
+  position: relative;
+  margin: 10px auto;
+  padding: 12px 34px 0;
+  min-height: calc(100vh - 20px);
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #1a1e26 0%, #12151b 40%, #0e1116 100%);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8);
+}
+.dg-cheek {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.0) 0 2px, rgba(0, 0, 0, 0.22) 2px 3px, rgba(255, 220, 180, 0.05) 3px 4px, transparent 4px 7px),
+    repeating-linear-gradient(178deg, rgba(0, 0, 0, 0.12) 0 9px, transparent 9px 23px, rgba(255, 200, 150, 0.05) 23px 31px),
+    linear-gradient(90deg, #2a160b, #5a321a 35%, #6e3f20 55%, #44240f 85%, #1d0e06);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 220, 180, 0.15);
+}
+.dg-cheek.l { left: 0; border-radius: 16px 3px 3px 16px; }
+.dg-cheek.r { right: 0; border-radius: 3px 16px 16px 3px; }
+/* rack-ear screws along the inner edge */
+.dg-ear {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(circle, #c9d1dc 0 1.3px, #6c7584 1.9px, #22272f 3px, rgba(0, 0, 0, 0.6) 3.8px, transparent 4.4px) center 18px / 14px 120px repeat-y;
+}
+.dg-ear.l { left: 20px; }
+.dg-ear.r { right: 20px; }
+
+/* ---------- Top bar: smoked-glass display strip ---------- */
+.volt-topbar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%),
+    linear-gradient(180deg, #161b24, #0c0f15) !important;
+  border: 1px solid rgba(0, 0, 0, 0.85) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+}
+.preset-pill, .preset-lcd, #presetDisplay {
+  font-family: var(--font-mono);
+}
+
+/* ---------- Module windows: title bar + window glyphs ---------- */
+.hardware-panel, .vm-faceplate, .mod-matrix-panel, .hive-scope-chassis {
+  background:
+    linear-gradient(180deg, #1a1f28 0%, #11151c 100%) !important;
+  border: 1px solid rgba(0, 0, 0, 0.9) !important;
+  border-radius: 10px !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.045),
+    0 12px 28px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+.hardware-panel > .panel-head {
+  margin: -14px -16px 2px;
+  padding: 7px 46px 7px 14px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #232934 0%, #181d25 100%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(255, 255, 255, 0.04);
+  position: relative;
+}
+.hardware-panel > .panel-head::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 26px;
+  height: 10px;
+  transform: translateY(-50%);
+  opacity: 0.55;
+  background:
+    linear-gradient(#9aa6b8, #9aa6b8) 0 50% / 9px 1.5px no-repeat,
+    linear-gradient(45deg, transparent 45%, #9aa6b8 45% 55%, transparent 55%) 100% 50% / 10px 10px no-repeat,
+    linear-gradient(-45deg, transparent 45%, #9aa6b8 45% 55%, transparent 55%) 100% 50% / 10px 10px no-repeat;
+}
+.hardware-panel::after { inset: 34px 5px 5px; }
+
+/* ---------- Pedalboard: aluminium rails ---------- */
+.pedalboard-deck {
+  position: relative;
+  gap: 26px 34px !important;
+  padding: 28px 34px !important;
+  border-radius: 12px !important;
+  border: 1px solid #000 !important;
+  background:
+    repeating-linear-gradient(180deg,
+      #1b1f26 0 4px, #2a2f38 4px 5px, #15181e 5px 34px,
+      #050608 34px 46px, #0e1014 46px 47px, #1b1f26 47px 52px) !important;
+  box-shadow: inset 0 0 0 6px #0b0d11, inset 0 0 0 7px rgba(255, 255, 255, 0.05), inset 0 0 50px rgba(0, 0, 0, 0.9) !important;
+}
+.dg-cables {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+.dg-cables .cable-shadow { fill: none; stroke: rgba(0, 0, 0, 0.6); stroke-width: 7; stroke-linecap: round; transform: translate(2px, 5px); filter: blur(2px); }
+.dg-cables .cable { fill: none; stroke: #0d1117; stroke-width: 6; stroke-linecap: round; }
+.dg-cables .cable-glow { fill: none; stroke: #67e8f9; stroke-width: 2; stroke-linecap: round; opacity: 0.85; filter: drop-shadow(0 0 4px #22d3ee); }
+.dg-cables .cable-glow.dim { opacity: 0.18; filter: none; }
+
+/* ---------- Die-cast pedal enclosures ---------- */
+.stompbox {
+  z-index: 1;
+  border-radius: 9px !important;
+  border: 1px solid rgba(0, 0, 0, 0.85) !important;
+  padding: 14px 14px 16px !important;
+  gap: 8px !important;
+  box-shadow:
+    0 18px 26px rgba(0, 0, 0, 0.7),
+    0 4px 6px rgba(0, 0, 0, 0.6),
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 2px 0 0 rgba(255, 255, 255, 0.1),
+    inset -2px 0 0 rgba(0, 0, 0, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45) !important;
+}
+/* powder-coat speckle + top sheen */
+.stompbox::before {
+  background:
+    linear-gradient(170deg, rgba(255, 255, 255, 0.16), transparent 30%, transparent 75%, rgba(0, 0, 0, 0.3)),
+    radial-gradient(rgba(255, 255, 255, 0.05) 0.6px, transparent 0.8px) 0 0 / 3px 3px,
+    radial-gradient(rgba(0, 0, 0, 0.12) 0.6px, transparent 0.8px) 1px 1px / 4px 4px !important;
+  box-shadow: none !important;
+}
+.stompbox::after { content: none !important; }
+.pedal-gate { background: linear-gradient(170deg, #9aa3ae 0%, #6f7884 55%, #4f5762 100%) !important; }
+.pedal-drive { background: linear-gradient(170deg, #22a05a 0%, #157a42 55%, #0d5a30 100%) !important; }
+.pedal-flanger { background: linear-gradient(170deg, #9b5ad6 0%, #6d33a8 55%, #4b1f7a 100%) !important; }
+.pedal-mod { background: linear-gradient(170deg, #1fa59b 0%, #137a73 55%, #0b5752 100%) !important; }
+.pedal-tape { background: linear-gradient(170deg, #ece4cf 0%, #cfc5ab 55%, #a99f86 100%) !important; }
+.pedal-reverb { background: linear-gradient(170deg, #4b55c9 0%, #343da0 55%, #232a76 100%) !important; }
+.pedal-tape .pedal-name, .pedal-tape .dg-brand b, .pedal-tape .dg-brand i { color: #1b1a17 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) !important; }
+.pedal-tape .k-lbl { color: #2a2823 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) !important; }
+.pedal-gate .k-lbl, .pedal-gate .dg-brand b { color: #0f1216 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) !important; }
+.pedal-gate .dg-brand i { color: #1f2329 !important; text-shadow: none !important; }
+.stompbox .pedal-name { display: none; }
+.stompbox .pedal-head { justify-content: flex-end; min-height: 24px; }
+.stompbox .pedal-knobs { background: transparent !important; padding: 2px 0 !important; }
+.stompbox .k-lbl { color: rgba(255, 255, 255, 0.92) !important; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6) !important; }
+.stompbox .k-val { font-size: 9.5px !important; }
+.stompbox.bypassed { opacity: 1 !important; filter: saturate(0.55) brightness(0.8); }
+
+.dg-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  gap: 3px;
+  margin-top: 2px;
+}
+.dg-brand b {
+  font: 800 19px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.dg-brand i {
+  font: 650 9.5px/1 var(--font-sans);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* side jacks */
+.dg-jack {
+  position: absolute;
+  top: 34px;
+  width: 9px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #6b7380, #e6ebf1 45%, #8a93a0 70%, #3d434c);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
+  z-index: 2;
+}
+.dg-jack::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  width: 5px;
+  height: 10px;
+  border-radius: 1px;
+  background: #0a0c10;
+}
+.dg-jack.in { left: -9px; }
+.dg-jack.in::after { left: -3px; }
+.dg-jack.out { right: -9px; }
+.dg-jack.out::after { right: -3px; }
+
+/* bezel LED */
+.stomp-led {
+  width: 13px !important;
+  height: 13px !important;
+  border: none !important;
+  background: radial-gradient(circle at 40% 35%, #4b1111, #200606 70%) !important;
+  box-shadow: 0 0 0 2px #c9cfd8, 0 0 0 3px #4b515b, 0 2px 3px 3px rgba(0, 0, 0, 0.45) !important;
+}
+.stomp-led.on {
+  background: radial-gradient(circle at 40% 35%, #fff 0 12%, #ff6b6b 30%, #e11d1d 65%, #7f0d0d) !important;
+  box-shadow: 0 0 0 2px #c9cfd8, 0 0 0 3px #4b515b, 0 0 14px 3px rgba(239, 68, 68, 0.75) !important;
+}
+
+/* chrome 3PDT footswitch (SVG injected) */
+.stomp-switch {
+  width: 58px !important;
+  height: 58px !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.stomp-switch svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.stomp-switch:active { transform: translateY(1.5px) scale(0.97) !important; }
+.stomp-switch:active svg .fs-cap { filter: brightness(0.85); }
+.pedal-foot { gap: 18px !important; padding-top: 2px !important; flex-direction: column; }
+
+/* ---------- Amp grille: glass tubes ---------- */
+.thr-grille-header {
+  min-height: 118px;
+  background-image:
+    radial-gradient(circle at 50% 70%, rgba(var(--glow-rgb), calc(0.14 + var(--tube-glow) * 0.24)) 0%, transparent 70%),
+    radial-gradient(circle, rgba(0, 0, 0, 0.95) 1.6px, transparent 2px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.07) 2.2px, transparent 2.6px),
+    linear-gradient(180deg, #1b1e24, #0c0e12) !important;
+  background-size: auto, 6px 6px, 6px 6px, auto !important;
+  background-position: 0 0, 0 0, 0.6px 0.6px, 0 0 !important;
+  box-shadow: inset 0 0 0 3px #050608, inset 0 0 0 4px rgba(255, 255, 255, 0.06), inset 0 10px 30px rgba(0, 0, 0, 0.8) !important;
+}
+.thr-tube-glow-layer { gap: 38px !important; opacity: 1 !important; align-items: flex-end !important; padding-bottom: 4px; }
+.thr-tube-filament {
+  width: 38px !important;
+  height: 92px !important;
+  background: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  border-radius: 0 !important;
+}
+.thr-tube-filament svg { width: 100%; height: 100%; overflow: visible; }
+.thr-tube-filament .tube-glow {
+  opacity: calc(0.35 + var(--tube-glow, 0.4) * 0.65);
+  filter: blur(3px);
+}
+
+/* ---------- Status bar ---------- */
+.dg-status {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 4px -14px 0;
+  padding: 7px 18px;
+  border-top: 1px solid rgba(0, 0, 0, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, #11141a, #0a0c10);
+  border-radius: 0 0 14px 14px;
+  font: 500 10.5px var(--font-sans);
+  letter-spacing: 0.06em;
+  color: #7d889a;
+  text-transform: uppercase;
+}
+.dg-status b { font: 600 10.5px var(--font-mono); color: #d7deea; letter-spacing: 0.02em; margin-left: 4px; }
+.dg-status .grow { flex: 1; }
+.dg-status .ver { color: #5b6576; }
+.dg-status .dot { width: 7px; height: 7px; border-radius: 50%; background: #334155; display: inline-block; margin-right: 6px; }
+.dg-status .dot.on { background: #34d399; box-shadow: 0 0 8px #34d399; }
+
+/* pedal proportions: real enclosures, not stretched cards */
+.pedalboard-deck {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  align-content: flex-start;
+}
+.stompbox { flex: 0 0 236px; min-height: 380px; }
+.stompbox .v-knob, .stompbox .v-knob.sm { width: 66px; }
+.stompbox .v-knob svg, .stompbox .v-knob.sm svg { width: 52px; height: 52px; }
+.stompbox .pedal-knobs { flex: 1; align-content: flex-start; }
+.stompbox { flex: 1 1 0; min-width: 196px; max-width: 240px; }
+.pedalboard-deck { gap: 26px 30px !important; padding: 28px 30px 34px !important; }
+.stompbox.pedal-tape .k-lbl { color: #2a2823 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) !important; }
+.stompbox.pedal-gate .k-lbl { color: #11151b !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) !important; }
+
+/* ==================== LASER VISUAL ENGINE (laser.js) ==================== */
+.lz-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.lz-layer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lz-layer .lz-bloom { mix-blend-mode: screen; opacity: 0.95; }
+.laser-on #waterfallCanvas, .laser-on #hiveScopeCanvas { visibility: hidden; }
+.laser-on #waterfallPane {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 60%, rgba(120, 80, 255, 0.10), transparent 70%),
+    linear-gradient(180deg, #05070c, #020306) !important;
+}
+.lz-hex {
+  clip-path: polygon(24.7% 4%, 75.3% 4%, 96% 50%, 75.3% 96%, 24.7% 96%, 4% 50%);
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 50%, rgba(40, 60, 120, 0.25), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(120, 160, 220, 0.05) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, rgba(120, 160, 220, 0.05) 0 1px, transparent 1px 22px),
+    #03050a;
+}
+.hive-hex-bezel { height: 300px; filter: drop-shadow(0 0 1px #9aa6b8) drop-shadow(0 0 0 #000) drop-shadow(0 0 24px rgba(168, 85, 247, 0.25)); }
+.hive-hex-bezel::before {
+  content: ''; position: absolute; inset: -6px; z-index: 0;
+  clip-path: polygon(24.2% 2.4%, 75.8% 2.4%, 97.6% 50%, 75.8% 97.6%, 24.2% 97.6%, 2.4% 50%);
+  background: linear-gradient(160deg, #c3cad4, #4b525c 35%, #1a1d22 60%, #8b939e);
+}
+.lz-eq { mix-blend-mode: screen; }
+
+/* rainbow signal-chain pills */
+.volt-chain-strip .chain-pill[data-slot="0"] { --rb: #34d399; }
+.volt-chain-strip .chain-pill[data-slot="1"] { --rb: #a3e635; }
+.volt-chain-strip .chain-pill[data-slot="2"] { --rb: #facc15; }
+.volt-chain-strip .chain-pill[data-slot="3"] { --rb: #fb923c; }
+.volt-chain-strip .chain-pill[data-slot="4"] { --rb: #f43f5e; }
+.volt-chain-strip .chain-pill[data-slot="5"] { --rb: #e879f9; }
+.volt-chain-strip .chain-pill[data-slot="6"] { --rb: #a78bfa; }
+.volt-chain-strip .chain-pill[data-slot="7"] { --rb: #60a5fa; }
+.volt-chain-strip .chain-pill[data-slot="8"] { --rb: #22d3ee; }
+.volt-chain-strip .chain-pill[data-slot="9"] { --rb: #38bdf8; }
+.volt-chain-strip .chain-pill[data-slot="10"] { --rb: #f472b6; }
+.volt-chain-strip .chain-pill:not(.bypassed) {
+  border-color: var(--rb) !important;
+  color: color-mix(in srgb, var(--rb) 70%, #fff) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rb) 45%, transparent), inset 0 0 8px color-mix(in srgb, var(--rb) 20%, transparent) !important;
+  text-shadow: 0 0 8px var(--rb);
+}
+/* holographic hexagon behind a chrome wordmark */
+.brand-block { position: relative; gap: 0 !important; padding: 0 10px 0 4px; min-width: 190px; }
+.brand-logo {
+  position: absolute; left: 50%; top: 50%; width: 66px; height: 66px; transform: translate(-50%, -50%);
+  z-index: 0; pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.7)) drop-shadow(0 0 14px rgba(94, 234, 212, 0.35)) !important;
+  animation: holoHue 12s linear infinite;
+}
+.brand-logo svg { width: 66px; height: 66px; display: block; }
+.brand-block .brand-sub { display: none; }
+.brand-block { min-width: 150px; justify-content: center; }
+@keyframes holoHue { from { filter: hue-rotate(0deg) drop-shadow(0 0 6px rgba(192,132,252,.7)) drop-shadow(0 0 14px rgba(94,234,212,.35)); } to { filter: hue-rotate(360deg) drop-shadow(0 0 6px rgba(192,132,252,.7)) drop-shadow(0 0 14px rgba(94,234,212,.35)); } }
+.brand-text { position: relative; z-index: 1; align-items: center; }
+.brand-title {
+  font: 800 34px/0.95 var(--font-sans) !important;
+  letter-spacing: 0.02em !important;
+  background:
+    linear-gradient(180deg, #ffffff 0%, #eef2f8 38%, #aeb7c4 52%, #f6f8fb 64%, #c9d1dc 100%) !important;
+  -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important;
+  filter: drop-shadow(-1px 0 0 rgba(94, 234, 212, 0.75)) drop-shadow(1px 0 0 rgba(244, 114, 182, 0.75))
+          drop-shadow(0 1px 0 rgba(253, 224, 71, 0.5)) drop-shadow(0 0 10px rgba(192, 132, 252, 0.55)) !important;
+}
+.brand-sub {
+  font: 600 8.5px var(--font-sans) !important;
+  letter-spacing: 0.12em !important;
+  color: #9fb4c8 !important;
+  text-shadow: 0 0 6px rgba(125, 211, 252, 0.35);
+  margin-top: 4px;
+}
+#view-analyzer .analyzer-grid { flex: 0 0 auto; grid-auto-rows: 520px; }
+
+/* ==================== FADER MODE (TouchOSC-size, Eurorack-real) ==================== */
+.v-knob .k-fader { display: none; }
+body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) > svg:first-child { display: none; }
+body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) .k-fader { display: block; width: 58px; height: 190px; overflow: visible; }
+body.ctrl-faders .volt-stage:not(.deck-grid-all) .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) { width: 74px; cursor: ns-resize; }
+.k-fader .f-bezel { fill: url(#vfBezel); stroke: #000; stroke-width: 1; }
+.k-fader .f-well { fill: #06080c; }
+.k-fader .f-fill { fill: color-mix(in srgb, var(--knob-color, #38bdf8) 30%, transparent); }
+.k-fader .f-ticks line { stroke: color-mix(in srgb, var(--knob-color, #38bdf8) 45%, #6b7686); stroke-width: 0.8; opacity: 0.7; }
+.k-fader .f-groove { stroke: color-mix(in srgb, var(--knob-color, #38bdf8) 60%, transparent); stroke-width: 1.2; }
+.k-fader .f-outline {
+  fill: none; stroke: var(--knob-color, #38bdf8); stroke-width: 1.6;
+  filter: drop-shadow(0 0 3px var(--knob-color, #38bdf8));
+}
+.k-fader .f-led {
+  fill: color-mix(in srgb, var(--knob-color, #38bdf8) 75%, #fff);
+  filter: drop-shadow(0 0 2px var(--knob-color, #38bdf8)) drop-shadow(0 0 5px var(--knob-color, #38bdf8));
+}
+.v-knob:active .k-fader .f-cap { filter: brightness(1.3); }
+
+/* control-style switch in the top bar */
+.dg-ctrl-switch { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.dg-ctrl-switch button {
+  font: 650 10px var(--font-sans); letter-spacing: .08em; padding: 7px 10px; border: 0; cursor: pointer;
+  color: #8b97a8; background: linear-gradient(180deg, #1b2029, #0f1218);
+}
+.dg-ctrl-switch button.on { color: #0b0d10; background: linear-gradient(180deg, #e9edf2, #9aa4b1); box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+
+/* ==================== NATIVE RANGE → realistic TouchOSC-size fader ==================== */
+input[type="range"] {
+  height: 44px !important;
+  background:
+    repeating-linear-gradient(90deg, rgba(200, 210, 225, 0.35) 0 1px, transparent 1px 10%) 0 3px / calc(100% - 1px) 6px no-repeat,
+    repeating-linear-gradient(90deg, rgba(200, 210, 225, 0.35) 0 1px, transparent 1px 10%) 0 calc(100% - 3px) / calc(100% - 1px) 6px no-repeat !important;
+  padding: 0 2px;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px !important;
+  border-radius: 5px !important;
+  background:
+    linear-gradient(90deg, var(--rng, #38bdf8), color-mix(in srgb, var(--rng, #38bdf8) 60%, #a78bfa)) 0 50% / var(--fill, 0%) 4px no-repeat,
+    linear-gradient(180deg, #000, #0b0e13) !important;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 1), 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid #000 !important;
+}
+input[type="range"]::-webkit-slider-thumb {
+  width: 26px !important;
+  height: 40px !important;
+  margin-top: -16px !important;
+  border-radius: 4px !important;
+  border: 1px solid #000 !important;
+  background:
+    linear-gradient(90deg, transparent 2px, #f2f4f7 2px calc(100% - 2px), transparent calc(100% - 2px)) center / 100% 2.5px no-repeat,
+    repeating-linear-gradient(180deg, rgba(0,0,0,.6) 0 1px, rgba(255,255,255,.08) 1px 2px, transparent 2px 4px) center 4px / 100% 12px no-repeat,
+    repeating-linear-gradient(180deg, rgba(0,0,0,.6) 0 1px, rgba(255,255,255,.08) 1px 2px, transparent 2px 4px) center calc(100% - 4px) / 100% 12px no-repeat,
+    linear-gradient(90deg, rgba(255,255,255,.1), transparent 20%, transparent 80%, rgba(0,0,0,.4)),
+    linear-gradient(180deg, #4a4f58, #24272d 10%, #15171b 55%, #08090b) !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255,255,255,.05) !important;
+}
+.mini-slider-wrap { height: 48px !important; padding: 0 10px !important; gap: 8px !important; }
+.mini-slider-wrap input[type="range"] { width: 150px !important; }
+#globalWear { --rng: #fbbf24; }
+#globalOut { --rng: #34d399; }
+.mod-sliders input[type="range"] { --rng: #a78bfa; }
+
+/* ==================== soundwave rules above / below knob rows ==================== */
+.kw-host { position: relative; }
+.kw-strip { position: absolute; left: 4px; width: calc(100% - 8px); height: 16px; pointer-events: none; z-index: 0; }
+.kw-strip.top { top: -3px; }
+.kw-strip.bot { bottom: -3px; }
+
+/* ==================== ALL-IN-ONE = concept-art module grid (3 x 2 + repair) ==================== */
+@media (min-width: 1240px) {
+  .volt-stage.deck-grid-all { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; }
+  .volt-stage.deck-grid-all #view-proq { order: 1; }
+  .volt-stage.deck-grid-all #view-analyzer { order: 2; }
+  .volt-stage.deck-grid-all #view-hive { order: 3; }
+  .volt-stage.deck-grid-all #view-comp { order: 4; }
+  .volt-stage.deck-grid-all #view-amp { order: 5; }
+  .volt-stage.deck-grid-all #view-pedals { order: 6; }
+}
+.volt-stage.deck-grid-all .studio-view {
+  border: 1px solid #000 !important;
+  border-radius: 10px !important;
+  padding: 40px 12px 12px !important;
+  background: linear-gradient(180deg, #1a1f28, #10141a) !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 14px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+/* window title bar with centred module name + corner screws */
+.volt-stage.deck-grid-all .studio-view::before {
+  content: attr(data-title);
+  position: absolute; left: 0; right: 0; top: 0; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  font: 650 12px var(--font-sans); letter-spacing: 0.08em; color: #dfe6f0;
+  background:
+    radial-gradient(circle, #c9d1dc 0 1.3px, #6c7584 1.9px, #22272f 3px, transparent 3.8px) 10px 50% / 10px 10px no-repeat,
+    radial-gradient(circle, #c9d1dc 0 1.3px, #6c7584 1.9px, #22272f 3px, transparent 3.8px) calc(100% - 10px) 50% / 10px 10px no-repeat,
+    linear-gradient(180deg, #262c37, #1a1f27);
+  border-bottom: 1px solid #000; border-radius: 10px 10px 0 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  z-index: 5;
+}
+.volt-stage.deck-grid-all { align-items: stretch !important; }
+/* compact concept-art versions of each module on the front deck */
+.deck-grid-all #view-proq .proq-header,
+.deck-grid-all #view-proq .wave-tuner-bar,
+.deck-grid-all #view-analyzer .analyzer-toolbar,
+.deck-grid-all #view-analyzer #fftPane,
+.deck-grid-all #view-hive .mod-matrix-panel,
+.deck-grid-all #view-hive .hive-side-hud,
+.deck-grid-all #view-comp .vm-glass-strip,
+.deck-grid-all #view-amp .thr-controls-row,
+.deck-grid-all #view-amp .neural-panel,
+.deck-grid-all #view-amp .cab-panel { display: none !important; }
+.deck-grid-all #view-proq .proq-canvas-frame { height: 380px !important; min-height: 0 !important; }
+.deck-grid-all #view-analyzer .analyzer-grid { grid-template-columns: 1fr !important; grid-auto-rows: 380px !important; }
+.deck-grid-all #view-hive .hive-scope-chassis { display: block !important; padding: 10px !important; }
+.deck-grid-all #view-hive .hive-hex-bezel { height: 360px; max-width: none; }
+.deck-grid-all #view-amp .amp-grid { display: block !important; }
+.deck-grid-all #view-amp .amp-col { display: contents; }
+.deck-grid-all #view-amp .thr-grille-header { min-height: 150px; }
+.deck-grid-all #view-pedals .pedalboard-deck { zoom: 0.5; padding: 30px 24px !important; gap: 30px 28px !important; }
+.deck-grid-all #view-pedals .stompbox { flex: 0 0 236px !important; max-width: 236px; }
+.deck-grid-all #view-repair { padding-top: 40px !important; }
+
+/* ==================== horizontal TouchOSC sliders (diegetic.js enhanceRanges) ==================== */
+.dg-slider { position: relative; display: inline-block; height: 46px; min-width: 120px; flex: 1; --sc: var(--rng, #38bdf8); vertical-align: middle; }
+.dg-slider-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dg-slider input[type="range"] {
+  position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0;
+  opacity: 0; cursor: ew-resize; z-index: 1;
+}
+.dg-slider .s-bezel { fill: url(#vfBezel); stroke: #000; }
+.dg-slider .s-well { fill: #06080c; }
+.dg-slider .s-fill { fill: color-mix(in srgb, var(--sc) 30%, transparent); }
+.dg-slider .s-ticks line { stroke: color-mix(in srgb, var(--sc) 45%, #6b7686); stroke-width: 0.8; opacity: 0.7; }
+.dg-slider .s-groove { stroke: color-mix(in srgb, var(--sc) 60%, transparent); stroke-width: 1.2; }
+.dg-slider .s-outline { fill: none; stroke: var(--sc); stroke-width: 1.6; filter: drop-shadow(0 0 3px var(--sc)); }
+.dg-slider .s-cap { fill: url(#vfCapH); stroke: #000; stroke-width: 0.8; }
+.dg-slider .s-led { fill: color-mix(in srgb, var(--sc) 75%, #fff); filter: drop-shadow(0 0 2px var(--sc)) drop-shadow(0 0 5px var(--sc)); }
+.dg-slider:active .s-cap { filter: brightness(1.3); }
+.mini-slider-wrap .dg-slider { width: 160px; flex: 0 0 160px; }
+.mini-slider-wrap { height: 54px !important; }
+.mod-sliders label { gap: 8px !important; }
+.mod-sliders .dg-slider { height: 40px; }
+
+/* ==================== TYPE: natural Geist everywhere, a touch heavier ==================== */
+html, body { font-weight: 520; font-variant-numeric: tabular-nums; }
+body * { font-variant-numeric: tabular-nums; }
+code, kbd, samp, pre { font-family: var(--font-sans) !important; }
+.k-val, .k-lbl, .pedal-tag, .pc-num, .deck-match-count, .hud-metric span, .hud-metric strong, .mono-tag,
+.oled-counter, .brand-sub, .badge-deck, .lib-scope, .wt-btn, .toggle-chip, .seg-btn, .view-tab, .chain-pill,
+.rack-pill, .dg-status, .dg-status b { font-family: var(--font-sans) !important; }
+.k-val { font-weight: 650 !important; letter-spacing: 0 !important; }
+.k-lbl { font-weight: 700 !important; letter-spacing: 0.06em !important; }
+.view-tab, .chain-pill .pill-name { font-weight: 650 !important; letter-spacing: 0.04em !important; }
+
+/* ==================== TIGHTER SPACING ==================== */
+.volt-chassis { padding: 8px 30px 0 !important; gap: 6px !important; }
+.volt-topbar { padding: 6px 10px !important; gap: 8px !important; }
+.volt-chain-strip { padding: 4px 8px !important; gap: 4px !important; }
+.volt-view-tabs { gap: 4px !important; padding: 0 !important; }
+.view-tab { padding: 7px 10px !important; }
+.volt-stage { gap: 8px !important; padding: 0 !important; }
+.volt-stage.deck-grid-all { gap: 8px !important; padding: 0 0 8px !important; }
+.volt-stage.deck-grid-all .studio-view { padding: 36px 8px 8px !important; }
+.volt-stage.deck-grid-all .studio-view::before { height: 28px; }
+.studio-view.active { gap: 8px !important; }
+.hardware-panel { padding: 10px 12px !important; gap: 8px !important; }
+.hardware-panel > .panel-head { margin: -10px -12px 0 !important; }
+
+/* ==================== PEDALS: maximum knob, minimum enclosure ==================== */
+.stompbox { padding: 8px 6px 10px !important; gap: 4px !important; }
+.stompbox .pedal-head { min-height: 20px; }
+.stompbox .pedal-knobs { gap: 0 !important; justify-content: center !important; padding: 0 !important; }
+.stompbox .v-knob, .stompbox .v-knob.sm, .stompbox .v-knob.lg { width: 50% !important; max-width: 112px; padding: 0 0 2px !important; gap: 1px !important; }
+.stompbox .v-knob svg, .stompbox .v-knob.sm svg, .stompbox .v-knob.lg svg { width: 92px !important; height: 92px !important; max-width: 100%; }
+.stompbox .k-val { font-size: 11px !important; padding: 1px 5px !important; }
+.stompbox .k-lbl { font-size: 10px !important; }
+.stompbox .dg-brand b { font-size: 15px; }
+.stompbox .dg-brand i { font-size: 8.5px; }
+.stompbox .stomp-switch { width: 46px !important; height: 46px !important; }
+.stompbox .pedal-foot { gap: 6px !important; }
+.stomp-led { width: 10px !important; height: 10px !important; }
+.pedalboard-deck { gap: 18px 22px !important; padding: 20px 22px 24px !important; }
+.stompbox { flex: 1 1 0; min-width: 206px !important; max-width: 250px !important; }
+
+/* ==================== MAGNIFY + SLIDE ==================== */
+.dg-zoom-backdrop {
+  position: fixed; inset: 0; z-index: 900; background: rgba(2, 3, 6, 0.72);
+  backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.22s; pointer-events: none;
+}
+.dg-zoom-backdrop.on { opacity: 1; pointer-events: auto; cursor: zoom-out; }
+.dg-zoomed {
+  position: relative; z-index: 901 !important;
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.9) !important;
+}
+.dg-zoom-hint {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 902;
+  font: 600 11px var(--font-sans); letter-spacing: 0.08em; color: #cbd5e1;
+  background: rgba(10, 13, 19, 0.85); border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 12px; border-radius: 999px; pointer-events: none;
+}
+.deck-grid-all .studio-view { cursor: zoom-in; }
+.deck-grid-all .studio-view :is(button, input, select, canvas, .v-knob, a, label) { cursor: auto; }
+.volt-stage.dg-slide-l { animation: dgSlideL 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.volt-stage.dg-slide-r { animation: dgSlideR 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.volt-stage.dg-zoom-in { animation: dgZoomIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes dgSlideL { from { transform: translateX(60px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes dgSlideR { from { transform: translateX(-60px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes dgZoomIn { from { transform: scale(0.94); opacity: 0.3; } to { transform: none; opacity: 1; } }
+.dg-dots { display: flex; gap: 6px; justify-content: center; padding: 2px 0 0; }
+.dg-dots i { width: 6px; height: 6px; border-radius: 50%; background: #2a3140; transition: all 0.2s; cursor: pointer; }
+.dg-dots i.on { background: #e2e8f0; width: 18px; border-radius: 3px; box-shadow: 0 0 8px rgba(167, 139, 250, 0.6); }
+
+/* ==================== RIG WORKSTATIONS: tree + big hardware ==================== */
+.studio-view.dg-rig.active { display: grid !important; grid-template-columns: 210px minmax(0, 1fr); gap: 8px !important; align-items: start; }
+.dg-rig-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.deck-grid-all .dg-rig.active { display: flex !important; }
+.deck-grid-all .dg-tree, .deck-grid-all .dg-chips { display: none !important; }
+
+.dg-tree {
+  position: sticky; top: 8px;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px; border-radius: 10px;
+  background: linear-gradient(180deg, #161a22, #0d1016);
+  border: 1px solid #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  max-height: calc(100vh - 210px); overflow: auto;
+}
+.dg-tree-title { font: 750 11px var(--font-sans); letter-spacing: 0.12em; color: #e2e8f0; padding: 2px 6px 6px; }
+.dg-tree details { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.dg-tree summary {
+  list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  font: 700 10px var(--font-sans); letter-spacing: 0.1em; color: #8d9ab0; padding: 7px 6px;
+}
+.dg-tree summary::-webkit-details-marker { display: none; }
+.dg-tree summary::before { content: '▸'; color: #556070; transition: transform 0.15s; }
+.dg-tree details[open] summary::before { transform: rotate(90deg); }
+.dg-tree summary em { font-style: normal; font-weight: 600; letter-spacing: 0; color: #7dd3fc; margin-left: auto; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-tree-items { display: flex; flex-direction: column; gap: 1px; padding: 0 0 6px 10px; }
+.dg-leaf {
+  text-align: left; border: 0; cursor: pointer; border-radius: 6px;
+  font: 600 12.5px var(--font-sans); color: #c3cddc; background: transparent; padding: 7px 9px;
+  border-left: 2px solid transparent;
+}
+.dg-leaf:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.dg-leaf.on {
+  color: #fff; background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(167, 139, 250, 0.08));
+  border-left-color: #38bdf8; box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.12);
+}
+
+/* monitor windows (CRT bezel, scanlines, glass) */
+.dg-monitor {
+  position: relative; border-radius: 12px; padding: 22px 10px 10px;
+  background: linear-gradient(180deg, #2a2f38, #15181e);
+  border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 24px rgba(0, 0, 0, 0.5);
+  display: flex; flex-direction: column; min-height: 0;
+}
+.dg-monitor-label { position: absolute; top: 5px; left: 12px; font: 700 9.5px var(--font-sans); letter-spacing: 0.12em; color: #8fa2bb; }
+.dg-monitor-screen {
+  position: relative; flex: 1; border-radius: 8px; overflow: hidden; min-height: 120px;
+  background: radial-gradient(ellipse at 50% 40%, #0b1a24, #03070b 75%);
+  box-shadow: inset 0 0 0 2px #000, inset 0 0 30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.dg-monitor-screen > * { width: 100% !important; height: 100% !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.dg-monitor-screen::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+.dg-monitor-glass {
+  position: absolute; inset: 22px 10px 10px; border-radius: 8px; pointer-events: none;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.09), transparent 35%);
+}
+
+/* AMP: big head with tubes + monitor, one silver control strip */
+.dg-amp-head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
+.dg-amp-head .thr-grille-header { min-height: 300px !important; border-radius: 12px; align-items: flex-start; }
+.dg-amp-head .thr-tube-glow-layer { gap: 4% !important; padding: 0 6% 10px; }
+.dg-amp-head .thr-tube-filament { width: 64px !important; height: 160px !important; }
+.dg-amp-head .dg-monitor { min-height: 300px; }
+.dg-amp-panel {
+  display: grid; grid-template-columns: 1.4fr 1.2fr 1fr; gap: 0;
+  border-radius: 12px; padding: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #2b313b, #191d24 60%, #12151a);
+  border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+.dg-amp-sec { position: relative; padding: 18px 6px 4px; border-right: 1px solid rgba(0, 0, 0, 0.6); box-shadow: 1px 0 0 rgba(255, 255, 255, 0.04); }
+.dg-amp-sec:last-child { border-right: 0; box-shadow: none; }
+.dg-sec-lbl { position: absolute; top: 4px; left: 10px; font: 750 10px var(--font-sans); letter-spacing: 0.14em; color: #aab6c8; }
+.dg-amp-sec .knob-row { justify-content: space-evenly; gap: 2px; }
+.dg-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dg-chip.drop-zone {
+  display: flex !important; align-items: center; gap: 8px; padding: 6px 10px !important; min-height: 0 !important;
+  border-radius: 999px !important; flex: 0 1 auto !important;
+}
+.dg-chip .drop-icon { font-size: 14px !important; }
+.dg-chip .drop-text span, .dg-chip .model-badge .mb-meta { display: none; }
+.dg-chip .drop-text strong { font-size: 11.5px !important; font-weight: 600; }
+.dg-chip .model-badge { padding: 2px 8px !important; }
+
+/* COMP: bigger VUs with glowing vari-mu tubes, monitor row */
+#view-comp.dg-rig .vm-faceplate { --glow-rgb: 255, 160, 70; --glow-hi: #ffe2b0; }
+#view-comp .vm-vu-row { position: relative; min-height: 230px; }
+#view-comp .vm-vu-row #vuMetersCanvas { height: 230px !important; }
+.dg-comp-tubes {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; gap: 10px; pointer-events: none; z-index: 2;
+}
+.dg-comp-tubes .thr-tube-filament { width: 30px !important; height: 92px !important; }
+#view-comp .vm-glass-strip { grid-template-columns: 1fr 2fr 0.8fr !important; gap: 8px !important; }
+#view-comp .vm-glass-card { padding: 6px !important; }
+#view-comp .vm-glass-card > .glass-card-head { display: none; }
+#view-comp .vm-gr-card .dg-monitor, #view-comp .vm-meters-card .dg-monitor { height: 220px; }
+#view-comp .vm-sc-card .dg-monitor { height: 120px; }
+#view-comp #compModeSeg { display: none; }
+.dg-amp-head { height: 320px; }
+.dg-amp-head > * { min-height: 0 !important; height: 100% !important; }
+.dg-amp-head .thr-grille-header { min-height: 0 !important; }
+.dg-amp-head .dg-monitor-screen { min-height: 0; }
+.dg-amp-head .thr-tube-glow-layer { align-items: center !important; padding-top: 40px; }
+.dg-amp-head .thr-tube-filament .tube-glow { opacity: calc(0.6 + var(--tube-glow, 0.4) * 0.4); }
+.dg-tree details[open] summary em { display: none; }
+#view-comp .vm-vu-row { height: 230px; }
+.dg-monitor { overflow: hidden; }
+.dg-comp-tubes {
+  position: static !important; transform: none !important; margin: 0 auto;
+  padding: 6px 18px 2px; border-radius: 10px; gap: 16px !important;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 60%, rgba(var(--glow-rgb), calc(0.08 + var(--tube-glow, 0.3) * 0.25)), transparent 75%),
+    radial-gradient(circle, rgba(0, 0, 0, 0.9) 1.4px, transparent 1.8px) 0 0 / 5px 5px,
+    #0a0c10;
+  box-shadow: inset 0 0 0 2px #000, inset 0 0 0 3px rgba(255, 255, 255, 0.06), inset 0 8px 20px rgba(0, 0, 0, 0.8);
+}
+.dg-comp-tubes .thr-tube-filament { width: 36px !important; height: 96px !important; }
+#view-comp.dg-rig .vm-push-buttons { display: none; }
+#view-comp .vm-faceplate-top { align-items: center; }
+.deck-grid-all #view-amp.dg-rig .amp-grid, .deck-grid-all #view-amp.dg-rig .thr-deck-faceplate { display: none !important; }
+.deck-grid-all .dg-amp-head { height: 230px; grid-template-columns: 1.3fr 1fr; }
+.deck-grid-all .dg-amp-head .thr-tube-filament { width: 40px !important; height: 100px !important; }
+.deck-grid-all .thr-telemetry-strip { display: none; }
+
+/* ==========================================================================
+   MAX-KNOB ERGONOMICS, HIGH-CONTRAST BUTTONS, LIVE LEVEL MONITOR & RICH TUBES
+   ========================================================================== */
+
+/* 1. High-contrast, unmistakable tactile buttons */
+.seg-btn, .thr-voice-btn, .toggle-chip, .amber-push, .wt-btn {
+  color: #dbe6f5 !important;
+  background: linear-gradient(180deg, #252d3c, #171c26) !important;
+  border: 1px solid rgba(148, 163, 184, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 6px 10px !important;
+  min-height: 32px !important;
+  transition: all 0.12s ease !important;
+}
+.seg-btn:hover, .thr-voice-btn:hover, .toggle-chip:hover, .amber-push:hover {
+  color: #ffffff !important;
+  border-color: rgba(56, 189, 248, 0.65) !important;
+  background: linear-gradient(180deg, #2f3a4f, #1e2636) !important;
+}
+.seg-btn.active, .thr-voice-btn.active {
+  color: #ffffff !important;
+  background: linear-gradient(180deg, #2563eb, #1d4ed8) !important;
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+.amber-push.active, .toggle-chip.active {
+  color: #140a02 !important;
+  background: linear-gradient(180deg, #fcd34d, #f59e0b) !important;
+  border-color: #fef08a !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+  text-shadow: none !important;
+}
+
+/* 2. VM-COMP: Restore live crimson GR & level monitor window + maximize 7 knobs */
+.deck-grid-all #view-comp .vm-glass-strip {
+  display: grid !important;
+  grid-template-columns: 1.65fr 0.75fr !important;
+  gap: 8px !important;
+  margin-bottom: 6px !important;
+}
+.deck-grid-all #view-comp .vm-sc-card {
+  display: none !important;
+}
+.deck-grid-all #view-comp .vm-gr-card .dg-monitor,
+.deck-grid-all #view-comp .vm-meters-card .dg-monitor,
+.deck-grid-all #view-comp .vm-gr-card canvas,
+.deck-grid-all #view-comp .vm-meters-card canvas {
+  height: 112px !important;
+  min-height: 112px !important;
+}
+.deck-grid-all #view-comp .vm-vu-row {
+  height: 146px !important;
+  min-height: 146px !important;
+}
+.deck-grid-all #view-comp .vm-vu-row #vuMetersCanvas {
+  height: 146px !important;
+}
+.deck-grid-all #view-comp .vm-knobs-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px 4px !important;
+  justify-items: center !important;
+  padding: 6px 2px !important;
+}
+.deck-grid-all #view-comp .vm-knobs-row .v-knob,
+.deck-grid-all #view-comp .vm-knobs-row .v-knob.lg {
+  width: 100% !important;
+  max-width: 106px !important;
+}
+.deck-grid-all #view-comp .vm-knobs-row .v-knob svg,
+.deck-grid-all #view-comp .vm-knobs-row .v-knob.lg svg {
+  width: 82px !important;
+  height: 82px !important;
+}
+.deck-grid-all #view-comp .k-val {
+  font-size: 11.5px !important;
+}
+.deck-grid-all #view-comp .k-lbl {
+  font-size: 10px !important;
+  color: #e2e8f0 !important;
+}
+
+/* 3. NEURAL AMP & TUBE DECK: Rich glowing tubes + huge 4x2 knob grid filling the whole panel */
+.thr-tube-filament .tube-corona {
+  opacity: calc(0.55 + var(--tube-glow, 0.45) * 0.45);
+  filter: blur(5px);
+  transition: opacity 0.06s linear;
+}
+.thr-tube-filament .tube-blue-halo {
+  opacity: calc(0.25 + var(--tube-glow, 0.45) * 0.65);
+  filter: blur(3px);
+}
+.thr-tube-filament .tube-glow {
+  opacity: calc(0.65 + var(--tube-glow, 0.45) * 0.35) !important;
+  filter: blur(2.2px) drop-shadow(0 0 8px rgba(251, 146, 60, 0.9)) !important;
+}
+.thr-tube-filament .tube-core {
+  opacity: calc(0.8 + var(--tube-glow, 0.45) * 0.2);
+  filter: drop-shadow(0 0 4px #fffbeb);
+}
+.deck-grid-all #view-amp .thr-grille-header {
+  min-height: 196px !important;
+  background-image:
+    radial-gradient(ellipse 85% 75% at 50% 62%, rgba(251, 146, 60, calc(0.22 + var(--tube-glow, 0.45) * 0.38)) 0%, transparent 72%),
+    radial-gradient(circle, rgba(0, 0, 0, 0.92) 1.5px, transparent 2px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.08) 2.1px, transparent 2.5px),
+    linear-gradient(180deg, #1b1e24, #0a0c10) !important;
+}
+.deck-grid-all #view-amp .thr-tube-glow-layer {
+  gap: 24px !important;
+  padding-bottom: 10px !important;
+}
+.deck-grid-all #view-amp .thr-tube-filament {
+  width: 56px !important;
+  height: 126px !important;
+}
+.deck-grid-all #view-amp .tube-panel {
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+.deck-grid-all #view-amp .tube-panel .knob-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px 4px !important;
+  justify-items: center !important;
+  align-items: center !important;
+  padding: 10px 2px !important;
+}
+.deck-grid-all #view-amp .tube-panel .v-knob,
+.deck-grid-all #view-amp .tube-panel .v-knob.sm {
+  width: 100% !important;
+  max-width: 106px !important;
+}
+.deck-grid-all #view-amp .tube-panel .v-knob svg,
+.deck-grid-all #view-amp .tube-panel .v-knob.sm svg {
+  width: 82px !important;
+  height: 82px !important;
+}
+.deck-grid-all #view-amp .tube-panel .k-val {
+  font-size: 11.5px !important;
+}
+.deck-grid-all #view-amp .tube-panel .k-lbl {
+  font-size: 10.5px !important;
+  color: #e2e8f0 !important;
+}
+
+/* 4. BOUTIQUE PEDALBOARD: Edge-to-edge ultra-tight 2x3 stompbox grid with MAXIMUM knob size */
+.deck-grid-all #view-pedals .pedalboard-deck {
+  zoom: 1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  padding: 6px !important;
+  align-items: start !important;
+}
+.deck-grid-all #view-pedals .stompbox {
+  flex: unset !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  padding: 5px 4px 6px !important;
+  gap: 2px !important;
+}
+.deck-grid-all #view-pedals .stompbox .pedal-head {
+  min-height: 18px !important;
+  margin-bottom: -2px !important;
+}
+.deck-grid-all #view-pedals .stompbox .pedal-knobs {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1px 0 !important;
+  justify-items: center !important;
+  align-items: start !important;
+  padding: 0 !important;
+}
+.deck-grid-all #view-pedals .stompbox .v-knob,
+.deck-grid-all #view-pedals .stompbox .v-knob.sm {
+  width: 100% !important;
+  max-width: none !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+.deck-grid-all #view-pedals .stompbox .v-knob svg,
+.deck-grid-all #view-pedals .stompbox .v-knob.sm svg {
+  width: 82px !important;
+  height: 82px !important;
+  max-width: 100% !important;
+}
+.deck-grid-all #view-pedals .stompbox .k-val {
+  font-size: 10.5px !important;
+  line-height: 1.15 !important;
+  padding: 1px 5px !important;
+  margin-top: -5px !important;
+}
+.deck-grid-all #view-pedals .stompbox .k-lbl {
+  font-size: 9.5px !important;
+  line-height: 1.1 !important;
+  margin-top: 1px !important;
+}
+.deck-grid-all #view-pedals .stompbox .dg-brand {
+  margin-top: 1px !important;
+  gap: 1px !important;
+}
+.deck-grid-all #view-pedals .stompbox .dg-brand b {
+  font-size: 12.5px !important;
+}
+.deck-grid-all #view-pedals .stompbox .dg-brand i {
+  display: none !important;
+}
+.deck-grid-all #view-pedals .stompbox .stomp-switch {
+  width: 34px !important;
+  height: 34px !important;
+}
+.deck-grid-all #view-pedals .stompbox .pedal-foot {
+  flex-direction: row !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding-top: 0 !important;
+}
+
+/* ==================== AMP GRILLE: reference build (title bar, hex mesh, centred tubes, legend) ==================== */
+#view-comp .dg-comp-tubes { display: none !important; }
+.thr-grille-header.dg-amp-grille {
+  position: relative; display: flex !important; flex-direction: column; align-items: stretch !important; justify-content: flex-start !important;
+  padding: 0 !important; overflow: hidden; border-radius: 10px !important;
+  background: linear-gradient(180deg, #3a3f47, #2a2e35 8%, #23262c 92%, #1a1c21) !important;
+  border: 1px solid #0b0c0f !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.6), 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+}
+.dg-amp-grille .thr-deck-brand, .dg-amp-grille .thr-telemetry-strip { display: none !important; }
+.dg-grille-bar {
+  flex: 0 0 auto; display: grid; grid-template-columns: 12px 1fr auto 1fr 12px; align-items: center; gap: 12px;
+  padding: 8px 12px; border-bottom: 1px solid #0c0d10;
+  background: linear-gradient(180deg, #353a42, #272a30);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+.dg-grille-bar b { font: 650 clamp(13px, 1.5vw, 20px) var(--font-sans); letter-spacing: 0.06em; color: #d9dee6; text-shadow: 0 1px 0 #000; }
+.dg-bar-line { position: relative; height: 4px; border-radius: 2px; background: linear-gradient(180deg, #16181c, #3d424a); box-shadow: inset 0 1px 1px #000; }
+.dg-bar-line::before { content: ''; position: absolute; left: 0; right: 0; top: -5px; height: 1px; background: #4a5058; }
+.dg-bar-line em { position: absolute; right: 0; top: -1px; width: 34%; height: 6px; border-radius: 3px; background: linear-gradient(180deg, #ffd48a, #f59e0b); box-shadow: 0 0 10px rgba(251, 191, 36, 0.8); }
+.dg-screw {
+  width: 12px; height: 12px; border-radius: 50%; display: block;
+  background: radial-gradient(circle at 35% 30%, #9aa1ab, #4a5058 55%, #22252a);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.dg-amp-grille > .dg-screw { position: absolute; bottom: 10px; z-index: 3; }
+.dg-amp-grille > .s-bl { left: 10px; } .dg-amp-grille > .s-br { right: 10px; }
+.dg-amp-grille .thr-tube-glow-layer {
+  position: relative !important; inset: auto !important; flex: 1 1 auto; min-height: 0;
+  margin: 12px 30px 8px; border-radius: 22px; padding: 6% 6% 3% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 5% !important;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 70%, rgba(251, 146, 60, calc(0.16 + var(--tube-glow, 0.45) * 0.3)), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='20.78' viewBox='0 0 12 20.78'%3E%3Cpath d='M6 0.6 L11.2 3.6 V9.6 L6 12.6 L0.8 9.6 V3.6 Z M0 13.2 L-5 16.2 M12 13.2 L17 16.2' fill='%230a0b0d' stroke='%23383d45' stroke-width='0.9'/%3E%3Cpath d='M0 10.4 L5.2 13.4 V19.4 L0 22.4 M12 10.4 L6.8 13.4 V19.4 L12 22.4' fill='%230a0b0d' stroke='%23383d45' stroke-width='0.9'/%3E%3C/svg%3E") 0 0 / 12px 20.78px,
+    #0c0d10 !important;
+  box-shadow: inset 0 0 0 2px #0a0b0d, inset 0 0 0 3px rgba(255, 255, 255, 0.07), inset 0 14px 30px rgba(0, 0, 0, 0.85), inset 0 -10px 24px rgba(0, 0, 0, 0.6);
+}
+.dg-amp-grille .thr-tube-filament { flex: 0 1 auto; height: 86% !important; width: auto !important; aspect-ratio: 48 / 104; max-height: 220px; }
+.dg-amp-grille .thr-tube-filament svg { width: 100%; height: 100%; display: block; }
+.dg-tube-legend {
+  flex: 0 0 auto; align-self: center; margin: 0 0 10px; z-index: 2;
+  display: flex; align-items: center; gap: 7px; white-space: nowrap; max-width: calc(100% - 60px); overflow: hidden;
+  padding: 6px 16px; border-radius: 8px;
+  background: linear-gradient(180deg, #1c1a17, #0f0e0c); border: 1px solid #000;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  font: 650 12px var(--font-sans); letter-spacing: 0.06em; color: #f2c27a; text-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
+}
+.dg-tube-legend strong, .dg-tube-legend .thr-active-amp { font: inherit !important; color: inherit !important; background: none !important; border: 0 !important; padding: 0 !important; }
+.dg-tube-legend .thr-active-amp { overflow: hidden; text-overflow: ellipsis; }
+.dg-amp-head { height: 360px; }
+.deck-grid-all .dg-amp-head { height: 300px; grid-template-columns: 1fr; }
+.deck-grid-all .dg-amp-head > .dg-monitor { display: none; }
+.deck-grid-all .dg-tube-legend .thr-active-amp, .deck-grid-all .dg-tube-legend .dot:last-of-type { display: none; }
+.deck-grid-all .dg-amp-grille .thr-tube-filament { height: 82% !important; width: auto !important; }
+.thr-grille-header.dg-amp-grille { flex-direction: column !important; flex-wrap: nowrap !important; }
+.dg-amp-grille .thr-tube-filament { max-height: 250px; }
+.dg-amp-grille .thr-tube-glow-layer { padding: 3% 6% 2% !important; }
+.dg-amp-head { height: 400px; }
+.dg-amp-grille .thr-tube-filament { height: 94% !important; max-height: 300px; }
+.dg-amp-grille .thr-tube-glow-layer { margin: 10px 26px 8px; padding: 2% 5% 1% !important; }
+
+/* ==================== AMP KNOBS: ultra-dense, big (pedal style) ==================== */
+.deck-grid-all .dg-amp-panel { grid-template-columns: 1fr !important; padding: 4px !important; }
+.deck-grid-all .dg-amp-sec { border-right: 0 !important; box-shadow: none !important; border-bottom: 1px solid rgba(0,0,0,.6); padding: 14px 2px 2px !important; }
+.deck-grid-all .dg-amp-sec:last-child { border-bottom: 0; }
+.deck-grid-all .dg-amp-sec .knob-row {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 0 !important; justify-items: center !important; padding: 0 !important;
+}
+.deck-grid-all .dg-amp-sec .v-knob { width: 100% !important; max-width: none !important; padding: 0 !important; gap: 0 !important; }
+.deck-grid-all .dg-amp-sec .v-knob svg { width: 78px !important; height: 78px !important; max-width: 100% !important; }
+.deck-grid-all .dg-amp-sec .k-val { font-size: 10.5px !important; line-height: 1.15 !important; padding: 1px 5px !important; margin-top: -5px !important; }
+.deck-grid-all .dg-amp-sec .k-lbl { font-size: 9.5px !important; line-height: 1.1 !important; margin-top: 1px !important; color: #e2e8f0 !important; }
+.deck-grid-all .dg-amp-sec .kw-strip, .deck-grid-all .dg-amp-panel .kw-strip { display: none !important; }
+/* single amp page in knob mode: same dense big grid */
+body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .knob-row {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important; gap: 0 !important; justify-items: center;
+}
+body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .v-knob svg { width: 92px !important; height: 92px !important; }
+.deck-grid-all .dg-rig.active { flex-direction: column; align-items: stretch !important; }
+.deck-grid-all .dg-rig-main { flex: 1 1 auto; width: 100%; }
+.deck-grid-all .dg-amp-sec .knob-row { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.deck-grid-all .dg-amp-sec .v-knob svg { width: 86px !important; height: 86px !important; }
+.deck-grid-all #view-comp .vm-faceplate, .deck-grid-all #view-comp .dg-rig-main { justify-content: flex-start !important; flex: 0 0 auto !important; }
+.deck-grid-all #view-comp .vm-faceplate > * { flex: 0 0 auto !important; }
+
+/* ==================== VOICE & REPAIR: 500-series rack, dense big knobs ==================== */
+.dg-repair .repair-grid { grid-template-columns: 280px minmax(0, 1fr) 270px !important; gap: 8px !important; align-items: start !important; }
+.dg-repair .repair-print, .dg-repair .repair-master { height: auto !important; }
+.dg-repair .repair-modules {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)) !important; gap: 6px !important;
+  padding: 8px !important; border-radius: 10px; align-items: stretch;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(0,0,0,.5) calc(100% - 1px)),
+    linear-gradient(180deg, #0c0e12, #07080b);
+  box-shadow: inset 0 0 0 1px #000, inset 0 2px 14px rgba(0,0,0,.9);
+}
+.dg-repair .rk-mod {
+  position: relative; display: flex !important; flex-direction: column; gap: 2px !important;
+  min-height: 0 !important; height: auto !important; padding: 8px 8px 10px !important; border-radius: 6px !important;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #2e333c, #20242b 55%, #181b21) !important;
+  border: 1px solid #050607 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.6), 0 6px 14px rgba(0,0,0,.55) !important;
+  opacity: .78; transition: opacity .15s;
+}
+.dg-repair .rk-mod.on { opacity: 1; box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 1px rgba(56,189,248,.35), 0 6px 18px rgba(0,0,0,.6), 0 0 18px rgba(56,189,248,.12) !important; }
+.dg-repair .rk-wide { grid-column: 1 / -1; }
+.dg-repair .rk-mod > .dg-screw { position: absolute; width: 8px; height: 8px; }
+.rs-tl { top: 4px; left: 4px; } .rs-tr { top: 4px; right: 4px; } .rs-bl { bottom: 4px; left: 4px; } .rs-br { bottom: 4px; right: 4px; }
+.dg-repair .rk-head { display: flex !important; align-items: center; gap: 8px; padding: 0 8px !important; justify-content: center; }
+.dg-repair .rk-name { flex: 0 1 auto !important; font: 750 12px var(--font-sans) !important; letter-spacing: .08em; color: #e6ebf2 !important; text-shadow: 0 1px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dg-repair .rk-pwr {
+  order: 2; width: 14px !important; height: 14px !important; min-height: 0 !important; padding: 0 !important; border-radius: 50% !important; flex: 0 0 auto;
+  background: radial-gradient(circle at 40% 35%, #5a1d1d, #2a0b0b) !important; border: 1px solid #000 !important;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.15) !important;
+}
+.dg-repair .rk-mod.on .rk-pwr { background: radial-gradient(circle at 40% 35%, #fff1f1, #ef4444 45%, #7f1d1d) !important; box-shadow: 0 0 10px #ef4444, 0 0 3px #fca5a5 !important; }
+.dg-repair .rk-pwr::before, .dg-repair .rk-pwr::after { display: none !important; }
+.dg-repair .rk-desc { display: none !important; }
+.dg-repair .rk-ctrls { display: flex !important; flex-direction: column; align-items: stretch; gap: 4px !important; height: auto !important; }
+.dg-repair .rk-seg, .dg-repair .rk-select { align-self: center; }
+.dg-repair .rk-knobs {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 !important;
+  justify-items: center; width: 100% !important; height: auto !important;
+}
+.dg-repair .rk-knobs:has(> .v-knob:only-child) { grid-template-columns: 1fr !important; }
+.dg-repair .rk-wide .rk-knobs { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important; }
+.dg-repair .rk-mod .v-knob { width: 100% !important; max-width: none !important; padding: 0 !important; gap: 0 !important; height: auto !important; }
+.dg-repair .rk-mod .v-knob > svg:first-child { display: block !important; width: 92px !important; height: 92px !important; max-width: 100%; }
+.dg-repair .rk-mod .v-knob .k-fader { display: none !important; }
+.dg-repair .rk-mod .k-val { font-size: 11px !important; padding: 1px 6px !important; margin-top: -6px !important; }
+.dg-repair .rk-mod .k-lbl { font-size: 10px !important; margin-top: 1px !important; color: #e2e8f0 !important; }
+.dg-repair .rk-mod .kw-strip { display: none !important; }
+/* side cards as hardware with monitor screens */
+.dg-repair .repair-print, .dg-repair .master-card {
+  border-radius: 10px !important; padding: 8px !important;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 3px), linear-gradient(180deg, #2a2f38, #181b21) !important;
+  border: 1px solid #050607 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 20px rgba(0,0,0,.55) !important;
+}
+.dg-repair .repair-print .dg-monitor { height: 300px; }
+.dg-repair .master-card:has(#lufsCanvas) .dg-monitor { height: 110px; }
+.dg-repair .master-card:has(#vectorCanvas) .dg-monitor { height: 230px; }
+.dg-repair .lufs-big b { font-weight: 750 !important; color: #fbbf24 !important; text-shadow: 0 0 12px rgba(251,191,36,.5); }
+.dg-repair .lufs-grid > div { background: #05070a !important; border: 1px solid #000 !important; box-shadow: inset 0 0 10px rgba(0,0,0,.9) !important; border-radius: 6px; }
+.dg-repair .lufs-grid b, .dg-repair .lufs-grid strong { color: #7dd3fc !important; text-shadow: 0 0 8px rgba(56,189,248,.5); }
+.dg-repair .dg-monitor { padding-top: 10px; }
+.dg-repair .dg-monitor-label { display: none; }
+.dg-repair .dg-monitor-glass { inset: 10px 10px 10px; }
+.dg-repair .rk-wide { grid-column: span 2 !important; }
+.dg-repair .rk-wide .rk-name { font-size: 11px !important; }
+
+/* ==================== AMP fills its block (front deck + page) ==================== */
+.dg-rig-main { align-self: stretch; }
+.deck-grid-all #view-amp .dg-rig-main { display: flex; flex-direction: column; gap: 6px; }
+.deck-grid-all #view-amp .dg-amp-head { flex: 0 0 400px; height: 400px !important; }
+.deck-grid-all #view-amp .dg-amp-grille .thr-grille-header, .deck-grid-all #view-amp .thr-grille-header.dg-amp-grille { min-height: 0 !important; height: 100% !important; }
+.deck-grid-all #view-amp .dg-amp-grille .thr-tube-glow-layer { margin: 6px 8px 6px !important; padding: 2% 3% 1% !important; gap: 3% !important; border-radius: 14px; }
+.deck-grid-all #view-amp .dg-amp-grille .thr-tube-filament,
+.dg-amp-grille .thr-tube-glow-layer .thr-tube-filament { height: 96% !important; width: auto !important; max-height: none !important; flex: 1 1 0; max-width: 23%; }
+.dg-amp-grille .thr-tube-filament svg { object-fit: contain; }
+.deck-grid-all #view-amp .dg-tube-legend { margin-bottom: 6px; }
+.deck-grid-all #view-amp .dg-amp-panel { flex: 1 1 auto; align-content: stretch; }
+.deck-grid-all #view-amp .dg-amp-sec { display: flex; flex-direction: column; justify-content: space-evenly; }
+.deck-grid-all #view-amp .dg-amp-sec .v-knob svg { width: 96px !important; height: 96px !important; }
+/* amp page: grille window also edge to edge */
+.dg-amp-grille .thr-tube-glow-layer { margin: 6px 8px !important; }
+
+/* modules that carry their own faceplate title: drop the generic window bar */
+.volt-stage.deck-grid-all #view-comp::before,
+.volt-stage.deck-grid-all #view-amp::before { display: none !important; }
+.volt-stage.deck-grid-all #view-comp,
+.volt-stage.deck-grid-all #view-amp { padding-top: 8px !important; }
+
+/* close-up only from titles */
+.deck-grid-all .studio-view { cursor: default !important; }
+.deck-grid-all .studio-view::before { cursor: zoom-in; pointer-events: auto; }
+.dg-grille-bar, .vm-brand-plate, .dg-brand, .pedal-head, .panel-head, .rk-head, .glass-card-head, .master-head, .dg-monitor-label, .dg-sec-lbl, .repair-head { cursor: zoom-in; }
+.dg-grille-bar:hover b, .vm-brand-plate:hover .vm-model, .dg-brand:hover b, .rk-head:hover .rk-name { color: #fff !important; text-shadow: 0 0 10px rgba(125, 211, 252, 0.6) !important; }
+.deck-grid-all .studio-view:hover::before { color: #fff; }

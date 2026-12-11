@@ -5,6 +5,7 @@
 
 use crate::dsp::{fast_sigmoid, fast_tanh, flush_denormal};
 use crate::neural::json::JsonValue;
+use crate::simd::mul_acc_f32;
 
 const CHUNK_SIZE: usize = 64;
 
@@ -118,9 +119,7 @@ impl Conv1x1 {
             for ic in 0..self.in_channels {
                 let w = self.weights[w_base + ic];
                 let in_row = &input[ic * len..(ic + 1) * len];
-                for t in 0..len {
-                    out_row[t] += w * in_row[t];
-                }
+                mul_acc_f32(out_row, in_row, w);
             }
         }
     }
@@ -140,9 +139,7 @@ impl Conv1x1 {
             for ic in 0..self.in_channels {
                 let w = self.weights[w_base + ic];
                 let in_row = &input[ic * len..(ic + 1) * len];
-                for t in 0..len {
-                    out_row[t] += w * in_row[t];
-                }
+                mul_acc_f32(out_row, in_row, w);
             }
         }
     }
@@ -174,7 +171,7 @@ impl DilatedConv1D {
         let w_len = out_channels * in_channels * kernel_size;
         let weights = cursor.take(w_len)?;
         let bias = cursor.take(out_channels)?;
-        let min_len = (kernel_size.saturating_sub(1) * dilation + 1).max(2);
+        let min_len = (kernel_size.saturating_sub(1) * dilation + CHUNK_SIZE).max(2);
         let ring_cap = min_len.next_power_of_two();
         Ok(Self {
             in_channels,
@@ -207,30 +204,44 @@ impl DilatedConv1D {
         let dil = self.dilation;
         let in_ch = self.in_channels;
         let out_ch = self.out_channels;
+        let start_wp = self.write_pos;
 
-        for t in 0..len {
-            let wp = self.write_pos;
-            for ic in 0..in_ch {
-                self.ring[ic * cap + wp] = input[ic * len + t];
+        // Write `len` contiguous input frames per channel into the ring buffer.
+        // Because `cap >= (k_size - 1) * dil + CHUNK_SIZE` and `len <= CHUNK_SIZE`,
+        // writing this chunk never overwrites any delayed tap still needed by `0..len`.
+        let first_w = len.min(cap - start_wp);
+        let second_w = len - first_w;
+        for ic in 0..in_ch {
+            let in_row = &input[ic * len..(ic + 1) * len];
+            let ring_ic = &mut self.ring[ic * cap..(ic + 1) * cap];
+            ring_ic[start_wp..start_wp + first_w].copy_from_slice(&in_row[..first_w]);
+            if second_w > 0 {
+                ring_ic[..second_w].copy_from_slice(&in_row[first_w..len]);
             }
+        }
 
-            for oc in 0..out_ch {
-                let mut acc = self.bias[oc];
-                let oc_base = oc * in_ch * k_size;
-                for ic in 0..in_ch {
-                    let ic_ring_base = ic * cap;
-                    let w_base = oc_base + ic * k_size;
-                    for k in 0..k_size {
-                        let delay = (k_size - 1 - k) * dil;
-                        let r_idx = wp.wrapping_sub(delay) & mask;
-                        acc += self.weights[w_base + k] * self.ring[ic_ring_base + r_idx];
+        // Vectorized dilated convolution via contiguous `mul_acc_f32` slices.
+        for oc in 0..out_ch {
+            let out_row = &mut output[oc * len..(oc + 1) * len];
+            out_row.fill(self.bias[oc]);
+            let oc_base = oc * in_ch * k_size;
+            for ic in 0..in_ch {
+                let ring_ic = &self.ring[ic * cap..(ic + 1) * cap];
+                let w_base = oc_base + ic * k_size;
+                for k in 0..k_size {
+                    let w = self.weights[w_base + k];
+                    let delay = (k_size - 1 - k) * dil;
+                    let r_start = start_wp.wrapping_sub(delay) & mask;
+                    let first = len.min(cap - r_start);
+                    mul_acc_f32(&mut out_row[..first], &ring_ic[r_start..r_start + first], w);
+                    if first < len {
+                        mul_acc_f32(&mut out_row[first..len], &ring_ic[..len - first], w);
                     }
                 }
-                output[oc * len + t] = acc;
             }
-
-            self.write_pos = (wp + 1) & mask;
         }
+
+        self.write_pos = (start_wp + len) & mask;
     }
 }
 
@@ -621,9 +632,7 @@ impl WaveNet {
                 }
 
                 // Skip connection into head accumulator
-                for i in 0..b * len {
-                    self.head_acc[i] += self.act_buf[i];
-                }
+                mul_acc_f32(&mut self.head_acc[..b * len], &self.act_buf[..b * len], 1.0);
 
                 // Residual connection: layer_a += one_by_one(act_buf)
                 layer.one_by_one.process_accumulate(

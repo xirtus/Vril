@@ -169,7 +169,7 @@
     // Frequency grid
     ctx.strokeStyle = 'rgba(148,163,184,0.06)';
     ctx.lineWidth = 1;
-    ctx.font = '10px "SF Mono", ui-monospace, monospace';
+    ctx.font = '10px "SF Mono", Geist, -apple-system, sans-serif';
     ctx.fillStyle = 'rgba(148,163,184,0.35)';
     for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
       const x = (Math.log(f / 25) / Math.log(20000 / 25)) * w;
@@ -267,7 +267,7 @@
     }
     ctx.drawImage(sc, 0, 0, w, h);
     ctx.fillStyle = 'rgba(226,232,240,0.5)';
-    ctx.font = '10px "SF Mono", ui-monospace, monospace';
+    ctx.font = '10px "SF Mono", Geist, -apple-system, sans-serif';
     for (const f of [100, 1000, 10000]) {
       const y = h - (Math.log(f / 25) / Math.log(20000 / 25)) * h;
       ctx.fillText(f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`, 8, y);
@@ -355,7 +355,7 @@
   // ===================================================================
   function drawVector() {
     const canvas = $('vectorCanvas');
-    if (!canvas) return;
+    if (!canvas || !canvas.offsetParent) return;
     const { ctx, w, h } = API.prepCanvas(canvas);
     ctx.fillStyle = 'rgba(5,8,14,0.35)';
     ctx.fillRect(0, 0, w, h);
@@ -436,6 +436,7 @@
       WS.lufsHist[WS.lufsHist.length - 1] = r[0];
     }
     const canvas = $('lufsCanvas');
+    if (!canvas || !canvas.offsetParent) return;
     const { ctx, w, h } = API.prepCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
     const y = (l) => h - clamp((l + 48) / 48, 0, 1) * h;
@@ -470,7 +471,7 @@
     }
     ctx.stroke();
     ctx.fillStyle = 'rgba(148,163,184,0.5)';
-    ctx.font = '9px "SF Mono", ui-monospace, monospace';
+    ctx.font = '9px "SF Mono", Geist, -apple-system, sans-serif';
     for (const l of [-12, -24, -36]) ctx.fillText(`${l}`, 3, y(l) - 2);
   }
 
@@ -730,7 +731,7 @@
       const x = (Math.log(f / 30) / Math.log(20000 / 30)) * w;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       ctx.fillStyle = 'rgba(148,163,184,0.45)';
-      ctx.font = '9px "SF Mono", ui-monospace, monospace';
+      ctx.font = '9px "SF Mono", Geist, -apple-system, sans-serif';
       ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x + 3, h - 3);
     }
     if (!r || r.length < S + 3 * B) return;
@@ -748,7 +749,7 @@
     }
     if (!nrOn) {
       ctx.fillStyle = 'rgba(148,163,184,0.6)';
-      ctx.font = '11px "SF Mono", ui-monospace, monospace';
+      ctx.font = '11px "SF Mono", Geist, -apple-system, sans-serif';
       ctx.fillText('Enable SPECTRAL DENOISE to see the noise print', 12, 20);
       return;
     }
@@ -772,7 +773,7 @@
       ctx.fillRect(i * bw + 1, 0, bw - 2, g * h * 0.35);
     }
     ctx.fillStyle = 'rgba(244,63,94,0.85)';
-    ctx.font = '9px "SF Mono", ui-monospace, monospace';
+    ctx.font = '9px "SF Mono", Geist, -apple-system, sans-serif';
     ctx.fillText('REMOVED ▼', 6, 11);
     ctx.fillStyle = '#f59e0b';
     ctx.fillText('NOISE PRINT ─', w - 84, 11);
@@ -1075,13 +1076,14 @@
         API.renderPresetDeckGrid();
       });
     });
-    $('libCollapseBtn').addEventListener('click', () => document.body.classList.toggle('browser-collapsed'));
+    const collapse = $('libCollapseBtn');
+    if (collapse) collapse.addEventListener('click', () => document.body.classList.toggle('browser-collapsed'));
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag)) {
         e.preventDefault();
-        document.body.classList.remove('browser-collapsed');
-        $('presetSearchInput').focus();
+        const deckBtn = $('openPresetDeckBtn');
+        if (deckBtn) deckBtn.click();
       }
     });
     document.querySelectorAll('.hero-mode').forEach((b) => {
@@ -1094,9 +1096,11 @@
   }
 
   function onPreset(p) {
-    $('heroName').textContent = p.name;
-    $('heroGenre').textContent = `${p.genre} · ${p.category}`;
-    $('heroDevice').textContent = p.device || '';
+    if ($('heroName')) {
+      $('heroName').textContent = p.name;
+      $('heroGenre').textContent = `${p.genre} · ${p.category}`;
+      $('heroDevice').textContent = p.device || '';
+    }
     document.querySelectorAll('.lib-row').forEach((row) => {
       const on = Number(row.dataset.idx) === API?.STATE.presetIndex;
       row.classList.toggle('active', on);
@@ -1118,9 +1122,22 @@
     updateFileHead();
   }
 
+  // Fill level for the thick faders (CSS var drives the coloured part of the track)
+  function syncFaders() {
+    document.querySelectorAll('input[type="range"]').forEach((el) => {
+      const min = Number(el.min || 0);
+      const max = Number(el.max || 100);
+      const f = ((Number(el.value) - min) / (max - min || 1)) * 100;
+      el.style.setProperty('--fill', `${f.toFixed(1)}%`);
+    });
+  }
+
   function init() {
     API = window.VRIL_API;
     if (!API) return;
+    document.addEventListener('input', (e) => { if (e.target && e.target.type === 'range') syncFaders(); });
+    setInterval(syncFaders, 400);
+    syncFaders();
     buildRack();
     buildLoudnessTargets();
     wireFileUi();

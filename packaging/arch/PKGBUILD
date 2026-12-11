@@ -1,0 +1,48 @@
+# Maintainer: xirtus <https://github.com/xirtus/Vril>
+pkgname=vril-fx
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="VRIL — Pure-Rust Modular Signal Chain, Neural Amp (.nam/.aidax), THR-II Amp Deck, Cab IR & Studio FX Engine (CLAP + CLI + WASM Studio)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/xirtus/Vril"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'gcc-libs')
+optdepends=('python: launch local VRIL Studio web app')
+makedepends=('cargo' 'rust')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "Vril-$pkgver"
+  cargo build --release --bin vril-cli
+  cargo build --manifest-path crates/vril-clap/Cargo.toml --release
+}
+
+package() {
+  cd "Vril-$pkgver"
+  install -Dm755 "target/release/vril-cli" "$pkgdir/usr/bin/vril-cli"
+  install -Dm755 "crates/vril-clap/target/release/libvril_clap.so" "$pkgdir/usr/lib/clap/VRIL.clap"
+  install -dm755 "$pkgdir/usr/share/vril-studio"
+  cp -r docs/vril-studio/* "$pkgdir/usr/share/vril-studio/"
+
+  cat << 'EOF' > "$pkgdir/usr/bin/vril-studio"
+#!/usr/bin/env bash
+PORT=8765
+python3 -m http.server "$PORT" --bind 127.0.0.1 --directory /usr/share/vril-studio >/dev/null 2>&1 &
+PID=$!
+sleep 0.4
+xdg-open "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 || true
+wait "$PID"
+EOF
+  chmod 755 "$pkgdir/usr/bin/vril-studio"
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/vril-studio.desktop" << 'EOF'
+[Desktop Entry]
+Name=VRIL Studio
+Comment=Pure-Rust Modular Signal Chain, Neural Amp & Studio FX Engine
+Exec=vril-studio
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Music;
+EOF
+}

@@ -1,0 +1,16 @@
+# Cross-platform compiler tuning for VRIL.
+#
+# - Apple Silicon / AArch64: explicit NEON baseline (mandatory on AArch64, zero portability loss).
+# - WASM32: opt-level/LTO-friendly settings without unstable flags.
+# - x86_64 (Linux, macOS, Windows, SexOS): intentionally kept at portable SSE2 baseline;
+#   AVX2+FMA is dispatched strictly at runtime via `is_x86_feature_detected!` on `std` targets,
+#   keeping SexOS (`x86_64-sex-app` / `x86_64-sex-std`) and older CPUs 100% safe.
+
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "target-feature=+neon"]
+
+[target.aarch64-unknown-linux-gnu]
+rustflags = ["-C", "target-feature=+neon"]
+
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "opt-level=3"]

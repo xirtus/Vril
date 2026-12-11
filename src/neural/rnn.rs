@@ -8,6 +8,7 @@
 
 use crate::dsp::{fast_sigmoid, fast_tanh, flush_denormal};
 use crate::neural::json::JsonValue;
+use crate::simd::dot_f32;
 
 /// Elementwise activation function for dense, conv1d, and standalone activation layers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,16 +93,11 @@ impl LstmLayer {
         let g4 = 4 * h_sz;
 
         for r in 0..g4 {
-            let mut acc = self.bias[r];
             let ih_row = &self.w_ih[r * in_sz..(r + 1) * in_sz];
-            for j in 0..in_sz {
-                acc += ih_row[j] * input[j];
-            }
             let hh_row = &self.w_hh[r * h_sz..(r + 1) * h_sz];
-            for j in 0..h_sz {
-                acc += hh_row[j] * self.h[j];
-            }
-            self.gates[r] = acc;
+            self.gates[r] = self.bias[r]
+                + dot_f32(ih_row, &input[..in_sz])
+                + dot_f32(hh_row, &self.h);
         }
 
         for j in 0..h_sz {
@@ -147,19 +143,11 @@ impl GruLayer {
         let g3 = 3 * h_sz;
 
         for r in 0..g3 {
-            let mut acc_i = self.b_ih[r];
             let ih_row = &self.w_ih[r * in_sz..(r + 1) * in_sz];
-            for j in 0..in_sz {
-                acc_i += ih_row[j] * input[j];
-            }
-            self.ih_buf[r] = acc_i;
+            self.ih_buf[r] = self.b_ih[r] + dot_f32(ih_row, &input[..in_sz]);
 
-            let mut acc_h = self.b_hh[r];
             let hh_row = &self.w_hh[r * h_sz..(r + 1) * h_sz];
-            for j in 0..h_sz {
-                acc_h += hh_row[j] * self.h[j];
-            }
-            self.hh_buf[r] = acc_h;
+            self.hh_buf[r] = self.b_hh[r] + dot_f32(hh_row, &self.h);
         }
 
         for j in 0..h_sz {
@@ -249,11 +237,8 @@ impl DenseLayer {
     #[inline]
     fn step(&self, input: &[f32], output: &mut [f32]) {
         for oc in 0..self.out_size {
-            let mut acc = self.bias[oc];
             let row = &self.weights[oc * self.in_size..(oc + 1) * self.in_size];
-            for ic in 0..self.in_size {
-                acc += row[ic] * input[ic];
-            }
+            let acc = self.bias[oc] + dot_f32(row, &input[..self.in_size]);
             output[oc] = self.activation.apply(acc);
         }
     }
