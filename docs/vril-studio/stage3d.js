@@ -282,7 +282,7 @@
     });
   }
 
-  async function ensurePmsAudioReady() {
+  async function ensurePmsAudioReady(opts = {}) {
     const A = api();
     if (!A) return false;
     await A.initAudioEngine();
@@ -317,6 +317,11 @@
         console.warn('[VRIL 3D Stage] PMS load failed:', err);
         return false;
       }
+    }
+    // The Hybrid Forge only needs the engine loaded: it must never switch away from what is playing.
+    if (opts.keepSource) {
+      syncStageToWasm();
+      return true;
     }
     if (A.STATE.source !== 9) {
       A.setSource(9);
@@ -2985,7 +2990,7 @@
         const f = PMS_CATALOG.find((i) => i.idx === Number(selB.value));
         if (!f) return;
         FORGE.b = f;
-        ensurePmsAudioReady().then((ok) => ok && (sendForgeProgram(), sendForge()));
+        ensurePmsAudioReady({ keepSource: true }).then((ok) => ok && (sendForgeProgram(), sendForge()));
       });
     }
   }
@@ -2995,7 +3000,7 @@
     if (tg) tg.classList.toggle('active', on);
     const card = document.getElementById('stage3dForgeCard');
     if (card) card.classList.toggle('on', on);
-    ensurePmsAudioReady().then((ok) => ok && (sendForgeProgram(), sendForge()));
+    ensurePmsAudioReady({ keepSource: true }).then((ok) => ok && (sendForgeProgram(), sendForge()));
   }
 
   // ==================== WEAR / AGE ====================

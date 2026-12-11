@@ -603,14 +603,29 @@ class HybridForge {
   process(aL, aR, bL, bR, oL, oR, n) {
     const B = this.bands, k = this.k, atk = this.atk, rel = this.rel, gk = this.gk;
     const sc = this.scope;
+    if (!(this.sa >= 0)) { this.sa = 0; this.sb = 0; this.pres = 0; this.gm = 1; this.ek = 1 - Math.exp(-1 / (0.15 * this.sr)); }
+    const ek = this.ek;
     for (let i = 0; i < n; i++) {
       this.m += k * (this.morph - this.m);
       this.f += k * (this.fuse - this.f);
       this.r += k * (this.ring - this.r);
-      const xl = aL[i], xr = aR[i], yl = bL[i], yr = bR[i];
-      const ga = Math.cos(this.m * Math.PI * 0.5), gb = Math.sin(this.m * Math.PI * 0.5);
+      const xl = aL[i], xr = aR[i];
+      let yl = bL[i], yr = bR[i];
+      if (!Number.isFinite(yl)) yl = 0;
+      if (!Number.isFinite(yr)) yr = 0;
+      // Presence: when B is silent (out of range, not yet played, decayed) the hybrid falls back to A
+      // instead of morphing into silence. B is also loudness-matched to A so the crossfade stays level.
+      this.sa += ek * (Math.abs(xl) + Math.abs(xr) - this.sa);
+      this.sb += ek * (Math.abs(yl) + Math.abs(yr) - this.sb);
+      const tp = Math.min(1, this.sb / (0.12 * this.sa + 2e-4));
+      this.pres += k * (tp - this.pres);
+      const tg = this.sa > 2e-3 && this.sb > 1e-4 ? Math.min(3, Math.max(0.5, this.sa / this.sb)) : 1;
+      this.gm += ek * (tg - this.gm);
+      yl *= this.gm; yr *= this.gm;
+      const pm = this.m * this.pres, pf = this.f * this.pres, pr = this.r * this.pres;
+      const ga = Math.cos(pm * Math.PI * 0.5), gb = Math.sin(pm * Math.PI * 0.5);
       let L = xl * ga + yl * gb, R = xr * ga + yr * gb;
-      if (this.f > 0.002) {
+      if (pf > 0.002) {
         const ym = 0.5 * (yl + yr);
         let fl = 0, fr = 0;
         for (let j = 0; j < FORGE_BANDS; j++) {
@@ -626,13 +641,13 @@ class HybridForge {
           fl += ol * b.g; fr += or * b.g;
         }
         // the hybrid keeps A's pitch & attack but B's body; at full morph B's own sound fades back in
-        fl = fl * 1.6 * (1 - 0.5 * this.m) + yl * 0.5 * this.m;
-        fr = fr * 1.6 * (1 - 0.5 * this.m) + yr * 0.5 * this.m;
-        L += (fl - L) * this.f; R += (fr - R) * this.f;
+        fl = fl * 1.6 * (1 - 0.5 * pm) + yl * 0.5 * pm;
+        fr = fr * 1.6 * (1 - 0.5 * pm) + yr * 0.5 * pm;
+        L += (fl - L) * pf; R += (fr - R) * pf;
       }
-      if (this.r > 0.002) {
-        const p = Math.tanh(6 * (0.5 * (xl + xr)) * (0.5 * (yl + yr))) * 0.6;
-        L += (p - L) * this.r * 0.8; R += (p - R) * this.r * 0.8;
+      if (pr > 0.002) {
+        const p = Math.tanh(6 * (0.5 * (xl + xr)) * (0.5 * (yl + yr))) * 1.1;
+        L += (p - L) * pr * 0.8; R += (p - R) * pr * 0.8;
       }
       L = Number.isFinite(L) ? L : 0; R = Number.isFinite(R) ? R : 0;
       oL[i] = L; oR[i] = R;
@@ -640,6 +655,14 @@ class HybridForge {
       sc.a[w] = 0.5 * (xl + xr); sc.b[w] = 0.5 * (yl + yr); sc.h[w] = 0.5 * (L + R);
       sc.w = (w + 1) & 1023;
     }
+    // a non-finite input must never latch the band filters into permanent silence
+    for (let j = 0; j < FORGE_BANDS; j++) {
+      const b = B[j];
+      if (!Number.isFinite(b.l1 + b.l2 + b.r1 + b.r2 + b.m1 + b.m2 + b.envA + b.envB + b.g)) {
+        b.l1 = b.l2 = b.r1 = b.r2 = b.m1 = b.m2 = b.envA = b.envB = 0; b.g = 1;
+      }
+    }
+    if (!Number.isFinite(this.sa + this.sb + this.pres + this.gm)) { this.sa = this.sb = this.pres = 0; this.gm = 1; }
   }
 
   snapshot() {
@@ -1118,6 +1141,15 @@ class VoltProcessor extends AudioWorkletProcessor {
     } else {
       this._gen.fill(this._inL, this._inR, n);
     }
+    // Hybrid Forge on any other source: the current input (file, live, generator) is A, PMS B is the partner.
+    if (this._gen.source !== 9 && this._forge.on && this._pmsB) {
+      if (!this._fAL) { this._fAL = new Float32Array(MAX_BLOCK); this._fAR = new Float32Array(MAX_BLOCK); }
+      this._fAL.set(this._inL.subarray(0, n));
+      this._fAR.set(this._inR.subarray(0, n));
+      this._pmsB.pms_render(n >>> 0);
+      this._refreshPmsBViews();
+      this._forge.process(this._fAL, this._fAR, this._pmsBOutL, this._pmsBOutR, this._inL, this._inR, n);
+    }
 
     // Run Rust/WASM DSP chain
     this._exports.volt_process(n >>> 0);
@@ -1151,7 +1183,7 @@ class VoltProcessor extends AudioWorkletProcessor {
       const stagePressure = this._exports.volt_stage_room_pressure
         ? this._exports.volt_stage_room_pressure()
         : 0;
-      const forge = this._forge.on && this._gen.source === 9 ? this._forge.snapshot() : null;
+      const forge = this._forge.on && this._pmsB ? this._forge.snapshot() : null;
       const rt60 = this._exports.volt_stage_rt60 ? this._exports.volt_stage_rt60() : 0;
       const postRms = this._postN ? Math.sqrt(this._postAcc / this._postN) : 0;
       this._postAcc = 0;
