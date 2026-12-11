@@ -381,7 +381,12 @@
     });
     // keyboard: Alt/Option + arrows
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') unzoom();
+      if (e.key === 'Escape' && !e.target.closest('input, textarea, select, [contenteditable]')) {
+        if (zoomed) { unzoom(); return; }
+        if (document.querySelector('dialog[open], .modal.open, .preset-modal.open, .open[role=dialog]')) return;
+        const cur = window.VRIL_API ? window.VRIL_API.STATE.activeView : '';
+        if (cur && cur !== 'all') { goView('all', 'dg-zoom-in'); return; }
+      }
       if (!e.altKey || e.target.closest('input, textarea, select')) return;
       if (e.key === 'ArrowRight') step(1);
       if (e.key === 'ArrowLeft') step(-1);
