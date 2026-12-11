@@ -1,0 +1,314 @@
+/* ==========================================================================
+   VRIL Studio — diegetic hardware layer (loaded last)
+   Walnut cheeks · rack chassis · windowed module title bars · die-cast pedals
+   with jacks, bezel LEDs & chrome 3PDT footswitches · patch cables · glass
+   tubes · status bar. Everything is CSS + inline SVG; no bitmaps.
+   ========================================================================== */
+
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.08), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 110%, rgba(167, 139, 250, 0.07), transparent 70%),
+    #07090d;
+}
+
+/* ---------- Rack chassis with walnut end-cheeks ---------- */
+.volt-chassis {
+  position: relative;
+  margin: 10px auto;
+  padding: 12px 34px 0;
+  min-height: calc(100vh - 20px);
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #1a1e26 0%, #12151b 40%, #0e1116 100%);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8);
+}
+.dg-cheek {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.0) 0 2px, rgba(0, 0, 0, 0.22) 2px 3px, rgba(255, 220, 180, 0.05) 3px 4px, transparent 4px 7px),
+    repeating-linear-gradient(178deg, rgba(0, 0, 0, 0.12) 0 9px, transparent 9px 23px, rgba(255, 200, 150, 0.05) 23px 31px),
+    linear-gradient(90deg, #2a160b, #5a321a 35%, #6e3f20 55%, #44240f 85%, #1d0e06);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 220, 180, 0.15);
+}
+.dg-cheek.l { left: 0; border-radius: 16px 3px 3px 16px; }
+.dg-cheek.r { right: 0; border-radius: 3px 16px 16px 3px; }
+/* rack-ear screws along the inner edge */
+.dg-ear {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(circle, #c9d1dc 0 1.3px, #6c7584 1.9px, #22272f 3px, rgba(0, 0, 0, 0.6) 3.8px, transparent 4.4px) center 18px / 14px 120px repeat-y;
+}
+.dg-ear.l { left: 20px; }
+.dg-ear.r { right: 20px; }
+
+/* ---------- Top bar: smoked-glass display strip ---------- */
+.volt-topbar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%),
+    linear-gradient(180deg, #161b24, #0c0f15) !important;
+  border: 1px solid rgba(0, 0, 0, 0.85) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+}
+.preset-pill, .preset-lcd, #presetDisplay {
+  font-family: var(--font-mono);
+}
+
+/* ---------- Module windows: title bar + window glyphs ---------- */
+.hardware-panel, .vm-faceplate, .mod-matrix-panel, .hive-scope-chassis {
+  background:
+    linear-gradient(180deg, #1a1f28 0%, #11151c 100%) !important;
+  border: 1px solid rgba(0, 0, 0, 0.9) !important;
+  border-radius: 10px !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.045),
+    0 12px 28px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+.hardware-panel > .panel-head {
+  margin: -14px -16px 2px;
+  padding: 7px 46px 7px 14px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #232934 0%, #181d25 100%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(255, 255, 255, 0.04);
+  position: relative;
+}
+.hardware-panel > .panel-head::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 26px;
+  height: 10px;
+  transform: translateY(-50%);
+  opacity: 0.55;
+  background:
+    linear-gradient(#9aa6b8, #9aa6b8) 0 50% / 9px 1.5px no-repeat,
+    linear-gradient(45deg, transparent 45%, #9aa6b8 45% 55%, transparent 55%) 100% 50% / 10px 10px no-repeat,
+    linear-gradient(-45deg, transparent 45%, #9aa6b8 45% 55%, transparent 55%) 100% 50% / 10px 10px no-repeat;
+}
+.hardware-panel::after { inset: 34px 5px 5px; }
+
+/* ---------- Pedalboard: aluminium rails ---------- */
+.pedalboard-deck {
+  position: relative;
+  gap: 26px 34px !important;
+  padding: 28px 34px !important;
+  border-radius: 12px !important;
+  border: 1px solid #000 !important;
+  background:
+    repeating-linear-gradient(180deg,
+      #1b1f26 0 4px, #2a2f38 4px 5px, #15181e 5px 34px,
+      #050608 34px 46px, #0e1014 46px 47px, #1b1f26 47px 52px) !important;
+  box-shadow: inset 0 0 0 6px #0b0d11, inset 0 0 0 7px rgba(255, 255, 255, 0.05), inset 0 0 50px rgba(0, 0, 0, 0.9) !important;
+}
+.dg-cables {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+.dg-cables .cable-shadow { fill: none; stroke: rgba(0, 0, 0, 0.6); stroke-width: 7; stroke-linecap: round; transform: translate(2px, 5px); filter: blur(2px); }
+.dg-cables .cable { fill: none; stroke: #0d1117; stroke-width: 6; stroke-linecap: round; }
+.dg-cables .cable-glow { fill: none; stroke: #67e8f9; stroke-width: 2; stroke-linecap: round; opacity: 0.85; filter: drop-shadow(0 0 4px #22d3ee); }
+.dg-cables .cable-glow.dim { opacity: 0.18; filter: none; }
+
+/* ---------- Die-cast pedal enclosures ---------- */
+.stompbox {
+  z-index: 1;
+  border-radius: 9px !important;
+  border: 1px solid rgba(0, 0, 0, 0.85) !important;
+  padding: 14px 14px 16px !important;
+  gap: 8px !important;
+  box-shadow:
+    0 18px 26px rgba(0, 0, 0, 0.7),
+    0 4px 6px rgba(0, 0, 0, 0.6),
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 2px 0 0 rgba(255, 255, 255, 0.1),
+    inset -2px 0 0 rgba(0, 0, 0, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45) !important;
+}
+/* powder-coat speckle + top sheen */
+.stompbox::before {
+  background:
+    linear-gradient(170deg, rgba(255, 255, 255, 0.16), transparent 30%, transparent 75%, rgba(0, 0, 0, 0.3)),
+    radial-gradient(rgba(255, 255, 255, 0.05) 0.6px, transparent 0.8px) 0 0 / 3px 3px,
+    radial-gradient(rgba(0, 0, 0, 0.12) 0.6px, transparent 0.8px) 1px 1px / 4px 4px !important;
+  box-shadow: none !important;
+}
+.stompbox::after { content: none !important; }
+.pedal-gate { background: linear-gradient(170deg, #9aa3ae 0%, #6f7884 55%, #4f5762 100%) !important; }
+.pedal-drive { background: linear-gradient(170deg, #22a05a 0%, #157a42 55%, #0d5a30 100%) !important; }
+.pedal-flanger { background: linear-gradient(170deg, #9b5ad6 0%, #6d33a8 55%, #4b1f7a 100%) !important; }
+.pedal-mod { background: linear-gradient(170deg, #1fa59b 0%, #137a73 55%, #0b5752 100%) !important; }
+.pedal-tape { background: linear-gradient(170deg, #ece4cf 0%, #cfc5ab 55%, #a99f86 100%) !important; }
+.pedal-reverb { background: linear-gradient(170deg, #4b55c9 0%, #343da0 55%, #232a76 100%) !important; }
+.pedal-tape .pedal-name, .pedal-tape .dg-brand b, .pedal-tape .dg-brand i { color: #1b1a17 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) !important; }
+.pedal-tape .k-lbl { color: #2a2823 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) !important; }
+.pedal-gate .k-lbl, .pedal-gate .dg-brand b { color: #0f1216 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) !important; }
+.pedal-gate .dg-brand i { color: #1f2329 !important; text-shadow: none !important; }
+.stompbox .pedal-name { display: none; }
+.stompbox .pedal-head { justify-content: flex-end; min-height: 24px; }
+.stompbox .pedal-knobs { background: transparent !important; padding: 2px 0 !important; }
+.stompbox .k-lbl { color: rgba(255, 255, 255, 0.92) !important; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6) !important; }
+.stompbox .k-val { font-size: 9.5px !important; }
+.stompbox.bypassed { opacity: 1 !important; filter: saturate(0.55) brightness(0.8); }
+
+.dg-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  gap: 3px;
+  margin-top: 2px;
+}
+.dg-brand b {
+  font: 800 19px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.dg-brand i {
+  font: 650 9.5px/1 var(--font-sans);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* side jacks */
+.dg-jack {
+  position: absolute;
+  top: 34px;
+  width: 9px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #6b7380, #e6ebf1 45%, #8a93a0 70%, #3d434c);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
+  z-index: 2;
+}
+.dg-jack::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  width: 5px;
+  height: 10px;
+  border-radius: 1px;
+  background: #0a0c10;
+}
+.dg-jack.in { left: -9px; }
+.dg-jack.in::after { left: -3px; }
+.dg-jack.out { right: -9px; }
+.dg-jack.out::after { right: -3px; }
+
+/* bezel LED */
+.stomp-led {
+  width: 13px !important;
+  height: 13px !important;
+  border: none !important;
+  background: radial-gradient(circle at 40% 35%, #4b1111, #200606 70%) !important;
+  box-shadow: 0 0 0 2px #c9cfd8, 0 0 0 3px #4b515b, 0 2px 3px 3px rgba(0, 0, 0, 0.45) !important;
+}
+.stomp-led.on {
+  background: radial-gradient(circle at 40% 35%, #fff 0 12%, #ff6b6b 30%, #e11d1d 65%, #7f0d0d) !important;
+  box-shadow: 0 0 0 2px #c9cfd8, 0 0 0 3px #4b515b, 0 0 14px 3px rgba(239, 68, 68, 0.75) !important;
+}
+
+/* chrome 3PDT footswitch (SVG injected) */
+.stomp-switch {
+  width: 58px !important;
+  height: 58px !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.stomp-switch svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.stomp-switch:active { transform: translateY(1.5px) scale(0.97) !important; }
+.stomp-switch:active svg .fs-cap { filter: brightness(0.85); }
+.pedal-foot { gap: 18px !important; padding-top: 2px !important; flex-direction: column; }
+
+/* ---------- Amp grille: glass tubes ---------- */
+.thr-grille-header {
+  min-height: 118px;
+  background-image:
+    radial-gradient(circle at 50% 70%, rgba(var(--glow-rgb), calc(0.14 + var(--tube-glow) * 0.24)) 0%, transparent 70%),
+    radial-gradient(circle, rgba(0, 0, 0, 0.95) 1.6px, transparent 2px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.07) 2.2px, transparent 2.6px),
+    linear-gradient(180deg, #1b1e24, #0c0e12) !important;
+  background-size: auto, 6px 6px, 6px 6px, auto !important;
+  background-position: 0 0, 0 0, 0.6px 0.6px, 0 0 !important;
+  box-shadow: inset 0 0 0 3px #050608, inset 0 0 0 4px rgba(255, 255, 255, 0.06), inset 0 10px 30px rgba(0, 0, 0, 0.8) !important;
+}
+.thr-tube-glow-layer { gap: 38px !important; opacity: 1 !important; align-items: flex-end !important; padding-bottom: 4px; }
+.thr-tube-filament {
+  width: 38px !important;
+  height: 92px !important;
+  background: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  border-radius: 0 !important;
+}
+.thr-tube-filament svg { width: 100%; height: 100%; overflow: visible; }
+.thr-tube-filament .tube-glow {
+  opacity: calc(0.35 + var(--tube-glow, 0.4) * 0.65);
+  filter: blur(3px);
+}
+
+/* ---------- Status bar ---------- */
+.dg-status {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 4px -14px 0;
+  padding: 7px 18px;
+  border-top: 1px solid rgba(0, 0, 0, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, #11141a, #0a0c10);
+  border-radius: 0 0 14px 14px;
+  font: 500 10.5px var(--font-sans);
+  letter-spacing: 0.06em;
+  color: #7d889a;
+  text-transform: uppercase;
+}
+.dg-status b { font: 600 10.5px var(--font-mono); color: #d7deea; letter-spacing: 0.02em; margin-left: 4px; }
+.dg-status .grow { flex: 1; }
+.dg-status .ver { color: #5b6576; }
+.dg-status .dot { width: 7px; height: 7px; border-radius: 50%; background: #334155; display: inline-block; margin-right: 6px; }
+.dg-status .dot.on { background: #34d399; box-shadow: 0 0 8px #34d399; }
+
+/* pedal proportions: real enclosures, not stretched cards */
+.pedalboard-deck {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  align-content: flex-start;
+}
+.stompbox { flex: 0 0 236px; min-height: 380px; }
+.stompbox .v-knob, .stompbox .v-knob.sm { width: 66px; }
+.stompbox .v-knob svg, .stompbox .v-knob.sm svg { width: 52px; height: 52px; }
+.stompbox .pedal-knobs { flex: 1; align-content: flex-start; }
+.stompbox { flex: 1 1 0; min-width: 196px; max-width: 240px; }
+.pedalboard-deck { gap: 26px 30px !important; padding: 28px 30px 34px !important; }
+.stompbox.pedal-tape .k-lbl { color: #2a2823 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) !important; }
+.stompbox.pedal-gate .k-lbl { color: #11151b !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) !important; }

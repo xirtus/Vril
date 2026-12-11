@@ -1,0 +1,231 @@
+/* VRIL Studio — diegetic hardware layer.
+   Adds SVG hardware (footswitches, tubes, patch cables), rack cheeks and a
+   status bar on top of the studio DOM. Purely presentational. */
+(() => {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+
+  function sharedDefs() {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.style.position = 'absolute';
+    svg.innerHTML = `<defs>
+      <linearGradient id="dgChrome" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fbfcfe"/><stop offset="0.35" stop-color="#b9c1cc"/>
+        <stop offset="0.5" stop-color="#6f7884"/><stop offset="0.62" stop-color="#d9dee5"/>
+        <stop offset="1" stop-color="#4c535d"/>
+      </linearGradient>
+      <linearGradient id="dgChromeH" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5a616b"/><stop offset="0.3" stop-color="#eef1f5"/>
+        <stop offset="0.55" stop-color="#9199a5"/><stop offset="1" stop-color="#3e444d"/>
+      </linearGradient>
+      <radialGradient id="dgDome" cx="0.4" cy="0.32" r="0.75">
+        <stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#e3e8ee"/>
+        <stop offset="0.6" stop-color="#8d96a2"/><stop offset="0.85" stop-color="#cfd5dc"/>
+        <stop offset="1" stop-color="#3d434b"/>
+      </radialGradient>
+      <radialGradient id="dgDrop" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0.5" stop-color="rgba(0,0,0,0.55)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>
+      </radialGradient>
+      <linearGradient id="dgGlass" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="rgba(255,255,255,0.22)"/><stop offset="0.18" stop-color="rgba(255,255,255,0.05)"/>
+        <stop offset="0.7" stop-color="rgba(255,255,255,0.02)"/><stop offset="0.88" stop-color="rgba(255,255,255,0.14)"/>
+        <stop offset="1" stop-color="rgba(255,255,255,0.03)"/>
+      </linearGradient>
+      <linearGradient id="dgGetter" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#cfd6df"/><stop offset="0.5" stop-color="#5b6470"/><stop offset="1" stop-color="rgba(40,44,52,0)"/>
+      </linearGradient>
+      <linearGradient id="dgPlate" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#2b2f36"/><stop offset="0.5" stop-color="#5e6570"/><stop offset="1" stop-color="#23272d"/>
+      </linearGradient>
+    </defs>`;
+    document.body.appendChild(svg);
+  }
+
+  // ---------- chrome 3PDT footswitch ----------
+  function hexPts(cx, cy, r) {
+    const p = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i + Math.PI / 6;
+      p.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+    }
+    return p.join(' ');
+  }
+  const FOOTSWITCH = `<svg viewBox="0 0 60 60" aria-hidden="true">
+    <ellipse cx="31" cy="35" rx="27" ry="24" fill="url(#dgDrop)"/>
+    <polygon points="${hexPts(30, 31, 25)}" fill="#20242a"/>
+    <polygon points="${hexPts(30, 30, 25)}" fill="url(#dgChromeH)" stroke="#1c2026" stroke-width="0.8"/>
+    <polygon points="${hexPts(30, 30, 21.5)}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.6"/>
+    <circle cx="30" cy="30" r="19.5" fill="#2a2f36"/>
+    <circle cx="30" cy="30" r="18.6" fill="url(#dgChrome)"/>
+    <g fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="0.5">
+      <circle cx="30" cy="30" r="17.6"/><circle cx="30" cy="30" r="16.6"/><circle cx="30" cy="30" r="15.6"/>
+    </g>
+    <circle class="fs-cap" cx="30" cy="30" r="13.2" fill="url(#dgDome)" stroke="#2c3138" stroke-width="0.9"/>
+    <ellipse cx="25.5" cy="24" rx="6.5" ry="3.6" fill="rgba(255,255,255,0.75)" transform="rotate(-28 25.5 24)"/>
+    <ellipse cx="35" cy="37" rx="4" ry="1.6" fill="rgba(255,255,255,0.25)" transform="rotate(-28 35 37)"/>
+  </svg>`;
+
+  // ---------- glass preamp tube ----------
+  const TUBE = `<svg viewBox="0 0 40 96" aria-hidden="true">
+    <ellipse class="tube-glow" cx="20" cy="56" rx="15" ry="26" style="fill: rgb(var(--glow-rgb, 251,146,60))"/>
+    <rect x="7" y="84" width="26" height="10" rx="2.5" fill="#15171b" stroke="#000" stroke-width="0.6"/>
+    <rect x="7" y="84" width="26" height="2.2" rx="1" fill="rgba(255,255,255,0.12)"/>
+    <path d="M8 84 V20 Q8 6 20 5 Q32 6 32 20 V84 Z" fill="rgba(30,34,42,0.35)" stroke="rgba(255,255,255,0.18)" stroke-width="0.8"/>
+    <path d="M10 18 Q10 8 20 7 Q30 8 30 18 Z" fill="url(#dgGetter)" opacity="0.85"/>
+    <rect x="13" y="30" width="14" height="42" rx="1.4" fill="url(#dgPlate)"/>
+    <rect x="15.5" y="33" width="9" height="36" rx="1" fill="#0d0f13"/>
+    <line x1="20" y1="34" x2="20" y2="68" stroke="rgb(var(--glow-rgb, 251,146,60))" stroke-width="2.2" class="tube-glow"/>
+    <line x1="20" y1="36" x2="20" y2="66" style="stroke: var(--glow-hi, #fde68a)" stroke-width="0.9" opacity="0.95"/>
+    <g stroke="#8a929e" stroke-width="0.6"><line x1="11" y1="26" x2="29" y2="26"/><line x1="11" y1="76" x2="29" y2="76"/>
+      <line x1="12" y1="26" x2="12" y2="84"/><line x1="28" y1="26" x2="28" y2="84"/></g>
+    <path d="M8 84 V20 Q8 6 20 5 Q32 6 32 20 V84 Z" fill="url(#dgGlass)"/>
+    <path d="M11 78 V21 Q11 11 17 9" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.1" stroke-linecap="round"/>
+  </svg>`;
+
+  function decoratePedals() {
+    document.querySelectorAll('.stompbox').forEach((box) => {
+      if (box.dataset.dg) return;
+      box.dataset.dg = '1';
+      const name = box.querySelector('.pedal-name')?.textContent.trim() || '';
+      const tag = box.querySelector('.pedal-tag');
+      const sel = box.querySelector('.pedal-select');
+      const brand = document.createElement('div');
+      brand.className = 'dg-brand';
+      brand.innerHTML = '<b></b><i></i>';
+      brand.querySelector('b').textContent = name;
+      const sub = () => {
+        brand.querySelector('i').textContent = sel ? sel.options[sel.selectedIndex]?.text || '' : (tag?.textContent || '');
+      };
+      sub();
+      if (sel) sel.addEventListener('change', sub);
+      const foot = box.querySelector('.pedal-foot');
+      box.insertBefore(brand, foot);
+      const sw = box.querySelector('.stomp-switch');
+      if (sw) sw.innerHTML = FOOTSWITCH;
+      ['in', 'out'].forEach((k) => {
+        const j = document.createElement('span');
+        j.className = `dg-jack ${k}`;
+        box.appendChild(j);
+      });
+    });
+  }
+
+  // ---------- patch cables between pedals ----------
+  let cableSvg = null;
+  function drawCables() {
+    const deck = document.querySelector('.pedalboard-deck');
+    if (!deck || !deck.offsetParent) return;
+    if (!cableSvg) {
+      cableSvg = document.createElementNS(NS, 'svg');
+      cableSvg.setAttribute('class', 'dg-cables');
+      deck.prepend(cableSvg);
+    }
+    const dr = deck.getBoundingClientRect();
+    const boxes = [...deck.querySelectorAll('.stompbox')];
+    let d = '';
+    const glows = [];
+    for (let i = 0; i < boxes.length - 1; i++) {
+      const a = boxes[i].querySelector('.dg-jack.out')?.getBoundingClientRect();
+      const b = boxes[i + 1].querySelector('.dg-jack.in')?.getBoundingClientRect();
+      if (!a || !b) continue;
+      const x1 = a.right - dr.left;
+      const y1 = a.top + a.height / 2 - dr.top;
+      const x2 = b.left - dr.left;
+      const y2 = b.top + b.height / 2 - dr.top;
+      let path;
+      if (x2 > x1) {
+        const gap = x2 - x1;
+        const sag = Math.min(90, 30 + gap * 0.6);
+        path = `M${x1} ${y1} C${x1 + gap * 0.9} ${y1 + sag}, ${x2 - gap * 0.9} ${y2 + sag}, ${x2} ${y2}`;
+      } else {
+        // next row: drop down the right side, run along the row gap, enter from the left
+        const r = boxes[i].getBoundingClientRect();
+        const gapY = r.bottom - dr.top + 13;
+        const edgeR = Math.min(x1 + 22, dr.width - 6);
+        const edgeL = Math.max(x2 - 22, 6);
+        path = `M${x1} ${y1} C${edgeR + 10} ${y1}, ${edgeR} ${y1 + 40}, ${edgeR} ${y1 + 80} L${edgeR} ${gapY - 30} Q${edgeR} ${gapY}, ${edgeR - 30} ${gapY} L${edgeL + 30} ${gapY} Q${edgeL} ${gapY}, ${edgeL} ${gapY + 30} L${edgeL} ${y2 - 30} Q${edgeL} ${y2}, ${x2} ${y2}`;
+      }
+      d += path + ' ';
+      const live = !boxes[i].classList.contains('bypassed') || !boxes[i + 1].classList.contains('bypassed');
+      glows.push(`<path class="cable-glow${live ? '' : ' dim'}" d="${path}"/>`);
+    }
+    cableSvg.innerHTML = `<path class="cable-shadow" d="${d}"/><path class="cable" d="${d}"/>${glows.join('')}`;
+  }
+
+  function decorateTubes() {
+    document.querySelectorAll('.thr-tube-filament').forEach((t) => {
+      if (!t.dataset.dg) {
+        t.dataset.dg = '1';
+        t.innerHTML = TUBE;
+      }
+    });
+  }
+
+  function chassis() {
+    const c = document.querySelector('.volt-chassis');
+    if (!c || c.dataset.dg) return;
+    c.dataset.dg = '1';
+    for (const side of ['l', 'r']) {
+      const cheek = document.createElement('div');
+      cheek.className = `dg-cheek ${side}`;
+      const ear = document.createElement('div');
+      ear.className = `dg-ear ${side}`;
+      c.append(cheek, ear);
+    }
+    const bar = document.createElement('footer');
+    bar.className = 'dg-status';
+    bar.innerHTML = `
+      <span><i class="dot" id="dgEngineDot"></i>ENGINE<b id="dgEngine">STANDBY</b></span>
+      <span>SAMPLE RATE<b id="dgSr">—</b></span>
+      <span>LATENCY<b id="dgLat">—</b></span>
+      <span>OVERSAMPLING<b>4×</b></span>
+      <span class="grow"></span>
+      <span>LUFS-I<b id="dgLufs">—</b></span>
+      <span>TRUE PEAK<b id="dgTp">—</b></span>
+      <span class="ver">VRIL STUDIO · GPL-3.0</span>`;
+    c.appendChild(bar);
+  }
+
+  function statusTick() {
+    const API = window.VRIL_API;
+    if (!API) return;
+    const { ctx } = API.getAudio();
+    const playing = !!API.STATE.playing;
+    $('dgEngine').textContent = ctx ? (playing ? 'RUNNING' : 'READY') : 'STANDBY';
+    $('dgEngineDot').classList.toggle('on', playing);
+    if (ctx) {
+      $('dgSr').textContent = `${(ctx.sampleRate / 1000).toFixed(1)} kHz`;
+      const rackLat = API.TELEM.rack ? API.TELEM.rack[15] || 0 : 0;
+      const ms = (rackLat / ctx.sampleRate + (ctx.baseLatency || 0) + 128 / ctx.sampleRate) * 1000;
+      $('dgLat').textContent = `${ms.toFixed(1)} ms`;
+    }
+    const r = API.TELEM.rack;
+    if (r) {
+      $('dgLufs').textContent = r[2] > -70 ? r[2].toFixed(1) : '—';
+      $('dgTp').textContent = r[4] > -70 ? `${r[4].toFixed(1)} dB` : '—';
+    }
+  }
+
+  function init() {
+    sharedDefs();
+    chassis();
+    decoratePedals();
+    decorateTubes();
+    const deck = document.querySelector('.pedalboard-deck');
+    if (deck) {
+      new ResizeObserver(drawCables).observe(deck);
+      const mo = new MutationObserver(drawCables);
+      deck.querySelectorAll('.stompbox').forEach((b) => mo.observe(b, { attributes: true, attributeFilter: ['class'] }));
+    }
+    document.addEventListener('click', () => requestAnimationFrame(drawCables));
+    window.addEventListener('resize', drawCables);
+    setInterval(statusTick, 500);
+    setTimeout(drawCables, 300);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

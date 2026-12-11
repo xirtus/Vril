@@ -638,6 +638,40 @@
     svg.style.position = 'absolute';
     svg.innerHTML = `
       <defs>
+        <radialGradient id="vkShadow" cx="50%" cy="50%" r="50%">
+          <stop offset="55%" stop-color="rgba(0,0,0,0.75)" /><stop offset="100%" stop-color="rgba(0,0,0,0)" />
+        </radialGradient>
+        <linearGradient id="vkSkirt" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3a414d" /><stop offset="45%" stop-color="#161a21" /><stop offset="100%" stop-color="#050608" />
+        </linearGradient>
+        <radialGradient id="vkAlu" cx="42%" cy="32%" r="78%">
+          <stop offset="0%" stop-color="#f4f6f9" /><stop offset="40%" stop-color="#c3c9d2" />
+          <stop offset="78%" stop-color="#8a929e" /><stop offset="100%" stop-color="#5d646f" />
+        </radialGradient>
+        <linearGradient id="vkRim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" /><stop offset="50%" stop-color="#9aa3af" stop-opacity="0.4" />
+          <stop offset="100%" stop-color="#1b1f26" stop-opacity="0.95" />
+        </linearGradient>
+        <linearGradient id="vkSheen" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fff" stop-opacity="0" /><stop offset="35%" stop-color="#fff" stop-opacity="0.55" />
+          <stop offset="50%" stop-color="#fff" stop-opacity="0" /><stop offset="65%" stop-color="#000" stop-opacity="0.18" />
+          <stop offset="100%" stop-color="#000" stop-opacity="0" />
+        </linearGradient>
+        <symbol id="vKnobBody" viewBox="0 0 60 60">
+          <circle cx="31" cy="33" r="23.5" fill="url(#vkShadow)" />
+          <circle cx="30" cy="30" r="21.6" fill="#07080b" />
+          <circle cx="30" cy="30" r="21" fill="url(#vkSkirt)" />
+          <g stroke="rgba(0,0,0,0.75)" stroke-width="1.1"><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(0.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(7.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(15.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(22.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(30.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(37.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(45.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(52.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(60.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(67.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(75.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(82.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(90.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(97.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(105.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(112.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(120.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(127.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(135.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(142.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(150.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(157.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(165.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(172.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(180.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(187.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(195.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(202.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(210.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(217.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(225.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(232.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(240.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(247.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(255.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(262.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(270.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(277.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(285.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(292.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(300.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(307.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(315.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(322.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(330.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(337.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(345.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(352.5 30 30)"/></g>
+          <g stroke="rgba(255,255,255,0.10)" stroke-width="0.6"><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(2.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(10.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(17.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(25.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(32.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(40.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(47.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(55.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(62.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(70.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(77.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(85.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(92.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(100.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(107.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(115.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(122.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(130.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(137.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(145.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(152.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(160.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(167.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(175.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(182.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(190.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(197.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(205.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(212.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(220.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(227.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(235.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(242.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(250.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(257.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(265.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(272.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(280.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(287.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(295.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(302.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(310.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(317.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(325.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(332.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(340.0 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(347.5 30 30)"/><line x1="30" y1="9.3" x2="30" y2="13" transform="rotate(355.0 30 30)"/></g>
+          <circle cx="30" cy="30" r="21" fill="none" stroke="url(#vkRim)" stroke-width="0.7" />
+          <circle cx="30" cy="30.8" r="16.6" fill="rgba(0,0,0,0.6)" />
+          <circle cx="30" cy="30" r="16" fill="url(#vkAlu)" />
+          <g fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="0.35"><circle cx="30" cy="30" r="1.8"/><circle cx="30" cy="30" r="2.7"/><circle cx="30" cy="30" r="3.6"/><circle cx="30" cy="30" r="4.5"/><circle cx="30" cy="30" r="5.4"/><circle cx="30" cy="30" r="6.3"/><circle cx="30" cy="30" r="7.2"/><circle cx="30" cy="30" r="8.1"/><circle cx="30" cy="30" r="9.0"/><circle cx="30" cy="30" r="9.9"/><circle cx="30" cy="30" r="10.8"/><circle cx="30" cy="30" r="11.7"/><circle cx="30" cy="30" r="12.6"/><circle cx="30" cy="30" r="13.5"/><circle cx="30" cy="30" r="14.4"/><circle cx="30" cy="30" r="15.3"/></g>
+          <g fill="none" stroke="rgba(0,0,0,0.07)" stroke-width="0.3" transform="translate(0.45 0.45)"><circle cx="30" cy="30" r="1.8"/><circle cx="30" cy="30" r="2.7"/><circle cx="30" cy="30" r="3.6"/><circle cx="30" cy="30" r="4.5"/><circle cx="30" cy="30" r="5.4"/><circle cx="30" cy="30" r="6.3"/><circle cx="30" cy="30" r="7.2"/><circle cx="30" cy="30" r="8.1"/><circle cx="30" cy="30" r="9.0"/><circle cx="30" cy="30" r="9.9"/><circle cx="30" cy="30" r="10.8"/><circle cx="30" cy="30" r="11.7"/><circle cx="30" cy="30" r="12.6"/><circle cx="30" cy="30" r="13.5"/><circle cx="30" cy="30" r="14.4"/><circle cx="30" cy="30" r="15.3"/></g>
+          <circle cx="30" cy="30" r="16" fill="url(#vkSheen)" />
+          <circle cx="30" cy="30" r="15.7" fill="none" stroke="url(#vkRim)" stroke-width="0.9" />
+          <circle cx="30" cy="30" r="2.2" fill="rgba(0,0,0,0.12)" />
+        </symbol>
         <radialGradient id="knobKnurlGrad" cx="40%" cy="28%" r="75%">
           <stop offset="0%" stop-color="#5b6577" />
           <stop offset="38%" stop-color="#2a3242" />
@@ -687,63 +721,30 @@
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 60 60');
 
-    // Scale ticks (11 positions, majors at ends/centre)
-    const ticks = document.createElementNS(svgNS, 'g');
-    ticks.setAttribute('class', 'k-ticks');
-    for (let i = 0; i <= 10; i++) {
-      const deg = -135 + i * 27;
+    // ---- Diegetic hardware knob: LED dot collar + knurled skirt + spun-aluminium cap ----
+    const LED_N = 21;
+    const ledG = document.createElementNS(svgNS, 'g');
+    ledG.setAttribute('class', 'k-leds');
+    const leds = [];
+    for (let i = 0; i < LED_N; i++) {
+      const deg = -135 + (i * 270) / (LED_N - 1);
       const rad = ((deg - 90) * Math.PI) / 180;
-      const major = i === 0 || i === 5 || i === 10;
-      const r0 = major ? 28.2 : 28.8;
-      const ln = document.createElementNS(svgNS, 'line');
-      ln.setAttribute('x1', (30 + r0 * Math.cos(rad)).toFixed(2));
-      ln.setAttribute('y1', (30 + r0 * Math.sin(rad)).toFixed(2));
-      ln.setAttribute('x2', (30 + 31 * Math.cos(rad)).toFixed(2));
-      ln.setAttribute('y2', (30 + 31 * Math.sin(rad)).toFixed(2));
-      if (major) ln.setAttribute('class', 'major');
-      ticks.appendChild(ln);
+      const c = document.createElementNS(svgNS, 'circle');
+      c.setAttribute('cx', (30 + 27.4 * Math.cos(rad)).toFixed(2));
+      c.setAttribute('cy', (30 + 27.4 * Math.sin(rad)).toFixed(2));
+      c.setAttribute('r', '1.45');
+      c.dataset.deg = deg;
+      ledG.appendChild(c);
+      leds.push(c);
     }
-
-    const track = document.createElementNS(svgNS, 'path');
-    track.setAttribute('class', 'k-track');
-    track.setAttribute('d', arcPath(30, 30, 24, -135, 135));
-    const trackHi = document.createElementNS(svgNS, 'path');
-    trackHi.setAttribute('class', 'k-track-hi');
-    trackHi.setAttribute('d', arcPath(30, 30, 24, -135, 135));
-
-    const arc = document.createElementNS(svgNS, 'path');
-    arc.setAttribute('class', 'k-arc');
-
-    const skirt = document.createElementNS(svgNS, 'circle');
-    skirt.setAttribute('class', 'k-skirt');
-    skirt.setAttribute('cx', '30');
-    skirt.setAttribute('cy', '31');
-    skirt.setAttribute('r', '19.5');
-
-    const cap = document.createElementNS(svgNS, 'circle');
-    cap.setAttribute('class', 'k-cap');
-    cap.setAttribute('cx', '30');
-    cap.setAttribute('cy', '30');
-    cap.setAttribute('r', '17.5');
-
-    const knurl = document.createElementNS(svgNS, 'circle');
-    knurl.setAttribute('class', 'k-knurl');
-    knurl.setAttribute('cx', '30');
-    knurl.setAttribute('cy', '30');
-    knurl.setAttribute('r', '16.2');
-
-    const shine = document.createElementNS(svgNS, 'circle');
-    shine.setAttribute('class', 'k-shine');
-    shine.setAttribute('cx', '30');
-    shine.setAttribute('cy', '30');
-    shine.setAttribute('r', '13');
-
-    const ptr = document.createElementNS(svgNS, 'line');
-    ptr.setAttribute('class', 'k-ptr');
-    ptr.setAttribute('x1', '30');
-    ptr.setAttribute('y1', '30');
-
-    svg.append(ticks, track, trackHi, arc, skirt, cap, knurl, shine, ptr);
+    const body = document.createElementNS(svgNS, 'use');
+    body.setAttribute('href', '#vKnobBody');
+    const ptrG = document.createElementNS(svgNS, 'g');
+    ptrG.setAttribute('class', 'k-ptr-g');
+    ptrG.innerHTML = '<line class="k-notch" x1="30" y1="9.6" x2="30" y2="13.4"/>'
+      + '<line class="k-ptr-shadow" x1="30" y1="15.6" x2="30" y2="25.5"/>'
+      + '<line class="k-ptr" x1="30" y1="15.6" x2="30" y2="25.5"/>';
+    svg.append(ledG, body, ptrG);
 
     const valEl = document.createElement('span');
     valEl.className = 'k-val';
@@ -756,20 +757,14 @@
 
     function render(v) {
       const deg = lerp(-135, 135, v);
-      if (bipolar) {
-        if (Math.abs(v - 0.5) < 0.005) {
-          arc.setAttribute('d', '');
-        } else {
-          arc.setAttribute('d', arcPath(30, 30, 24, 0, deg));
-        }
-      } else {
-        arc.setAttribute('d', v > 0.005 ? arcPath(30, 30, 24, -135, deg) : '');
+      const lo = bipolar ? Math.min(0, deg) : -135;
+      const hi = bipolar ? Math.max(0, deg) : deg;
+      const live = bipolar ? Math.abs(v - 0.5) > 0.005 : v > 0.005;
+      for (const c of leds) {
+        const d = +c.dataset.deg;
+        c.classList.toggle('on', live && d >= lo - 0.5 && d <= hi + 0.5);
       }
-      const rad = ((deg - 90) * Math.PI) / 180;
-      ptr.setAttribute('x1', (30 + 5 * Math.cos(rad)).toFixed(2));
-      ptr.setAttribute('y1', (30 + 5 * Math.sin(rad)).toFixed(2));
-      ptr.setAttribute('x2', (30 + 14.5 * Math.cos(rad)).toFixed(2));
-      ptr.setAttribute('y2', (30 + 14.5 * Math.sin(rad)).toFixed(2));
+      ptrG.setAttribute('transform', `rotate(${deg.toFixed(2)} 30 30)`);
       valEl.textContent = fmt(v);
     }
 
@@ -2784,6 +2779,106 @@
     drawBar(16, pkR);
   }
 
+  // ==================== RAINBOW 3D LASER PARTICLE SWARM ENGINE ====================
+  class ParticleSwarm {
+    constructor(maxParticles = 90) {
+      this.max = maxParticles;
+      this.pool = new Array(maxParticles);
+      this.count = 0;
+      for (let i = 0; i < maxParticles; i++) {
+        this.pool[i] = { x: 0, y: 0, vx: 0, vy: 0, hue: 180, life: 0, maxLife: 1, size: 2 };
+      }
+    }
+
+    emit(x, y, vx, vy, hue, size = 2.2, maxLife = 34) {
+      let p;
+      if (this.count < this.max) {
+        p = this.pool[this.count++];
+      } else {
+        let minIdx = 0;
+        let minRatio = 2;
+        for (let i = 0; i < this.max; i++) {
+          const r = this.pool[i].life / this.pool[i].maxLife;
+          if (r < minRatio) { minRatio = r; minIdx = i; }
+        }
+        p = this.pool[minIdx];
+      }
+      p.x = x;
+      p.y = y;
+      p.vx = vx;
+      p.vy = vy;
+      p.hue = ((hue % 360) + 360) % 360;
+      p.life = maxLife;
+      p.maxLife = maxLife;
+      p.size = size;
+    }
+
+    updateAndDraw(ctx, drag = 0.96, lift = -0.03) {
+      if (this.count === 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = this.count - 1; i >= 0; i--) {
+        const p = this.pool[i];
+        p.life -= 1;
+        if (p.life <= 0) {
+          this.count--;
+          const tmp = this.pool[i];
+          this.pool[i] = this.pool[this.count];
+          this.pool[this.count] = tmp;
+          continue;
+        }
+        const prevX = p.x;
+        const prevY = p.y;
+        p.vx *= drag;
+        p.vy = p.vy * drag + lift;
+        p.x += p.vx;
+        p.y += p.vy;
+
+        const t = p.life / p.maxLife;
+        const alpha = t * t;
+        const r = p.size * (0.45 + 0.75 * t);
+        const h = p.hue;
+
+        // Tiny velocity sparkle tail
+        const dx = p.x - prevX;
+        const dy = p.y - prevY;
+        if (dx * dx + dy * dy > 0.06) {
+          ctx.strokeStyle = `hsla(${h}, 100%, 72%, ${(alpha * 0.68).toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.7, r * 0.52);
+          ctx.beginPath();
+          ctx.moveTo(prevX - dx * 2.4, prevY - dy * 2.4);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }
+
+        // Additive radial lens-flare glow
+        const haloR = r * 3.5;
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloR);
+        glow.addColorStop(0, `hsla(${h}, 100%, 92%, ${(alpha * 0.92).toFixed(3)})`);
+        glow.addColorStop(0.32, `hsla(${h}, 100%, 68%, ${(alpha * 0.62).toFixed(3)})`);
+        glow.addColorStop(1, `hsla(${h}, 100%, 55%, 0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Incandescent white-hot pinpoint core
+        ctx.fillStyle = `hsla(${h}, 100%, 96%, ${(alpha * 0.95).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(0.65, r * 0.42), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.restore();
+    }
+  }
+
+  const SWARM_PROQ = new ParticleSwarm(80);
+  const SWARM_GR = new ParticleSwarm(60);
+  const SWARM_WATERFALL = new ParticleSwarm(90);
+  const SWARM_HIVE = new ParticleSwarm(90);
+
   // ==================== RENDERER 1: FABFILTER PRO-Q 4 CANVAS ====================
   function drawProQ(nowMs) {
     const canvas = document.getElementById('proqCanvas');
@@ -2827,28 +2922,99 @@
 
     // Live Pre & Post FFT Spectrum
     if (STATE.showEqFft) {
-      const drawFftFill = (arr, fillStyle, strokeStyle) => {
+      const traceSmoothFft = (arr, closeToBottom) => {
         ctx.beginPath();
-        ctx.moveTo(0, padT + plotH);
+        const ptsX = new Float32Array(128);
+        const ptsY = new Float32Array(128);
         for (let i = 0; i < 128; i++) {
-          const x = (i / 127) * w;
+          ptsX[i] = (i / 127) * w;
           const norm = clamp((arr[i] + 90) / 90, 0, 1);
-          const y = padT + plotH - norm * plotH;
-          ctx.lineTo(x, y);
+          ptsY[i] = padT + plotH - norm * plotH;
         }
-        ctx.lineTo(w, padT + plotH);
-        ctx.closePath();
-        ctx.fillStyle = fillStyle;
-        ctx.fill();
-        ctx.strokeStyle = strokeStyle;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        if (closeToBottom) {
+          ctx.moveTo(0, padT + plotH);
+          ctx.lineTo(ptsX[0], ptsY[0]);
+        } else {
+          ctx.moveTo(ptsX[0], ptsY[0]);
+        }
+        for (let i = 1; i < 127; i++) {
+          const mx = (ptsX[i] + ptsX[i + 1]) * 0.5;
+          const my = (ptsY[i] + ptsY[i + 1]) * 0.5;
+          ctx.quadraticCurveTo(ptsX[i], ptsY[i], mx, my);
+        }
+        ctx.lineTo(ptsX[127], ptsY[127]);
+        if (closeToBottom) {
+          ctx.lineTo(w, padT + plotH);
+          ctx.closePath();
+        }
       };
-      drawFftFill(TELEM.fftPre, 'rgba(56, 189, 248, 0.06)', 'rgba(56, 189, 248, 0.22)');
-      const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-      grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
-      drawFftFill(TELEM.fftInstant, grad, 'rgba(125, 211, 252, 0.55)');
+
+      // Subtle Pre-FX ghost FFT
+      traceSmoothFft(TELEM.fftPre, true);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.05)';
+      ctx.fill();
+      traceSmoothFft(TELEM.fftPre, false);
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Full-spectrum translucent rainbow prism fill (violet -> cyan -> emerald -> gold -> magenta)
+      traceSmoothFft(TELEM.fftInstant, true);
+      const fftPrismGrad = ctx.createLinearGradient(0, 0, w, 0);
+      fftPrismGrad.addColorStop(0, 'rgba(139, 92, 246, 0.28)');
+      fftPrismGrad.addColorStop(0.26, 'rgba(34, 211, 238, 0.26)');
+      fftPrismGrad.addColorStop(0.52, 'rgba(16, 185, 129, 0.25)');
+      fftPrismGrad.addColorStop(0.76, 'rgba(250, 204, 21, 0.26)');
+      fftPrismGrad.addColorStop(1, 'rgba(236, 72, 153, 0.28)');
+      ctx.fillStyle = fftPrismGrad;
+      ctx.fill();
+
+      // Subtle bottom fade vignette so gridlines stay legible
+      traceSmoothFft(TELEM.fftInstant, true);
+      const fftFadeGrad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+      fftFadeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+      fftFadeGrad.addColorStop(0.65, 'rgba(6, 10, 20, 0.08)');
+      fftFadeGrad.addColorStop(1, 'rgba(4, 7, 15, 0.45)');
+      ctx.fillStyle = fftFadeGrad;
+      ctx.fill();
+
+      // Additive glowing rainbow laser top edge
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      traceSmoothFft(TELEM.fftInstant, false);
+      const fftEdgeGrad = ctx.createLinearGradient(0, 0, w, 0);
+      fftEdgeGrad.addColorStop(0, 'rgba(167, 139, 250, 0.92)');
+      fftEdgeGrad.addColorStop(0.25, 'rgba(34, 211, 238, 0.95)');
+      fftEdgeGrad.addColorStop(0.5, 'rgba(52, 211, 153, 0.92)');
+      fftEdgeGrad.addColorStop(0.76, 'rgba(251, 191, 36, 0.94)');
+      fftEdgeGrad.addColorStop(1, 'rgba(244, 114, 182, 0.94)');
+      ctx.strokeStyle = fftEdgeGrad;
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.72)';
+      ctx.shadowBlur = 11;
+      ctx.stroke();
+
+      traceSmoothFft(TELEM.fftInstant, false);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1.0;
+      ctx.shadowBlur = 4;
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.restore();
+
+      // Emit subtle rainbow micro-particles from live FFT peaks
+      let fftPeakCount = 0;
+      for (let i = 3; i < 125 && fftPeakCount < 2; i += 4) {
+        const val = TELEM.fftInstant[i];
+        if (val > -42 && val >= TELEM.fftInstant[i - 1] && val >= TELEM.fftInstant[i + 1] && Math.random() < 0.28) {
+          const norm = clamp((val + 90) / 90, 0, 1);
+          const px = (i / 127) * w;
+          const py = padT + plotH - norm * plotH;
+          const hue = (275 - (i / 127) * 245 + 360) % 360;
+          SWARM_PROQ.emit(px, py, (Math.random() - 0.5) * 0.7, -0.55 - norm * 0.9, hue, 1.5 + norm * 1.1, 24 + Math.random() * 14);
+          fftPeakCount++;
+        }
+      }
     }
 
     const dynPulse = 0.45 + 0.45 * Math.sin(nowMs * 0.006);
@@ -2890,22 +3056,43 @@
       }
     }
 
-    // Composite Glowing EQ Response Curve
-    ctx.beginPath();
-    for (let i = 0; i <= steps; i++) {
-      const x = (i / steps) * w;
-      const hz = normToLogFreq(i / steps);
-      let totalDb = 0;
-      for (let b = 0; b < 8; b++) totalDb += evalBandResponseDb(b, hz, dynPulse * 0.4);
-      const y = dbToY(clamp(totalDb, -24, 24));
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
+    // Composite Glowing EQ Response Curve (2-pass neon laser bloom)
+    const buildCompositePath = () => {
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const x = (i / steps) * w;
+        const hz = normToLogFreq(i / steps);
+        let totalDb = 0;
+        for (let b = 0; b < 8; b++) totalDb += evalBandResponseDb(b, hz, dynPulse * 0.4);
+        const y = dbToY(clamp(totalDb, -24, 24));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+    };
     ctx.save();
-    ctx.strokeStyle = '#fcd34d';
-    ctx.lineWidth = 2.4;
-    ctx.shadowColor = 'rgba(245, 158, 11, 0.75)';
-    ctx.shadowBlur = 12;
+    ctx.globalCompositeOperation = 'lighter';
+    // Pass 1: Soft additive rainbow prismatic aura
+    const eqAuraGrad = ctx.createLinearGradient(0, 0, w, 0);
+    eqAuraGrad.addColorStop(0, 'rgba(167, 139, 250, 0.85)');
+    eqAuraGrad.addColorStop(0.25, 'rgba(34, 211, 238, 0.9)');
+    eqAuraGrad.addColorStop(0.5, 'rgba(52, 211, 153, 0.88)');
+    eqAuraGrad.addColorStop(0.75, 'rgba(251, 191, 36, 0.94)');
+    eqAuraGrad.addColorStop(1, 'rgba(244, 114, 182, 0.9)');
+    buildCompositePath();
+    ctx.strokeStyle = eqAuraGrad;
+    ctx.lineWidth = 5.0;
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(251, 191, 36, 0.72)';
+    ctx.shadowBlur = 18;
     ctx.stroke();
+
+    // Pass 2: Incandescent 1.8px bright white-gold laser core
+    buildCompositePath();
+    ctx.strokeStyle = '#fffbeb';
+    ctx.lineWidth = 1.8;
+    ctx.shadowColor = 'rgba(254, 240, 138, 0.95)';
+    ctx.shadowBlur = 7;
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
 
     // Glowing Target Frequency Wave Line + 8-Band Delta Bars
@@ -2925,7 +3112,7 @@
           ctx.save();
           const barGrad = ctx.createLinearGradient(bx, by, bx, ty);
           barGrad.addColorStop(0, 'rgba(251, 191, 36, 0.25)');
-          barGrad.addColorStop(1, 'rgba(34, 211, 238, 0.72)');
+          barGrad.addColorStop(1, 'rgba(34, 211, 238, 0.78)');
           ctx.strokeStyle = barGrad;
           ctx.lineWidth = 2.2;
           ctx.setLineDash([2, 2]);
@@ -2937,49 +3124,52 @@
         }
         // Small luminous diamond marker on the target wave line
         ctx.save();
-        ctx.fillStyle = '#22d3ee';
-        ctx.shadowColor = 'rgba(34, 211, 238, 0.85)';
-        ctx.shadowBlur = 6;
+        ctx.fillStyle = '#67e8f9';
+        ctx.shadowColor = 'rgba(34, 211, 238, 0.9)';
+        ctx.shadowBlur = 8;
         ctx.beginPath();
-        ctx.moveTo(bx, ty - 3.5);
-        ctx.lineTo(bx + 3.5, ty);
-        ctx.lineTo(bx, ty + 3.5);
-        ctx.lineTo(bx - 3.5, ty);
+        ctx.moveTo(bx, ty - 3.8);
+        ctx.lineTo(bx + 3.8, ty);
+        ctx.lineTo(bx, ty + 3.8);
+        ctx.lineTo(bx - 3.8, ty);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
       }
 
-      // Luminous dashed cyan-to-gold Target Wave Line
+      // Animated marching-dash holographic cyan/gold Target Wave Line
       ctx.save();
       const waveGrad = ctx.createLinearGradient(0, 0, w, 0);
       waveGrad.addColorStop(0, '#22d3ee');
-      waveGrad.addColorStop(0.5, '#67e8f9');
-      waveGrad.addColorStop(1, '#fbbf24');
+      waveGrad.addColorStop(0.45, '#a5f3fc');
+      waveGrad.addColorStop(0.75, '#fcd34d');
+      waveGrad.addColorStop(1, '#38bdf8');
       ctx.beginPath();
       for (let i = 0; i < 128; i++) {
         const x = (i / 127) * w;
         const y = dbToY(clamp(activeTarget.bins128[i], -24, 24));
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
+      ctx.setLineDash([8, 5]);
+      ctx.lineDashOffset = -nowMs * 0.03;
       ctx.strokeStyle = waveGrad;
-      ctx.lineWidth = 2.1;
-      ctx.setLineDash([7, 5]);
-      ctx.shadowColor = 'rgba(34, 211, 238, 0.78)';
-      ctx.shadowBlur = 11;
+      ctx.lineWidth = 2.3;
+      ctx.shadowColor = 'rgba(34, 211, 238, 0.85)';
+      ctx.shadowBlur = 13;
       ctx.stroke();
+      ctx.lineDashOffset = 0;
       ctx.setLineDash([]);
 
       // Subtle Target HUD Label in top-left of Pro-Q plot
       ctx.shadowBlur = 0;
       ctx.font = '700 9.5px ui-monospace, SFMono-Regular, monospace';
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(103, 232, 249, 0.9)';
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.92)';
       ctx.fillText(`TARGET WAVE · ${activeTarget.label.toUpperCase()}`, 12, padT + 12);
       ctx.restore();
     }
 
-    // Draw 8 Draggable Color-Coded Band Nodes
+    // Draw 8 Draggable Color-Coded Band Nodes with Glowing Halo Rings
     for (let b = 0; b < 8; b++) {
       const base = 3 + b * 8;
       if ((STATE.params[6][base] || 0) < 0.5) continue;
@@ -2988,7 +3178,7 @@
       const col = BAND_COLORS[b];
       const sel = b === STATE.selectedBand;
 
-      // Dynamic range vertical bar on node
+      // Dynamic range vertical bar on node + audio-driven micro-sparks
       const dynDb = lerp(-18, 18, STATE.params[6][base + 5] ?? 0.5);
       if (Math.abs(dynDb) > 0.3) {
         const dynY = dbToY(clamp(lerp(-24, 24, STATE.params[6][base + 3] ?? 0.5) + dynDb, -24, 24));
@@ -2998,23 +3188,57 @@
         ctx.moveTo(bx, by);
         ctx.lineTo(bx, dynY);
         ctx.stroke();
+
+        // Emit subtle micro-sparks around active dynamic EQ nodes when audio drives them
+        const binIdx = clamp(Math.round((STATE.params[6][base + 2] ?? 0.5) * 127), 0, 127);
+        const bandEnergy = clamp((TELEM.fftInstant[binIdx] + 72) / 56, 0, 1);
+        const audioDrive = Math.max(bandEnergy, (TELEM.outPkL + TELEM.outPkR) * 0.5);
+        if (audioDrive > 0.16 && Math.random() < 0.22 + audioDrive * 0.35) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 0.45 + Math.random() * 1.15 * audioDrive;
+          const sparkHue = ((nowMs * 0.05) + b * 44) % 360;
+          SWARM_PROQ.emit(
+            bx + Math.cos(ang) * 9,
+            by + Math.sin(ang) * 9,
+            Math.cos(ang) * spd,
+            Math.sin(ang) * spd - 0.25,
+            sparkHue,
+            1.35 + audioDrive * 0.9,
+            20 + Math.random() * 14
+          );
+        }
       }
+
+      // Luminous outer halo ring on every active band node
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(bx, by, sel ? 15.5 : 11.5, 0, Math.PI * 2);
+      ctx.strokeStyle = sel ? `${col}cc` : `${col}66`;
+      ctx.lineWidth = sel ? 2 : 1.3;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = sel ? 14 : 8;
+      ctx.stroke();
 
       if (sel) {
         ctx.beginPath();
-        ctx.arc(bx, by, 14, 0, Math.PI * 2);
-        ctx.strokeStyle = `${col}88`;
-        ctx.lineWidth = 2;
+        ctx.arc(bx, by, 20, 0, Math.PI * 2);
+        ctx.strokeStyle = `${col}38`;
+        ctx.lineWidth = 1.2;
+        ctx.shadowBlur = 0;
         ctx.stroke();
       }
 
       ctx.beginPath();
-      ctx.arc(bx, by, sel ? 9 : 7.5, 0, Math.PI * 2);
+      ctx.arc(bx, by, sel ? 9.2 : 7.8, 0, Math.PI * 2);
       ctx.fillStyle = col;
       ctx.shadowColor = col;
-      ctx.shadowBlur = sel ? 14 : 6;
+      ctx.shadowBlur = sel ? 16 : 9;
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1;
       ctx.shadowBlur = 0;
+      ctx.stroke();
+      ctx.restore();
 
       ctx.fillStyle = '#05070b';
       ctx.font = '800 9.5px ui-monospace, monospace';
@@ -3023,6 +3247,9 @@
       ctx.fillText(String(b + 1), bx, by + 0.5);
     }
     ctx.textBaseline = 'alphabetic';
+
+    // Update & render additive Pro-Q rainbow particle micro-sparks
+    SWARM_PROQ.updateAndDraw(ctx, 0.95, -0.025);
   }
 
   // ==================== RENDERER 2: PULSAR VM-COMP DYNAMICS ====================
@@ -3044,23 +3271,66 @@
     sctx.moveTo(0, sh * 0.5); sctx.lineTo(sw, sh * 0.5);
     sctx.stroke();
 
-    sctx.beginPath();
+    const scPtsX = new Float32Array(65);
+    const scPtsY = new Float32Array(65);
     for (let i = 0; i <= 64; i++) {
       const f = normToLogFreq(i / 64, 20, 16000);
       const hpDb = -10 * Math.log2(1 + Math.pow(hpfHz / Math.max(f, 1), 3.5));
       const logD = Math.log2(f / midHz);
       const bellDb = midDb * Math.exp(-0.5 * Math.pow(logD / 0.7, 2));
       const db = clamp(hpDb + bellDb, -18, 18);
-      const x = (i / 64) * sw;
-      const y = sh * 0.5 - (db / 18) * (sh * 0.44);
-      if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+      scPtsX[i] = (i / 64) * sw;
+      scPtsY[i] = sh * 0.5 - (db / 18) * (sh * 0.44);
     }
-    sctx.strokeStyle = '#60a5fa';
-    sctx.lineWidth = 2;
-    sctx.shadowColor = '#3b82f6';
-    sctx.shadowBlur = 8;
+    const traceScCurve = (closeMid) => {
+      sctx.beginPath();
+      if (closeMid) {
+        sctx.moveTo(0, sh * 0.5);
+        sctx.lineTo(scPtsX[0], scPtsY[0]);
+      } else {
+        sctx.moveTo(scPtsX[0], scPtsY[0]);
+      }
+      for (let i = 1; i < 64; i++) {
+        const mx = (scPtsX[i] + scPtsX[i + 1]) * 0.5;
+        const my = (scPtsY[i] + scPtsY[i + 1]) * 0.5;
+        sctx.quadraticCurveTo(scPtsX[i], scPtsY[i], mx, my);
+      }
+      sctx.lineTo(scPtsX[64], scPtsY[64]);
+      if (closeMid) {
+        sctx.lineTo(sw, sh * 0.5);
+        sctx.closePath();
+      }
+    };
+
+    // Translucent cyan-amber glass fill under Sidechain EQ curve
+    sctx.save();
+    traceScCurve(true);
+    const scFillGrad = sctx.createLinearGradient(0, 0, sw, 0);
+    scFillGrad.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
+    scFillGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.16)');
+    scFillGrad.addColorStop(1, 'rgba(245, 158, 11, 0.24)');
+    sctx.fillStyle = scFillGrad;
+    sctx.fill();
+
+    // 2-pass cyan-amber neon glow on Sidechain EQ curve
+    const scLineGrad = sctx.createLinearGradient(0, 0, sw, 0);
+    scLineGrad.addColorStop(0, '#22d3ee');
+    scLineGrad.addColorStop(0.55, '#67e8f9');
+    scLineGrad.addColorStop(1, '#fbbf24');
+    traceScCurve(false);
+    sctx.strokeStyle = scLineGrad;
+    sctx.lineWidth = 3.6;
+    sctx.shadowColor = 'rgba(34, 211, 238, 0.8)';
+    sctx.shadowBlur = 11;
     sctx.stroke();
-    sctx.shadowBlur = 0;
+
+    traceScCurve(false);
+    sctx.strokeStyle = '#ecfeff';
+    sctx.lineWidth = 1.4;
+    sctx.shadowColor = 'rgba(251, 191, 36, 0.65)';
+    sctx.shadowBlur = 4;
+    sctx.stroke();
+    sctx.restore();
 
     // 2) Live Scrolling Red Gain Reduction Waveform over Audio Envelope
     const grCanvas = document.getElementById('grWaveCanvas');
@@ -3078,7 +3348,7 @@
       gctx.beginPath(); gctx.moveTo(0, y); gctx.lineTo(gw, y); gctx.stroke();
     }
 
-    // Soft blue audio envelope background
+    // Soft iridescent cyan audio envelope background
     gctx.beginPath();
     gctx.moveTo(0, gh);
     for (let i = 0; i < 256; i++) {
@@ -3088,38 +3358,82 @@
     }
     gctx.lineTo(gw, gh);
     gctx.closePath();
-    gctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    const envGrad = gctx.createLinearGradient(0, 0, 0, gh);
+    envGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+    envGrad.addColorStop(1, 'rgba(14, 165, 233, 0.03)');
+    gctx.fillStyle = envGrad;
     gctx.fill();
 
-    // Scrolling Red GR Trace from top downward
-    gctx.beginPath();
-    gctx.moveTo(0, 0);
-    for (let i = 0; i < 256; i++) {
-      const x = (i / 255) * gw;
-      const grDb = Math.abs(TELEM.raw[10 + i]);
-      const y = clamp(grDb / 20, 0, 1) * gh;
-      gctx.lineTo(x, y);
-    }
-    gctx.lineTo(gw, 0);
-    gctx.closePath();
+    // Scrolling Crimson Laser GR Ribbon from top downward
+    const traceGrPath = (closeTop) => {
+      gctx.beginPath();
+      if (closeTop) gctx.moveTo(0, 0);
+      for (let i = 0; i < 256; i++) {
+        const x = (i / 255) * gw;
+        const y = clamp(Math.abs(TELEM.raw[10 + i]) / 20, 0, 1) * gh;
+        if (i === 0 && !closeTop) gctx.moveTo(x, y); else gctx.lineTo(x, y);
+      }
+      if (closeTop) {
+        gctx.lineTo(gw, 0);
+        gctx.closePath();
+      }
+    };
+
+    // Translucent ruby plasma fill
+    gctx.save();
+    traceGrPath(true);
     const grGrad = gctx.createLinearGradient(0, 0, 0, gh);
-    grGrad.addColorStop(0, 'rgba(244, 63, 94, 0.45)');
-    grGrad.addColorStop(1, 'rgba(244, 63, 94, 0.08)');
+    grGrad.addColorStop(0, 'rgba(244, 63, 94, 0.54)');
+    grGrad.addColorStop(0.55, 'rgba(225, 29, 72, 0.24)');
+    grGrad.addColorStop(1, 'rgba(136, 19, 55, 0.04)');
     gctx.fillStyle = grGrad;
     gctx.fill();
 
-    gctx.beginPath();
-    for (let i = 0; i < 256; i++) {
-      const x = (i / 255) * gw;
-      const y = clamp(Math.abs(TELEM.raw[10 + i]) / 20, 0, 1) * gh;
-      if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
-    }
-    gctx.strokeStyle = '#fb7185';
-    gctx.lineWidth = 2;
-    gctx.shadowColor = '#f43f5e';
-    gctx.shadowBlur = 8;
+    // Pass 1: Glowing additive neon red-pink outer laser stroke
+    gctx.globalCompositeOperation = 'lighter';
+    const grLaserGrad = gctx.createLinearGradient(0, 0, gw, 0);
+    grLaserGrad.addColorStop(0, '#f43f5e');
+    grLaserGrad.addColorStop(0.5, '#fb7185');
+    grLaserGrad.addColorStop(1, '#ec4899');
+    traceGrPath(false);
+    gctx.strokeStyle = grLaserGrad;
+    gctx.lineWidth = 4.4;
+    gctx.lineJoin = 'round';
+    gctx.shadowColor = 'rgba(244, 63, 94, 0.95)';
+    gctx.shadowBlur = 16;
     gctx.stroke();
-    gctx.shadowBlur = 0;
+
+    // Pass 2: Bright white-rose inner core
+    traceGrPath(false);
+    gctx.strokeStyle = '#ffe4e6';
+    gctx.lineWidth = 1.5;
+    gctx.shadowColor = 'rgba(251, 113, 133, 0.9)';
+    gctx.shadowBlur = 5;
+    gctx.stroke();
+    gctx.globalCompositeOperation = 'source-over';
+    gctx.restore();
+
+    // Emit subtle ruby spark particles on deep gain-reduction peaks (> 2 dB GR)
+    let grSparks = 0;
+    for (let i = 4; i < 252 && grSparks < 3; i += 6) {
+      const grDb = Math.abs(TELEM.raw[10 + i]);
+      if (grDb > 2.0 && grDb >= Math.abs(TELEM.raw[10 + i - 1]) && grDb >= Math.abs(TELEM.raw[10 + i + 1]) && Math.random() < 0.35) {
+        const sx = (i / 255) * gw;
+        const sy = clamp(grDb / 20, 0, 1) * gh;
+        const intensity = clamp((grDb - 2.0) / 10, 0.15, 1);
+        SWARM_GR.emit(
+          sx,
+          sy,
+          (Math.random() - 0.5) * 1.2,
+          0.5 + intensity * 1.4,
+          342 + Math.random() * 18,
+          1.4 + intensity * 1.2,
+          20 + Math.random() * 14
+        );
+        grSparks++;
+      }
+    }
+    SWARM_GR.updateAndDraw(gctx, 0.94, 0.035);
 
     // 3) Calibrated Vertical dB Bar Meters (IN / GR / OUT)
     const mCanvas = document.getElementById('vmMetersCanvas');
@@ -3260,8 +3574,8 @@
     const resHz = 90 + cabSel * 65;
     const biteHz = 2400 + (1 - micPos) * 1800;
 
-    ctx.beginPath();
-    ctx.moveTo(0, h);
+    const cabPtsX = new Float32Array(129);
+    const cabPtsY = new Float32Array(129);
     for (let i = 0; i <= 128; i++) {
       const f = normToLogFreq(i / 128);
       const hp = -12 * Math.log2(1 + Math.pow(loCut / Math.max(f, 1), 3));
@@ -3270,24 +3584,57 @@
       const fizz = (4.5 - micPos * 6) * Math.exp(-0.5 * Math.pow(Math.log2(f / biteHz) / 0.55, 2));
       const comb = room * 2.2 * Math.sin(f * 0.012);
       const db = clamp(hp + lp + thump + fizz + comb, -24, 12);
-      const x = (i / 128) * w;
-      const y = h * 0.36 - (db / 24) * (h * 0.55);
-      ctx.lineTo(x, clamp(y, 6, h - 4));
+      cabPtsX[i] = (i / 128) * w;
+      cabPtsY[i] = clamp(h * 0.36 - (db / 24) * (h * 0.55), 6, h - 4);
     }
-    ctx.lineTo(w, h);
-    ctx.closePath();
+    const traceCabCurve = (closeBottom) => {
+      ctx.beginPath();
+      if (closeBottom) {
+        ctx.moveTo(0, h);
+        ctx.lineTo(cabPtsX[0], cabPtsY[0]);
+      } else {
+        ctx.moveTo(cabPtsX[0], cabPtsY[0]);
+      }
+      for (let i = 1; i < 128; i++) {
+        const mx = (cabPtsX[i] + cabPtsX[i + 1]) * 0.5;
+        const my = (cabPtsY[i] + cabPtsY[i + 1]) * 0.5;
+        ctx.quadraticCurveTo(cabPtsX[i], cabPtsY[i], mx, my);
+      }
+      ctx.lineTo(cabPtsX[128], cabPtsY[128]);
+      if (closeBottom) {
+        ctx.lineTo(w, h);
+        ctx.closePath();
+      }
+    };
+
+    ctx.save();
+    traceCabCurve(true);
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
-    g.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+    g.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+    g.addColorStop(0.5, 'rgba(139, 92, 246, 0.16)');
+    g.addColorStop(1, 'rgba(9, 13, 24, 0.02)');
     ctx.fillStyle = g;
     ctx.fill();
 
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.2;
-    ctx.shadowColor = '#38bdf8';
-    ctx.shadowBlur = 10;
+    // 2-pass neon laser bloom
+    traceCabCurve(false);
+    const cabStrokeGrad = ctx.createLinearGradient(0, 0, w, 0);
+    cabStrokeGrad.addColorStop(0, '#38bdf8');
+    cabStrokeGrad.addColorStop(0.55, '#22d3ee');
+    cabStrokeGrad.addColorStop(1, '#a78bfa');
+    ctx.strokeStyle = cabStrokeGrad;
+    ctx.lineWidth = 3.8;
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.85)';
+    ctx.shadowBlur = 12;
     ctx.stroke();
-    ctx.shadowBlur = 0;
+
+    traceCabCurve(false);
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 1.4;
+    ctx.shadowColor = '#67e8f9';
+    ctx.shadowBlur = 4;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // ==================== RENDERER 5: BLUE CAT FFT + SERUM 3D WATERFALL ====================
@@ -3310,7 +3657,12 @@
     });
   }
 
-  function drawAnalyzer() {
+  const WF_MAX_ROWS = 28;
+  const WF_COLS = 64;
+  const WF_GRID_X = new Float32Array(WF_MAX_ROWS * WF_COLS);
+  const WF_GRID_Y = new Float32Array(WF_MAX_ROWS * WF_COLS);
+
+  function drawAnalyzer(nowMs = performance.now()) {
     // 1) Precision Multi-Trace FFT
     const fCanvas = document.getElementById('fftCanvas');
     if (fCanvas.offsetParent !== null) {
@@ -3354,9 +3706,14 @@
       drawTrace(TELEM.fftAvg, '#10b981', 1.4, null);
       drawTrace(TELEM.fftPeak, '#f43f5e', 1.3, null);
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
-      grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
-      drawTrace(TELEM.fftInstant, '#38bdf8', 2.0, grad);
+      grad.addColorStop(0, 'rgba(34, 211, 238, 0.38)');
+      grad.addColorStop(0.45, 'rgba(139, 92, 246, 0.22)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0.03)');
+      ctx.save();
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.65)';
+      ctx.shadowBlur = 8;
+      drawTrace(TELEM.fftInstant, '#67e8f9', 2.0, grad);
+      ctx.restore();
 
       if (fftMouse) {
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
@@ -3369,52 +3726,183 @@
       }
     }
 
-    // 2) Real-Time 3D Perspective Spectral Waterfall (Serum OSC A Style)
+    // 2) Real-Time 3D Rainbow Prismatic Laser Particle Waterfall (28 Depth Slices + 3D Wireframe Ribs + Bokeh Sparks)
     const wCanvas = document.getElementById('waterfallCanvas');
     if (wCanvas.offsetParent !== null) {
       const { ctx, w, h } = prepCanvas(wCanvas);
       ctx.clearRect(0, 0, w, h);
 
-      const rows = TELEM.waterfall.length;
-      const cols = 64;
+      const rows = Math.min(WF_MAX_ROWS, TELEM.waterfall.length);
+      const cols = WF_COLS;
 
-      // Draw back-to-front for proper painter's occlusion
-      for (let r = rows - 1; r >= 0; r--) {
-        const depth = r / (rows - 1); // 0 = front, 1 = back horizon
-        const scale = lerp(0.94, 0.44, depth);
-        const baseY = lerp(h * 0.92, h * 0.22, depth);
+      // Subtle chromatic horizon perspective aura
+      const horizonGlow = ctx.createRadialGradient(w * 0.5, h * 0.22, 6, w * 0.5, h * 0.36, w * 0.6);
+      horizonGlow.addColorStop(0, 'rgba(139, 92, 246, 0.14)');
+      horizonGlow.addColorStop(0.42, 'rgba(34, 211, 238, 0.08)');
+      horizonGlow.addColorStop(0.75, 'rgba(236, 72, 153, 0.04)');
+      horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = horizonGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Precompute 3D perspective-projected coordinates for all 28 slices
+      for (let r = 0; r < rows; r++) {
+        const depth = r / Math.max(1, rows - 1); // 0 = front, 1 = back horizon
+        const scale = lerp(0.96, 0.40, depth);
+        const baseY = lerp(h * 0.92, h * 0.19, depth);
         const rowW = w * scale;
         const startX = (w - rowW) * 0.5;
         const data = TELEM.waterfall[r];
-
-        ctx.beginPath();
+        const rowOff = r * cols;
+        const liftScale = h * 0.36 * lerp(1.0, 0.38, depth);
         for (let c = 0; c < cols; c++) {
-          const x = startX + (c / (cols - 1)) * rowW;
+          WF_GRID_X[rowOff + c] = startX + (c / (cols - 1)) * rowW;
           const mag = clamp((data[c] + 90) / 90, 0, 1);
-          const lift = mag * h * 0.34 * lerp(1.0, 0.42, depth);
-          const y = baseY - lift;
-          if (c === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          WF_GRID_Y[rowOff + c] = baseY - mag * liftScale;
         }
+      }
 
-        // Occlusion fill so ridges pop cleanly in 3D
-        ctx.lineTo(startX + rowW, baseY + 6);
-        ctx.lineTo(startX, baseY + 6);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(5, 8, 15, 0.86)';
+      // Helper: full-spectrum chromatic rainbow gradient (ultraviolet -> electric blue -> laser cyan -> emerald -> solar gold -> hot magenta)
+      const makeRainbowGrad = (x0, x1, alpha, lightness = 62) => {
+        const g = ctx.createLinearGradient(x0, 0, x1, 0);
+        g.addColorStop(0.0, `hsla(275, 100%, ${lightness}%, ${alpha})`);
+        g.addColorStop(0.20, `hsla(224, 100%, ${lightness}%, ${alpha})`);
+        g.addColorStop(0.42, `hsla(186, 100%, ${lightness}%, ${alpha})`);
+        g.addColorStop(0.62, `hsla(148, 95%, ${lightness - 4}%, ${alpha})`);
+        g.addColorStop(0.82, `hsla(46, 100%, ${lightness + 2}%, ${alpha})`);
+        g.addColorStop(1.0, `hsla(328, 100%, ${lightness}%, ${alpha})`);
+        return g;
+      };
+
+      // Draw back-to-front for proper painter's occlusion
+      for (let r = rows - 1; r >= 0; r--) {
+        const depth = r / Math.max(1, rows - 1);
+        const scale = lerp(0.96, 0.40, depth);
+        const baseY = lerp(h * 0.92, h * 0.19, depth);
+        const rowW = w * scale;
+        const startX = (w - rowW) * 0.5;
+        const rowOff = r * cols;
+
+        const traceSmoothRibbon = (closeBase) => {
+          ctx.beginPath();
+          ctx.moveTo(WF_GRID_X[rowOff], WF_GRID_Y[rowOff]);
+          for (let c = 1; c < cols - 1; c++) {
+            const x1 = WF_GRID_X[rowOff + c];
+            const y1 = WF_GRID_Y[rowOff + c];
+            const mx = (x1 + WF_GRID_X[rowOff + c + 1]) * 0.5;
+            const my = (y1 + WF_GRID_Y[rowOff + c + 1]) * 0.5;
+            ctx.quadraticCurveTo(x1, y1, mx, my);
+          }
+          ctx.lineTo(WF_GRID_X[rowOff + cols - 1], WF_GRID_Y[rowOff + cols - 1]);
+          if (closeBase) {
+            ctx.lineTo(startX + rowW, baseY + 8);
+            ctx.lineTo(startX, baseY + 8);
+            ctx.closePath();
+          }
+        };
+
+        // Translucent dark-glass depth occlusion per slice (source-over)
+        traceSmoothRibbon(true);
+        const sliceGlass = ctx.createLinearGradient(0, baseY - h * 0.3, 0, baseY + 8);
+        const glassTopA = lerp(0.84, 0.62, depth);
+        const glassBotA = lerp(0.94, 0.78, depth);
+        sliceGlass.addColorStop(0, `rgba(10, 16, 32, ${glassTopA})`);
+        sliceGlass.addColorStop(1, `rgba(4, 6, 14, ${glassBotA})`);
+        ctx.fillStyle = sliceGlass;
         ctx.fill();
 
-        // Glowing green-to-cyan wireframe stroke
-        const alpha = lerp(0.95, 0.16, depth);
-        const hue = Math.round(lerp(152, 198, depth));
-        ctx.strokeStyle = `hsla(${hue}, 92%, 62%, ${alpha})`;
-        ctx.lineWidth = r === 0 ? 2.2 : 1.15;
-        ctx.stroke();
+        // 3D depth-projected longitudinal laser ribs connecting slice r to slice r - 1
+        if (r > 0) {
+          const nextOff = (r - 1) * cols;
+          const ribAlpha = lerp(0.46, 0.08, depth);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.lineWidth = r <= 4 ? 1.25 : 0.85;
+          for (let c = 0; c < cols; c += 4) {
+            const frac = c / (cols - 1);
+            const ribHue = frac < 0.82 ? lerp(275, 46, frac / 0.82) : lerp(46, -32, (frac - 0.82) / 0.18);
+            const hNorm = ((ribHue % 360) + 360) % 360;
+            ctx.strokeStyle = `hsla(${hNorm}, 100%, 66%, ${ribAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(WF_GRID_X[rowOff + c], WF_GRID_Y[rowOff + c]);
+            ctx.lineTo(WF_GRID_X[nextOff + c], WF_GRID_Y[nextOff + c]);
+            ctx.stroke();
+          }
+          // Right-edge rib
+          ctx.strokeStyle = `hsla(328, 100%, 66%, ${ribAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(WF_GRID_X[rowOff + cols - 1], WF_GRID_Y[rowOff + cols - 1]);
+          ctx.lineTo(WF_GRID_X[nextOff + cols - 1], WF_GRID_Y[nextOff + cols - 1]);
+          ctx.stroke();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.restore();
+        }
+
+        // Full-spectrum chromatic rainbow laser slice stroke
+        const alpha = lerp(0.98, 0.20, depth);
+        ctx.save();
+        if (r <= 3) {
+          // Front 4 slices: additive 'lighter' laser bloom!
+          ctx.globalCompositeOperation = 'lighter';
+          const bloomAlpha = lerp(0.96, 0.42, r / 3);
+          const ribbonGrad = makeRainbowGrad(startX, startX + rowW, bloomAlpha, 62);
+          traceSmoothRibbon(false);
+          ctx.strokeStyle = ribbonGrad;
+          ctx.lineWidth = r === 0 ? 4.2 : lerp(3.1, 1.8, r / 3);
+          ctx.lineJoin = 'round';
+          ctx.shadowColor = r === 0 ? 'rgba(34, 211, 238, 0.92)' : 'rgba(139, 92, 246, 0.55)';
+          ctx.shadowBlur = r === 0 ? 16 : lerp(11, 5, r / 3);
+          ctx.stroke();
+
+          // Incandescent bright prismatic core on front 2 slices
+          if (r <= 1) {
+            traceSmoothRibbon(false);
+            ctx.strokeStyle = r === 0
+              ? makeRainbowGrad(startX, startX + rowW, 0.95, 88)
+              : makeRainbowGrad(startX, startX + rowW, 0.55, 82);
+            ctx.lineWidth = r === 0 ? 1.5 : 1.0;
+            ctx.shadowBlur = r === 0 ? 6 : 3;
+            ctx.stroke();
+          }
+          ctx.globalCompositeOperation = 'source-over';
+        } else {
+          traceSmoothRibbon(false);
+          ctx.strokeStyle = makeRainbowGrad(startX, startX + rowW, alpha, 60);
+          ctx.lineWidth = 1.15;
+          ctx.stroke();
+        }
+        ctx.restore();
       }
+
+      // Emit glowing rainbow bokeh particles rising off the loudest 3D front-crest peaks
+      const frontData = TELEM.waterfall[0];
+      let emitted = 0;
+      for (let c = 2; c < cols - 2 && emitted < 4; c += 2) {
+        const mag = clamp((frontData[c] + 90) / 90, 0, 1);
+        if (mag > 0.30 && frontData[c] >= frontData[c - 1] && frontData[c] >= frontData[c + 1] && Math.random() < 0.35 + mag * 0.4) {
+          const frac = c / (cols - 1);
+          const hue = frac < 0.82 ? lerp(275, 46, frac / 0.82) : lerp(46, -32, (frac - 0.82) / 0.18);
+          SWARM_WATERFALL.emit(
+            WF_GRID_X[c] + (Math.random() - 0.5) * 4,
+            WF_GRID_Y[c],
+            (Math.random() - 0.5) * 0.85,
+            -0.7 - mag * 1.45,
+            hue,
+            1.7 + mag * 1.8,
+            26 + Math.random() * 20
+          );
+          emitted++;
+        }
+      }
+
+      SWARM_WATERFALL.updateAndDraw(ctx, 0.965, -0.04);
     }
   }
 
-  // ==================== RENDERER 6: HIVE 2 HEXAGONAL OSCILLOSCOPE ====================
-  function drawHiveScope() {
+  // ==================== RENDERER 6: HIVE 2 HEXAGONAL 3D PRISMATIC RAINBOW LASER OSCILLOSCOPE ====================
+  const HIVE_TRAILS = [];
+  const HIVE_TRAIL_MAX = 6;
+
+  function drawHiveScope(nowMs = performance.now()) {
     const canvas = document.getElementById('hiveScopeCanvas');
     const { ctx, w, h } = prepCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
@@ -3422,30 +3910,54 @@
     const cx = w * 0.5, cy = h * 0.5;
     const rx = w * 0.46, ry = h * 0.46;
 
-    // Hexagon path
-    const hexPath = () => {
+    // Hexagon path at arbitrary scale
+    const hexPath = (scale = 1) => {
+      const sx = rx * scale, sy = ry * scale;
       ctx.beginPath();
-      ctx.moveTo(cx - rx * 0.55, cy - ry);
-      ctx.lineTo(cx + rx * 0.55, cy - ry);
-      ctx.lineTo(cx + rx, cy);
-      ctx.lineTo(cx + rx * 0.55, cy + ry);
-      ctx.lineTo(cx - rx * 0.55, cy + ry);
-      ctx.lineTo(cx - rx, cy);
+      ctx.moveTo(cx - sx * 0.55, cy - sy);
+      ctx.lineTo(cx + sx * 0.55, cy - sy);
+      ctx.lineTo(cx + sx, cy);
+      ctx.lineTo(cx + sx * 0.55, cy + sy);
+      ctx.lineTo(cx - sx * 0.55, cy + sy);
+      ctx.lineTo(cx - sx, cy);
       ctx.closePath();
     };
 
     ctx.save();
-    hexPath();
-    const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, rx);
-    bg.addColorStop(0, '#0a1929');
-    bg.addColorStop(1, '#04070d');
+    hexPath(1);
+    const bg = ctx.createRadialGradient(cx, cy, 8, cx, cy, rx * 1.05);
+    bg.addColorStop(0, '#0c2038');
+    bg.addColorStop(0.55, '#071122');
+    bg.addColorStop(1, '#03060c');
     ctx.fillStyle = bg;
     ctx.fill();
     ctx.clip();
 
-    // Subtle polar / reticle grid
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+    // Subtle radial hexagonal energy grid
     ctx.lineWidth = 1;
+    for (const s of [0.34, 0.66, 0.88]) {
+      hexPath(s);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+      ctx.stroke();
+    }
+    const hexVerts = [
+      [cx - rx * 0.55, cy - ry],
+      [cx + rx * 0.55, cy - ry],
+      [cx + rx, cy],
+      [cx + rx * 0.55, cy + ry],
+      [cx - rx * 0.55, cy + ry],
+      [cx - rx, cy],
+    ];
+    ctx.strokeStyle = 'rgba(168, 85, 247, 0.08)';
+    ctx.beginPath();
+    for (const [vx, vy] of hexVerts) {
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(vx, vy);
+    }
+    ctx.stroke();
+
+    // Center crosshair reticle
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
     ctx.beginPath();
     ctx.moveTo(0, cy); ctx.lineTo(w, cy);
     ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
@@ -3459,32 +3971,197 @@
       if (post[i - 1] <= 0 && post[i] > 0) { trig = i; break; }
     }
 
-    const drawWave = (arr, col, blur) => {
+    const len = 128;
+    const curPost = new Float32Array(len);
+    const curPre = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      curPost[i] = post[(trig + i) & 255];
+      curPre[i] = pre[(trig + i) & 255];
+    }
+
+    // Update 6-frame phosphor persistence trail ring buffer
+    HIVE_TRAILS.push(curPost);
+    if (HIVE_TRAILS.length > HIVE_TRAIL_MAX) HIVE_TRAILS.shift();
+
+    const traceSmoothWave = (samples, yOffset = 0) => {
       ctx.beginPath();
-      const len = 128;
-      for (let i = 0; i < len; i++) {
-        const x = (cx - rx) + (i / (len - 1)) * (rx * 2);
-        const s = arr[(trig + i) & 255];
-        const y = cy - clamp(s, -1, 1) * (ry * 0.78);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      const x0 = cx - rx;
+      const span = rx * 2;
+      const amp = ry * 0.78;
+      let prevX = x0;
+      let prevY = cy + yOffset - clamp(samples[0], -1, 1) * amp;
+      ctx.moveTo(prevX, prevY);
+      for (let i = 1; i < len - 1; i++) {
+        const x = x0 + (i / (len - 1)) * span;
+        const y = cy + yOffset - clamp(samples[i], -1, 1) * amp;
+        const nx = x0 + ((i + 1) / (len - 1)) * span;
+        const ny = cy + yOffset - clamp(samples[i + 1], -1, 1) * amp;
+        ctx.quadraticCurveTo(x, y, (x + nx) * 0.5, (y + ny) * 0.5);
       }
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2.2;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = blur;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.lineTo(x0 + span, cy + yOffset - clamp(samples[len - 1], -1, 1) * amp);
     };
 
-    drawWave(pre, 'rgba(52, 211, 153, 0.65)', 6);
-    drawWave(post, '#38bdf8', 12);
+    // Measure live stereo energy so the 3D phase ring & sparks breathe with audio
+    let rmsSum = 0;
+    for (let i = 0; i < len; i += 2) rmsSum += curPost[i] * curPost[i];
+    const scopeRms = Math.sqrt(rmsSum / (len * 0.5));
+    const stereoEnergy = clamp(Math.max(scopeRms * 1.4, (TELEM.outPkL + TELEM.outPkR) * 0.65), 0, 1);
+
+    // Switch to additive optical light ('lighter') for 3D phase ring + plasma ribbons + chromatic prism wave
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 1) 3D-Projected Rotating Lissajous / Phase Ring behind the sinewave
+    {
+      const ringSegs = 72;
+      const rotY = nowMs * 0.0011;
+      const rotX = 0.52 + 0.24 * Math.sin(nowMs * 0.00075);
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const baseR = Math.min(rx, ry) * (0.48 + stereoEnergy * 0.28);
+      const ringHue = (nowMs * 0.045) % 360;
+
+      const drawLissajousRing = (rScale, freqA, freqB, phaseShift, alpha, lw, hueShift) => {
+        ctx.beginPath();
+        for (let i = 0; i <= ringSegs; i++) {
+          const theta = (i / ringSegs) * Math.PI * 2;
+          const sIdx = (i * 2) & 127;
+          const mod = 1 + curPost[sIdx] * (0.22 + stereoEnergy * 0.26);
+          const x3 = Math.cos(theta * freqA + phaseShift) * baseR * rScale * mod;
+          const y3 = Math.sin(theta * freqB) * baseR * rScale * 0.72 * mod;
+          const z3 = Math.sin(theta * 2 + phaseShift) * baseR * 0.34 + curPre[sIdx] * baseR * 0.24;
+
+          // 3D rotation (Y then X) + perspective projection
+          const rx1 = x3 * cosY - z3 * sinY;
+          const rz1 = x3 * sinY + z3 * cosY;
+          const ry2 = y3 * cosX - rz1 * sinX;
+          const rz2 = y3 * sinX + rz1 * cosX;
+          const persp = 260 / Math.max(80, 260 + rz2);
+          const px = cx + rx1 * persp;
+          const py = cy + ry2 * persp;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        const ringGrad = ctx.createLinearGradient(cx - baseR, cy - baseR, cx + baseR, cy + baseR);
+        ringGrad.addColorStop(0, `hsla(${(ringHue + hueShift) % 360}, 100%, 66%, ${alpha})`);
+        ringGrad.addColorStop(0.5, `hsla(${(ringHue + hueShift + 110) % 360}, 100%, 64%, ${alpha})`);
+        ringGrad.addColorStop(1, `hsla(${(ringHue + hueShift + 220) % 360}, 100%, 66%, ${alpha})`);
+        ctx.strokeStyle = ringGrad;
+        ctx.lineWidth = lw;
+        ctx.shadowColor = `hsla(${(ringHue + hueShift) % 360}, 100%, 64%, ${alpha * 0.9})`;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+      };
+
+      drawLissajousRing(1.0, 1, 1, nowMs * 0.0008, 0.26 + stereoEnergy * 0.28, 1.7, 0);
+      drawLissajousRing(0.68, 2, 3, -nowMs * 0.0012, 0.16 + stereoEnergy * 0.22, 1.15, 140);
+    }
+
+    // 2) 6-frame HIVE_TRAILS as prismatic rainbow phase-dispersed ribbons
+    const trailCount = HIVE_TRAILS.length - 1;
+    for (let t = 0; t < trailCount; t++) {
+      const ageNorm = trailCount > 1 ? t / (trailCount - 1) : 1; // 0 = oldest, 1 = newest trail
+      const alpha = lerp(0.08, 0.34, ageNorm);
+      const lw = lerp(1.1, 2.7, ageNorm);
+      const hue = (nowMs * 0.04 + t * 38) % 360;
+      const trailGrad = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
+      trailGrad.addColorStop(0, `hsla(${hue}, 100%, 65%, ${alpha})`);
+      trailGrad.addColorStop(0.5, `hsla(${(hue + 72) % 360}, 100%, 64%, ${alpha})`);
+      trailGrad.addColorStop(1, `hsla(${(hue + 144) % 360}, 100%, 66%, ${alpha})`);
+      traceSmoothWave(HIVE_TRAILS[t], (trailCount - 1 - t) * 0.35);
+      ctx.strokeStyle = trailGrad;
+      ctx.lineWidth = lw;
+      ctx.shadowColor = `hsla(${(hue + 36) % 360}, 100%, 64%, ${alpha * 0.95})`;
+      ctx.shadowBlur = lerp(5, 12, ageNorm);
+      ctx.stroke();
+    }
+
+    // 3) Delicate glowing pre-FX ghost sinewave
+    traceSmoothWave(curPre, 0);
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.38)';
+    ctx.lineWidth = 1.35;
+    ctx.shadowColor = 'rgba(16, 185, 129, 0.58)';
+    ctx.shadowBlur = 7;
+    ctx.stroke();
+
+    // 4) Live scopePost wave with 3-channel chromatic prism dispersion + white-hot core
+    ctx.lineJoin = 'round';
+    // Channel A: Magenta (-1.2px)
+    traceSmoothWave(curPost, -1.2);
+    ctx.strokeStyle = 'rgba(244, 63, 184, 0.78)';
+    ctx.lineWidth = 3.2;
+    ctx.shadowColor = 'rgba(236, 72, 153, 0.85)';
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+
+    // Channel B: Cyan (0px)
+    traceSmoothWave(curPost, 0);
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.86)';
+    ctx.lineWidth = 3.6;
+    ctx.shadowColor = 'rgba(34, 211, 238, 0.92)';
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+
+    // Channel C: Gold (+1.2px)
+    traceSmoothWave(curPost, 1.2);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+    ctx.lineWidth = 3.2;
+    ctx.shadowColor = 'rgba(251, 191, 36, 0.85)';
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+
+    // Channel Core: Razor-sharp white-hot #ffffff 1.5px laser core
+    traceSmoothWave(curPost, 0);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
+    ctx.shadowBlur = 6;
+    ctx.stroke();
+
+    ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
 
-    // Metallic chamfered hex bezel border
-    hexPath();
-    ctx.strokeStyle = '#38bdf8';
+    // 5) Emit glowing rainbow laser sparks off live sinewave crests
+    const x0 = cx - rx;
+    const span = rx * 2;
+    const amp = ry * 0.78;
+    let hiveSparks = 0;
+    for (let i = 2; i < len - 2 && hiveSparks < 4; i += 3) {
+      const v = curPost[i];
+      const av = Math.abs(v);
+      if (av > 0.24 && av >= Math.abs(curPost[i - 1]) && av >= Math.abs(curPost[i + 1]) && Math.random() < 0.34 + av * 0.45) {
+        const px = x0 + (i / (len - 1)) * span;
+        const py = cy - clamp(v, -1, 1) * amp;
+        const dirY = v >= 0 ? -1 : 1;
+        const hue = (nowMs * 0.06 + (i / len) * 280) % 360;
+        SWARM_HIVE.emit(
+          px,
+          py,
+          (Math.random() - 0.5) * 1.6,
+          dirY * (0.65 + av * 1.75),
+          hue,
+          1.45 + av * 1.35,
+          20 + Math.random() * 16
+        );
+        hiveSparks++;
+      }
+    }
+    SWARM_HIVE.updateAndDraw(ctx, 0.94, -0.015);
+
+    ctx.restore();
+
+    // Metallic chamfered holographic hex bezel border
+    ctx.save();
+    hexPath(1);
+    const bezelGrad = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+    bezelGrad.addColorStop(0, '#67e8f9');
+    bezelGrad.addColorStop(0.5, '#38bdf8');
+    bezelGrad.addColorStop(1, '#a855f7');
+    ctx.strokeStyle = bezelGrad;
     ctx.lineWidth = 2.2;
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.6)';
+    ctx.shadowBlur = 10;
     ctx.stroke();
+    ctx.restore();
 
     // Update side HUD readouts
     const toDbText = (pk) => pk > 0.0005 ? `${(20 * Math.log10(pk)).toFixed(1)} dB` : '-inf dB';
@@ -3509,16 +4186,16 @@
       drawVmComp();
       drawCabIrCurve();
       updateThrDeckLiveGlow();
-      drawAnalyzer();
-      drawHiveScope();
+      drawAnalyzer(nowMs);
+      drawHiveScope(nowMs);
     } else if (STATE.activeView === 'proq') drawProQ(nowMs);
     else if (STATE.activeView === 'comp') drawVmComp();
     else if (STATE.activeView === 'amp') {
       drawCabIrCurve();
       updateThrDeckLiveGlow();
     }
-    else if (STATE.activeView === 'analyzer') drawAnalyzer();
-    else if (STATE.activeView === 'hive') drawHiveScope();
+    else if (STATE.activeView === 'analyzer') drawAnalyzer(nowMs);
+    else if (STATE.activeView === 'hive') drawHiveScope(nowMs);
 
     requestAnimationFrame(frame);
   }
