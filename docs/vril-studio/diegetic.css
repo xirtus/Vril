@@ -1128,3 +1128,9 @@ body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .v-knob svg {
 .deck-grid-all #view-amp .dg-amp-sec .v-knob svg { width: 96px !important; height: 96px !important; }
 /* amp page: grille window also edge to edge */
 .dg-amp-grille .thr-tube-glow-layer { margin: 6px 8px !important; }
+
+/* modules that carry their own faceplate title: drop the generic window bar */
+.volt-stage.deck-grid-all #view-comp::before,
+.volt-stage.deck-grid-all #view-amp::before { display: none !important; }
+.volt-stage.deck-grid-all #view-comp,
+.volt-stage.deck-grid-all #view-amp { padding-top: 8px !important; }
