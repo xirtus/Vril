@@ -314,6 +314,19 @@ fn hadamard8_inplace(x: &mut [f32; 8]) {
     x[7] = (b3 - b7) * INV_SQRT8;
 }
 
+/// Transparent below 0.8, then rounds peaks toward 1.0 so a huge wet room never hard-clips.
+#[inline(always)]
+fn soft_ceiling(x: f32) -> f32 {
+    let a = x.abs();
+    if a <= 0.8 {
+        x
+    } else {
+        let t = (a - 0.8) * 5.0;
+        let y = 0.8 + 0.2 * (t / (1.0 + t));
+        y.copysign(x)
+    }
+}
+
 /// Base prime-spaced FDN delay lengths in ms (scaled by room mean free path).
 const STAGE_FDN_MS: [f32; 8] = [23.3, 29.7, 37.1, 44.3, 52.9, 61.7, 71.9, 83.3];
 
@@ -324,6 +337,11 @@ pub struct AcousticStage {
     source: StagePose,
     mic_pos: [f32; 3],
     mic_kind: MicArrayKind,
+    /// Per-boundary absorption `(low, mid, high)`, ordered floor, ceiling, left (+Y),
+    /// right (-Y), rear (X = 0), front (X = depth). Lets every wall carry its own material.
+    surface_abs: [[f32; 3]; 6],
+    /// Reflection-strength multiplier on each boundary's pressure reflectance (`0..1.6`).
+    bounce: f32,
     capsules: [MicCapsule; MAX_CAPSULES],
     num_capsules: usize,
 
@@ -389,6 +407,8 @@ impl AcousticStage {
             source: StagePose::default(),
             mic_pos: [6.8, 0.0, 2.2],
             mic_kind: MicArrayKind::Ortf,
+            surface_abs: [[0.14, 0.16, 0.28]; 6],
+            bounce: 1.0,
             capsules: [MicCapsule::default(); MAX_CAPSULES],
             num_capsules: 2,
             direct_path: PathGeometry::default(),
@@ -445,9 +465,73 @@ impl AcousticStage {
         stage
     }
 
+    /// Set room size and a uniform boundary material (every surface takes the room's material).
     pub fn set_room(&mut self, room: RoomGeometry) {
         self.room = room;
+        let (a, b, c) = room.material.absorption();
+        self.surface_abs = [[a, b, c]; 6];
         self.rebuild_acoustics();
+    }
+
+    /// Resize the room while keeping each surface's own material.
+    pub fn set_room_size(&mut self, width: f32, depth: f32, height: f32) {
+        self.room.width = width;
+        self.room.depth = depth;
+        self.room.height = height;
+        self.rebuild_acoustics();
+    }
+
+    /// Give one boundary its own absorption `(low, mid, high)`, each `0..1`.
+    /// Index order: 0 floor, 1 ceiling, 2 left (+Y), 3 right (-Y), 4 rear (X = 0), 5 front (X = depth).
+    pub fn set_surface_absorption(&mut self, idx: usize, lo: f32, mid: f32, hi: f32) {
+        if idx < 6 {
+            self.surface_abs[idx] = [lo.clamp(0.0, 1.0), mid.clamp(0.0, 1.0), hi.clamp(0.0, 1.0)];
+            self.rebuild_room_modes();
+            self.rebuild_fdn_params();
+            self.rebuild_paths();
+        }
+    }
+
+    /// Scale how strongly every boundary reflects sound (`1.0` = the materials as measured).
+    pub fn set_bounce(&mut self, k: f32) {
+        self.bounce = k.clamp(0.0, 1.6);
+        self.rebuild_room_modes();
+        self.rebuild_fdn_params();
+        self.rebuild_paths();
+    }
+
+    pub fn surface_absorption(&self, idx: usize) -> [f32; 3] {
+        self.surface_abs[idx.min(5)]
+    }
+
+    /// Pressure reflectance of boundary `idx` in `band` (0 low, 1 mid, 2 high), after the bounce scale.
+    #[inline]
+    fn reflectance(&self, idx: usize, band: usize) -> f32 {
+        ((1.0 - self.surface_abs[idx][band]).max(0.0).sqrt() * self.bounce).clamp(0.0, 0.995)
+    }
+
+    /// Area-weighted effective absorption across all six boundaries in `band`.
+    fn mean_absorption(&self, band: usize) -> f32 {
+        let (w, d, h) = (self.room.width, self.room.depth, self.room.height);
+        let areas = [w * d, w * d, d * h, d * h, w * h, w * h];
+        let mut num = 0.0;
+        let mut den = 0.0;
+        for i in 0..6 {
+            let r = self.reflectance(i, band);
+            num += areas[i] * (1.0 - r * r);
+            den += areas[i];
+        }
+        (num / den.max(1.0)).clamp(0.002, 1.0)
+    }
+
+    /// Eyring `RT60` (seconds) at mid frequencies from the per-surface materials.
+    pub fn rt60(&self) -> f32 {
+        let a = self.mean_absorption(1);
+        // + air absorption 4·m·V (m ≈ 0.0012 Np/m near 1–2 kHz) so huge stone rooms stay physical
+        let denom = (-self.room.surface_area() * (1.0 - a).max(0.0005).ln()
+            + 4.0 * 0.0012 * self.room.volume())
+        .max(0.5);
+        (0.161 * self.room.volume() / denom).clamp(0.12, 14.0)
     }
 
     pub fn set_source_pose(&mut self, pose: StagePose) {
@@ -707,8 +791,8 @@ impl AcousticStage {
         let lx = self.room.depth.max(2.0);
         let ly = self.room.width.max(2.0);
         let lz = self.room.height.max(2.0);
-        let (a_lo, _, _) = self.room.material.absorption();
-        let q = (14.0 * (1.0 - a_lo)).clamp(4.0, 18.0);
+        let a_lo = self.mean_absorption(0);
+        let q = (14.0 * (1.0 - a_lo)).clamp(3.0, 22.0);
 
         // First 6 axial & tangential room standing waves (clamped to audible LF 28..260 Hz)
         let mode_indices: [(f32, f32, f32); NUM_ROOM_MODES] = [
@@ -729,15 +813,16 @@ impl AcousticStage {
     }
 
     fn rebuild_fdn_params(&mut self) {
-        let rt60 = self.room.rt60_mid();
+        let rt60 = self.rt60();
         let mfp = 4.0 * self.room.volume() / self.room.surface_area();
         // Normalize mean free path around a ~10 m concert hall
         self.fdn_size_scale = (mfp / 8.5).clamp(0.40, 1.85);
         let avg_delay_s = 0.048 * self.fdn_size_scale;
         // g = 10^(-3 * d / RT60)
-        self.fdn_fb_base = (10.0_f32).powf(-3.0 * avg_delay_s / rt60).clamp(0.45, 0.965);
+        self.fdn_fb_base = (10.0_f32).powf(-3.0 * avg_delay_s / rt60).clamp(0.30, 0.985);
 
-        let (_, a_mid, a_hi) = self.room.material.absorption();
+        let a_mid = self.mean_absorption(1);
+        let a_hi = self.mean_absorption(2);
         let hf_fc = (11_500.0 * (1.0 - 0.85 * a_hi) / (1.0 + 0.4 * a_mid)).clamp(1400.0, 12_000.0);
         let w = (TAU * hf_fc / self.sr).clamp(0.02, 1.2);
         self.fdn_damp_coeff = (w / (1.0 + w)).clamp(0.05, 0.92);
@@ -749,6 +834,7 @@ impl AcousticStage {
         img_y: f32,
         img_z: f32,
         bounces: u8,
+        walls: [usize; 2],
     ) -> PathGeometry {
         let mut p = PathGeometry::default();
         p.bounces = bounces;
@@ -785,13 +871,19 @@ impl AcousticStage {
         p.dep_y = dep_y;
         p.dep_z = dep_z;
 
-        let (_, a_mid, a_hi) = self.room.material.absorption();
-        let wall_refl = (1.0 - a_mid).sqrt().powi(bounces as i32);
+        // Each boundary the ray touches scales it by its own reflectance and dulls it by its HF absorption
+        let mut wall_refl = 1.0_f32;
+        let mut wall_hf = 1.0_f32;
+        for &s in walls.iter().take(bounces as usize) {
+            if s < 6 {
+                wall_refl *= self.reflectance(s, 1);
+                let r_hi = self.reflectance(s, 2);
+                wall_hf *= (0.35 + 0.65 * r_hi * r_hi).clamp(0.05, 1.0);
+            }
+        }
 
         // ISO-style air absorption + wall HF rolloff
-        let air_fc = (18_000.0 / (1.0 + 0.065 * dist0)
-            * (1.0 - 0.45 * a_hi).powi(bounces as i32))
-            .clamp(900.0, 18_000.0);
+        let air_fc = (18_000.0 / (1.0 + 0.065 * dist0) * wall_hf).clamp(500.0, 18_000.0);
         let w = (TAU * air_fc / self.sr).clamp(0.02, 1.4);
         p.hf_coeff = (w / (1.0 + w)).clamp(0.05, 0.95);
 
@@ -828,32 +920,33 @@ impl AcousticStage {
             .clamp(-0.5 * self.room.width + 0.3, 0.5 * self.room.width - 0.3);
         let sz = self.source.z.clamp(0.2, self.room.height - 0.3);
 
-        self.direct_path = self.compute_path(sx, sy, sz, 0);
+        self.direct_path = self.compute_path(sx, sy, sz, 0, [6, 6]);
 
         let w = self.room.width;
         let d = self.room.depth;
         let h = self.room.height;
 
         // 6 first-order specular image sources + 6 key second-order bounces
-        let images: [(f32, f32, f32, u8); NUM_IMAGES] = [
+        // Surface ids: 0 floor, 1 ceiling, 2 left (+Y), 3 right (-Y), 4 rear (X = 0), 5 front (X = d)
+        let images: [(f32, f32, f32, u8, [usize; 2]); NUM_IMAGES] = [
             // 1st-order: floor, ceiling, left wall (+w/2), right wall (-w/2), rear wall (0), front wall (d)
-            (sx, sy, -sz, 1),
-            (sx, sy, 2.0 * h - sz, 1),
-            (sx, w - sy, sz, 1),
-            (sx, -w - sy, sz, 1),
-            (-sx, sy, sz, 1),
-            (2.0 * d - sx, sy, sz, 1),
+            (sx, sy, -sz, 1, [0, 6]),
+            (sx, sy, 2.0 * h - sz, 1, [1, 6]),
+            (sx, w - sy, sz, 1, [2, 6]),
+            (sx, -w - sy, sz, 1, [3, 6]),
+            (-sx, sy, sz, 1, [4, 6]),
+            (2.0 * d - sx, sy, sz, 1, [5, 6]),
             // 2nd-order: floor+left, floor+right, ceiling+left, ceiling+right, rear+left, rear+right
-            (sx, w - sy, -sz, 2),
-            (sx, -w - sy, -sz, 2),
-            (sx, w - sy, 2.0 * h - sz, 2),
-            (sx, -w - sy, 2.0 * h - sz, 2),
-            (-sx, w - sy, sz, 2),
-            (-sx, -w - sy, sz, 2),
+            (sx, w - sy, -sz, 2, [0, 2]),
+            (sx, -w - sy, -sz, 2, [0, 3]),
+            (sx, w - sy, 2.0 * h - sz, 2, [1, 2]),
+            (sx, -w - sy, 2.0 * h - sz, 2, [1, 3]),
+            (-sx, w - sy, sz, 2, [4, 2]),
+            (-sx, -w - sy, sz, 2, [4, 3]),
         ];
 
-        for (i, &(ix, iy, iz, b)) in images.iter().enumerate() {
-            self.image_paths[i] = self.compute_path(ix, iy, iz, b);
+        for (i, &(ix, iy, iz, b, walls)) in images.iter().enumerate() {
+            self.image_paths[i] = self.compute_path(ix, iy, iz, b, walls);
         }
     }
 
@@ -938,8 +1031,8 @@ impl AcousticStage {
             }
             let _ = refl_mono;
         }
-        er_l *= 0.28;
-        er_r *= 0.28;
+        er_l *= 0.42;
+        er_r *= 0.42;
 
         // 4. Discrete axial/tangential low-frequency room modes
         let modal_in = 0.5 * (dir_l + dir_r) + 0.35 * (er_l + er_r);
@@ -971,7 +1064,7 @@ impl AcousticStage {
         hadamard8_inplace(&mut x);
         for i in 0..8 {
             let inj = if i % 2 == 0 { fdn_in_l } else { fdn_in_r };
-            self.fdn_delays[i].push(flush_denormal(x[i] * self.fdn_fb_base + inj * 0.24));
+            self.fdn_delays[i].push(flush_denormal(x[i] * self.fdn_fb_base + inj * 0.30));
         }
 
         let late_l = (x[0] - x[2] + x[4] - x[6]) * 0.34;
@@ -997,7 +1090,7 @@ impl AcousticStage {
         self.last_room_pressure = flush_denormal(self.pressure_lp - self.pressure_hp);
 
         let _ = self.mix_sm.next();
-        (flush_denormal(out_l), flush_denormal(out_r), self.last_room_pressure)
+        (flush_denormal(soft_ceiling(out_l)), flush_denormal(soft_ceiling(out_r)), self.last_room_pressure)
     }
 
     /// Process a block of 4-channel multipole frames into stereo `out_l`, `out_r`,
@@ -1098,6 +1191,41 @@ mod tests {
         assert!(peak > 0.05 && peak < 4.0, "unexpected peak {peak}");
         assert!(early_energy > tail_energy * 2.0, "tail did not decay");
         assert!(pressure_energy > 1e-6, "room pressure bus stayed silent");
+    }
+
+    fn tail_energy(stage: &mut AcousticStage) -> f32 {
+        let mut e = 0.0;
+        for i in 0..96_000 {
+            let v = if i == 0 { 1.0 } else { 0.0 };
+            let (l, r, _) = stage.process_radiator_sample(Radiator4::new(v, 0.0, 0.0, 0.0));
+            assert!(l.is_finite() && r.is_finite());
+            if i > 24_000 {
+                e += l * l + r * r;
+            }
+        }
+        e
+    }
+
+    #[test]
+    fn per_surface_materials_and_bounce_change_the_room() {
+        let mut stone = AcousticStage::new(48_000.0);
+        stone.set_room(RoomGeometry::cathedral());
+        let rt_stone = stone.rt60();
+        let mut foam = AcousticStage::new(48_000.0);
+        foam.set_room(RoomGeometry::cathedral());
+        for s in 0..6 {
+            foam.set_surface_absorption(s, 0.6, 0.85, 0.95);
+        }
+        assert!(foam.rt60() < rt_stone * 0.3, "foam {} vs stone {}", foam.rt60(), rt_stone);
+        assert!(tail_energy(&mut stone) > 20.0 * tail_energy(&mut foam));
+
+        let mut weak = AcousticStage::new(48_000.0);
+        weak.set_room(RoomGeometry::default());
+        let base = weak.rt60();
+        weak.set_bounce(0.5);
+        assert!(weak.rt60() < base * 0.5);
+        weak.set_bounce(1.25);
+        assert!(weak.rt60() > base);
     }
 
     #[test]

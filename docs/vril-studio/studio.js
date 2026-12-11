@@ -500,6 +500,9 @@
           }
           TELEM.filePos = msg.filePos;
           TELEM.stagePressure = msg.stagePressure || 0;
+          TELEM.forge = msg.forge || null;
+          TELEM.stageRt60 = msg.rt60 || 0;
+          TELEM.postRms = msg.postRms || 0;
           TELEM.lastWasmTelemMs = performance.now();
         } else if (msg.type === 'neuralLoaded') {
           const badgeMeta = document.getElementById('neuralModelMeta');

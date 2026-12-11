@@ -798,7 +798,11 @@
                   <span class="dot"></span>
                   <span id="stage3dStatusText">READY · PMS × VRIL 3D STAGE</span>
                 </span>
-                <span class="stage3d-pill">Drag Instrument / Yaw Ring / Mic · Shift+Drag Height · Orbit Background</span>
+                <span class="stage3d-pill s3-keys" title="Walk the mic with W A S D (Shift moves the instrument), R/F up and down, Q/E turn, double-click the floor to jump there, click a surface badge to change its material"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>⇧</kbd> source · <kbd>Q</kbd><kbd>E</kbd> turn · ◎ surface</span>
+              </div>
+              <div class="s3-hud-actions">
+                <button class="s3-dice" id="s3Dice" title="Roll a random instrument, hybrid, room, mic and effect stack" aria-label="Randomize everything"></button>
+                <button class="s3-undo" id="s3Undo" title="Back to the previous roll" aria-label="Undo roll"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 14L4 9l5-5 M4 9h10a6 6 0 010 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               </div>
               <div class="stage3d-cam-bar" role="group" aria-label="Camera Presets">
                 <button class="stage3d-cam-btn active" data-cam="iso">ISO</button>
@@ -815,7 +819,7 @@
                 <div class="stage3d-metric"><span>DIRECT DELAY</span><b id="stage3dDelay">15.5 ms</b></div>
                 <div class="stage3d-metric"><span>YAW ANGLE</span><b id="stage3dYawVal">0°</b></div>
                 <div class="stage3d-metric"><span>ROOM PRESSURE</span><b id="stage3dPressDb">-42.0 dB</b></div>
-                <span class="stage3d-hint">Click keys below or hit Audition Phrase</span>
+                <div class="s3-fx-strip" id="s3FxStrip" aria-label="Effect stack"></div>
               </div>
               <div class="stage3d-kbd" id="stage3dKeyboard" aria-label="PMS Instrument Mini Keyboard"></div>
             </div>
@@ -848,24 +852,54 @@
               </label>
             </div>
 
+            <div class="stage3d-card s3-forge" id="stage3dForgeCard">
+              <div class="stage3d-card-head">
+                <span class="stage3d-card-title">Hybrid Forge</span>
+                <button class="s3-toggle" id="s3ForgeToggle" title="Fuse a second instrument into the first" aria-label="Hybrid on/off"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="9" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+              </div>
+              <div class="s3-forge-b">
+                <span class="s3-ab b">B</span>
+                <select class="stage3d-select" id="stage3dInstSelectB" aria-label="Second instrument (B)"></select>
+              </div>
+              <div class="s3-pad-wrap" title="Drag: left/right morphs A → B, up fuses A's playing into B's body. Wheel: ring.">
+                <canvas id="s3ForgePad"></canvas>
+                <span class="s3-pad-l">A</span><span class="s3-pad-r">B</span><span class="s3-pad-t">⧉</span>
+              </div>
+              <label class="stage3d-slider-row">
+                <span title="Ring modulation A × B">Ring ⊗</span>
+                <input type="range" id="s3ForgeRing" min="0" max="1" step="0.01" value="0" />
+                <b id="s3ForgeRingVal">0%</b>
+              </label>
+              <label class="stage3d-slider-row">
+                <span title="B plays this many semitones away from A">Interval</span>
+                <input type="range" id="s3ForgeShift" min="-24" max="24" step="1" value="0" />
+                <b id="s3ForgeShiftVal">0</b>
+              </label>
+            </div>
+
             <div class="stage3d-card">
               <div class="stage3d-card-head">
                 <span class="stage3d-card-title">Acoustic Space &amp; Material</span>
               </div>
-              <div class="stage3d-pill-grid" id="stage3dMaterialPills"></div>
+              <div class="stage3d-pill-grid s3-room-grid" id="stage3dMaterialPills"></div>
+              <label class="stage3d-slider-row">
+                <span title="How strongly every surface reflects">Bounce</span>
+                <input type="range" id="stage3dBounce" min="0.3" max="1.5" step="0.01" value="1" />
+                <b id="stage3dBounceVal">100%</b>
+              </label>
               <label class="stage3d-slider-row">
                 <span>Width (Y)</span>
-                <input type="range" id="stage3dWidth" min="4" max="28" step="0.5" value="14" />
+                <input type="range" id="stage3dWidth" min="3" max="60" step="0.5" value="14" />
                 <b id="stage3dWidthVal">14.0m</b>
               </label>
               <label class="stage3d-slider-row">
                 <span>Depth (X)</span>
-                <input type="range" id="stage3dDepth" min="5" max="40" step="0.5" value="20" />
+                <input type="range" id="stage3dDepth" min="4" max="80" step="0.5" value="20" />
                 <b id="stage3dDepthVal">20.0m</b>
               </label>
               <label class="stage3d-slider-row">
                 <span>Height (Z)</span>
-                <input type="range" id="stage3dHeight" min="2.8" max="20" step="0.2" value="9" />
+                <input type="range" id="stage3dHeight" min="2.4" max="40" step="0.2" value="9" />
                 <b id="stage3dHeightVal">9.0m</b>
               </label>
             </div>
@@ -881,14 +915,19 @@
                 <b id="stage3dEndpinVal">55%</b>
               </label>
               <label class="stage3d-slider-row">
+                <span>Direct</span>
+                <input type="range" id="stage3dDirect" min="0" max="1.5" step="0.01" value="1" />
+                <b id="stage3dDirectVal">100%</b>
+              </label>
+              <label class="stage3d-slider-row">
                 <span>Early Rays</span>
-                <input type="range" id="stage3dEarly" min="0" max="1.6" step="0.01" value="0.85" />
-                <b id="stage3dEarlyVal">85%</b>
+                <input type="range" id="stage3dEarly" min="0" max="2" step="0.01" value="1" />
+                <b id="stage3dEarlyVal">100%</b>
               </label>
               <label class="stage3d-slider-row">
                 <span>Hall Tail</span>
-                <input type="range" id="stage3dLate" min="0" max="1.6" step="0.01" value="0.65" />
-                <b id="stage3dLateVal">65%</b>
+                <input type="range" id="stage3dLate" min="0" max="2" step="0.01" value="1" />
+                <b id="stage3dLateVal">100%</b>
               </label>
               <label class="stage3d-slider-row">
                 <span>Symp Bleed</span>

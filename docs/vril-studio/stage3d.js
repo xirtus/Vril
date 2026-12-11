@@ -81,52 +81,42 @@
     { idx: 74, id: 'didgeridoo', name: 'Yidaki Didgeridoo', fam: 'World', lo: 31, hi: 55, endpin: 0.42 },
   ];
 
+  // Boundary materials: absorption (low, mid, high) per surface, swatch colour and hue.
+  // Every wall, the floor and the ceiling carry their own; the Rust stage reflects each ray
+  // by the reflectance of every surface it touches.
+  const SURFACE_MATS = [
+    { id: 'wood', name: 'Wood', abs: [0.15, 0.1, 0.07], hue: 30, col: '#d97706' },
+    { id: 'drape', name: 'Velvet', abs: [0.14, 0.55, 0.7], hue: 350, col: '#e11d48' },
+    { id: 'stone', name: 'Stone', abs: [0.05, 0.06, 0.09], hue: 214, col: '#94a3b8' },
+    { id: 'panel', name: 'Panels', abs: [0.3, 0.42, 0.5], hue: 178, col: '#14b8a6' },
+    { id: 'foam', name: 'Foam', abs: [0.4, 0.88, 0.96], hue: 266, col: '#8b5cf6' },
+    { id: 'glass', name: 'Glass', abs: [0.18, 0.05, 0.03], hue: 195, col: '#7dd3fc' },
+    { id: 'concrete', name: 'Concrete', abs: [0.03, 0.05, 0.07], hue: 36, col: '#a8a29e' },
+    { id: 'tile', name: 'Tile', abs: [0.02, 0.04, 0.05], hue: 190, col: '#e2e8f0' },
+    { id: 'metal', name: 'Steel', abs: [0.004, 0.006, 0.012], hue: 210, col: '#cbd5e1' },
+    { id: 'rock', name: 'Rock', abs: [0.05, 0.08, 0.12], hue: 24, col: '#a16207' },
+    { id: 'earth', name: 'Earth', abs: [0.25, 0.55, 0.7], hue: 110, col: '#4ade80' },
+    { id: 'open', name: 'Open Sky', abs: [1, 1, 1], hue: 225, col: '#334155' },
+  ];
+  const MAT = Object.fromEntries(SURFACE_MATS.map((m, i) => [m.id, i]));
+  // surface order shared with vril/src/acoustic_stage.rs
+  const SID = { floor: 0, ceil: 1, left: 2, right: 3, rear: 4, front: 5 };
+  const all6 = (m) => [m, m, m, m, m, m];
+
+  // Spaces: size, per-surface materials [floor, ceiling, left, right, rear, front], key light.
   const ROOM_MATERIALS = [
-    {
-      idx: 0,
-      name: 'Wood Hall',
-      abs: [0.14, 0.16, 0.28],
-      wallHex: '#d97706',
-      accentHex: '#fbbf24',
-      floorHex: '#92400e',
-      dims: [14.0, 20.0, 9.0],
-    },
-    {
-      idx: 1,
-      name: 'Warm Chamber',
-      abs: [0.18, 0.22, 0.36],
-      wallHex: '#e11d48',
-      accentHex: '#fb7185',
-      floorHex: '#881337',
-      dims: [8.5, 11.5, 4.8],
-    },
-    {
-      idx: 2,
-      name: 'Cathedral',
-      abs: [0.05, 0.07, 0.16],
-      wallHex: '#38bdf8',
-      accentHex: '#7dd3fc',
-      floorHex: '#1e3a5f',
-      dims: [22.0, 34.0, 16.0],
-    },
-    {
-      idx: 3,
-      name: 'Studio Live',
-      abs: [0.24, 0.28, 0.42],
-      wallHex: '#14b8a6',
-      accentHex: '#5eead4',
-      floorHex: '#115e59',
-      dims: [7.0, 9.0, 3.8],
-    },
-    {
-      idx: 4,
-      name: 'Dry Booth',
-      abs: [0.45, 0.62, 0.78],
-      wallHex: '#8b5cf6',
-      accentHex: '#c4b5fd',
-      floorHex: '#3b0764',
-      dims: [4.2, 5.2, 2.8],
-    },
+    { idx: 0, name: 'Wood Hall', glyph: 'hall', dims: [14.0, 20.0, 9.0], surf: all6(MAT.wood), accentHex: '#fbbf24', wallHex: '#d97706', floorHex: '#92400e', space: { key: [38, 92, 70], refl: 0.2, haze: 1.0 } },
+    { idx: 1, name: 'Chamber', glyph: 'chamber', dims: [8.5, 11.5, 4.8], surf: [MAT.wood, MAT.panel, MAT.drape, MAT.drape, MAT.drape, MAT.drape], accentHex: '#fb7185', wallHex: '#e11d48', floorHex: '#881337', space: { key: [26, 88, 66], refl: 0.12, haze: 0.85 } },
+    { idx: 2, name: 'Cathedral', glyph: 'cathedral', dims: [24.0, 40.0, 20.0], surf: all6(MAT.stone), accentHex: '#7dd3fc', wallHex: '#38bdf8', floorHex: '#1e3a5f', space: { key: [205, 80, 76], refl: 0.3, haze: 1.3 } },
+    { idx: 3, name: 'Studio', glyph: 'studio', dims: [7.0, 9.0, 3.8], surf: [MAT.wood, MAT.foam, MAT.panel, MAT.panel, MAT.panel, MAT.panel], accentHex: '#5eead4', wallHex: '#14b8a6', floorHex: '#115e59', space: { key: [176, 72, 68], refl: 0.34, haze: 0.6 } },
+    { idx: 4, name: 'Booth', glyph: 'booth', dims: [4.2, 5.2, 2.8], surf: [MAT.drape, MAT.foam, MAT.foam, MAT.foam, MAT.foam, MAT.foam], accentHex: '#c4b5fd', wallHex: '#8b5cf6', floorHex: '#3b0764', space: { key: [268, 70, 74], refl: 0.03, haze: 0.35 } },
+    { idx: 5, name: 'Atrium', glyph: 'atrium', dims: [16.0, 24.0, 14.0], surf: [MAT.tile, MAT.glass, MAT.glass, MAT.glass, MAT.glass, MAT.glass], accentHex: '#a5f3fc', wallHex: '#22d3ee', floorHex: '#155e75', space: { key: [190, 85, 80], refl: 0.45, haze: 0.7 } },
+    { idx: 6, name: 'Garage', glyph: 'garage', dims: [30.0, 48.0, 3.2], surf: all6(MAT.concrete), accentHex: '#fcd34d', wallHex: '#a8a29e', floorHex: '#44403c', space: { key: [40, 95, 60], refl: 0.25, haze: 0.9 } },
+    { idx: 7, name: 'Bathroom', glyph: 'bath', dims: [3.0, 4.0, 2.6], surf: all6(MAT.tile), accentHex: '#e0f2fe', wallHex: '#e2e8f0', floorHex: '#64748b', space: { key: [200, 30, 88], refl: 0.5, haze: 0.5 } },
+    { idx: 8, name: 'Steel Tank', glyph: 'tank', dims: [10.0, 10.0, 14.0], surf: all6(MAT.metal), accentHex: '#93c5fd', wallHex: '#94a3b8', floorHex: '#334155', space: { key: [210, 40, 75], refl: 0.55, haze: 0.8 } },
+    { idx: 9, name: 'Cave', glyph: 'cave', dims: [18.0, 30.0, 10.0], surf: all6(MAT.rock), accentHex: '#fdba74', wallHex: '#a16207', floorHex: '#422006', space: { key: [24, 80, 55], refl: 0.15, haze: 1.4 } },
+    { idx: 10, name: 'Open Field', glyph: 'field', dims: [30.0, 40.0, 12.0], surf: [MAT.earth, MAT.open, MAT.open, MAT.open, MAT.open, MAT.open], accentHex: '#86efac', wallHex: '#4ade80', floorHex: '#14532d', space: { key: [140, 40, 80], refl: 0.05, haze: 0.4 } },
+    { idx: 11, name: 'Tunnel', glyph: 'tunnel', dims: [4.5, 60.0, 4.5], surf: all6(MAT.concrete), accentHex: '#fde68a', wallHex: '#a8a29e', floorHex: '#292524', space: { key: [42, 90, 60], refl: 0.2, haze: 1.0 } },
   ];
 
   const MIC_ARRAYS = [
@@ -153,6 +143,8 @@
     depth: 20.0,
     height: 9.0,
     material: 0,
+    surf: all6(MAT.wood),
+    bounce: 1.0,
 
     // Source pose (meters, yaw radians)
     sx: 4.0,
@@ -169,8 +161,8 @@
 
     // Mix
     direct: 1.0,
-    early: 0.85,
-    late: 0.65,
+    early: 1.0,
+    late: 1.0,
     feedback: 0.22,
 
     // PMS synth sculpting
@@ -230,15 +222,42 @@
     if (A && A.sendWorklet) A.sendWorklet(msg);
   }
 
+  // Surface reflectance after the bounce scale (mirrors AcousticStage::reflectance).
+  function reflOf(i, band = 1) {
+    const a = SURFACE_MATS[STAGE_STATE.surf[i]].abs[band];
+    return Math.min(0.995, Math.sqrt(Math.max(0, 1 - a)) * STAGE_STATE.bounce);
+  }
+  // Eyring RT60 from the six surfaces (mirrors AcousticStage::rt60).
+  function stageRt60() {
+    const { width: w, depth: d, height: h } = STAGE_STATE;
+    const areas = [w * d, w * d, d * h, d * h, w * h, w * h];
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < 6; i++) {
+      const r = reflOf(i);
+      num += areas[i] * (1 - r * r);
+      den += areas[i];
+    }
+    const a = Math.min(1, Math.max(0.002, num / den));
+    const S = 2 * (w * d + w * h + d * h);
+    return Math.min(14, Math.max(0.12, (0.161 * w * d * h) / Math.max(0.5, -S * Math.log(Math.max(0.0005, 1 - a)) + 0.0048 * w * d * h)));
+  }
+
+  let syncQueued = false;
   function syncStageToWasm() {
+    if (syncQueued) return;
+    syncQueued = true;
+    setTimeout(() => {
+      syncQueued = false;
+      syncStageNow();
+    }, 16);
+  }
+
+  function syncStageNow() {
     send({ type: 'stageEnabled', enabled: STAGE_STATE.enabled });
-    send({
-      type: 'stageRoom',
-      width: STAGE_STATE.width,
-      depth: STAGE_STATE.depth,
-      height: STAGE_STATE.height,
-      material: STAGE_STATE.material,
-    });
+    send({ type: 'stageRoomSize', width: STAGE_STATE.width, depth: STAGE_STATE.depth, height: STAGE_STATE.height });
+    send({ type: 'stageSurfaces', abs: STAGE_STATE.surf.map((m) => SURFACE_MATS[m].abs) });
+    send({ type: 'stageBounce', k: STAGE_STATE.bounce });
     send({
       type: 'stagePose',
       x: STAGE_STATE.sx,
@@ -287,6 +306,8 @@
           send({ type: 'pmsCc', cc: 74, val: Math.round(STAGE_STATE.bright * 127) });
           send({ type: 'pmsCc', cc: 71, val: Math.round(STAGE_STATE.body * 127) });
           send({ type: 'pmsCc', cc: 102, val: Math.round(STAGE_STATE.wear * 127) });
+          sendForgeProgram();
+          sendForge();
           syncStageToWasm();
           setStatusPill(`LIVE · ${STAGE_STATE.instrument.name}`, true);
         }, 80);
@@ -434,25 +455,28 @@
 
   function computeImageSources() {
     const { sx, sy, sz, width: w, depth: d, height: h, mx, my, mz } = STAGE_STATE;
-    const mat = ROOM_MATERIALS[STAGE_STATE.material] || ROOM_MATERIALS[0];
-    const refl1 = Math.sqrt(1.0 - mat.abs[1]);
-    const refl2 = refl1 * refl1;
+    const rF = reflOf(SID.floor);
+    const rC = reflOf(SID.ceil);
+    const rL = reflOf(SID.left);
+    const rR = reflOf(SID.right);
+    const rB = reflOf(SID.rear);
+    const rT = reflOf(SID.front);
 
     // Direct + 6 1st-order + 6 2nd-order reflections matching vril/src/acoustic_stage.rs
     const list = [
       { name: 'Direct', ix: sx, iy: sy, iz: sz, bounces: 0, gain: 1.0, color: '#5eead4' },
-      { name: 'Floor', ix: sx, iy: sy, iz: -sz, bounces: 1, gain: refl1, color: '#fbbf24' },
-      { name: 'Ceiling', ix: sx, iy: sy, iz: 2 * h - sz, bounces: 1, gain: refl1, color: '#38bdf8' },
-      { name: 'Left', ix: sx, iy: w - sy, iz: sz, bounces: 1, gain: refl1, color: '#f472b6' },
-      { name: 'Right', ix: sx, iy: -w - sy, iz: sz, bounces: 1, gain: refl1, color: '#c084fc' },
-      { name: 'Rear', ix: -sx, iy: sy, iz: sz, bounces: 1, gain: refl1, color: '#fb923c' },
-      { name: 'Front', ix: 2 * d - sx, iy: sy, iz: sz, bounces: 1, gain: refl1 * 0.7, color: '#60a5fa' },
-      { name: 'Flr+L', ix: sx, iy: w - sy, iz: -sz, bounces: 2, gain: refl2, color: '#f59e0b' },
-      { name: 'Flr+R', ix: sx, iy: -w - sy, iz: -sz, bounces: 2, gain: refl2, color: '#f59e0b' },
-      { name: 'Ceil+L', ix: sx, iy: w - sy, iz: 2 * h - sz, bounces: 2, gain: refl2, color: '#22d3ee' },
-      { name: 'Ceil+R', ix: sx, iy: -w - sy, iz: 2 * h - sz, bounces: 2, gain: refl2, color: '#22d3ee' },
-      { name: 'Rear+L', ix: -sx, iy: w - sy, iz: sz, bounces: 2, gain: refl2, color: '#e879f9' },
-      { name: 'Rear+R', ix: -sx, iy: -w - sy, iz: sz, bounces: 2, gain: refl2, color: '#e879f9' },
+      { name: 'Floor', ix: sx, iy: sy, iz: -sz, bounces: 1, gain: rF, color: '#fbbf24' },
+      { name: 'Ceiling', ix: sx, iy: sy, iz: 2 * h - sz, bounces: 1, gain: rC, color: '#38bdf8' },
+      { name: 'Left', ix: sx, iy: w - sy, iz: sz, bounces: 1, gain: rL, color: '#f472b6' },
+      { name: 'Right', ix: sx, iy: -w - sy, iz: sz, bounces: 1, gain: rR, color: '#c084fc' },
+      { name: 'Rear', ix: -sx, iy: sy, iz: sz, bounces: 1, gain: rB, color: '#fb923c' },
+      { name: 'Front', ix: 2 * d - sx, iy: sy, iz: sz, bounces: 1, gain: rT, color: '#60a5fa' },
+      { name: 'Flr+L', ix: sx, iy: w - sy, iz: -sz, bounces: 2, gain: rF * rL, color: '#f59e0b' },
+      { name: 'Flr+R', ix: sx, iy: -w - sy, iz: -sz, bounces: 2, gain: rF * rR, color: '#f59e0b' },
+      { name: 'Ceil+L', ix: sx, iy: w - sy, iz: 2 * h - sz, bounces: 2, gain: rC * rL, color: '#22d3ee' },
+      { name: 'Ceil+R', ix: sx, iy: -w - sy, iz: 2 * h - sz, bounces: 2, gain: rC * rR, color: '#22d3ee' },
+      { name: 'Rear+L', ix: -sx, iy: w - sy, iz: sz, bounces: 2, gain: rB * rL, color: '#e879f9' },
+      { name: 'Rear+R', ix: -sx, iy: -w - sy, iz: sz, bounces: 2, gain: rB * rR, color: '#e879f9' },
     ];
 
     // Compute physical wall bounce point(s) for each path
@@ -738,10 +762,8 @@
 
   function updateHudMetrics() {
     const { width: w, depth: d, height: h, sx, sy, sz, mx, my, mz, material } = STAGE_STATE;
-    const mat = ROOM_MATERIALS[material] || ROOM_MATERIALS[0];
-    const vol = w * d * h;
-    const area = 2 * (w * d + w * h + d * h);
-    const rt60 = Math.max(0.18, Math.min(6.5, (0.161 * vol) / Math.max(1, -area * Math.log(Math.max(0.05, 1 - mat.abs[1])))));
+    void material;
+    const rt60 = stageRt60();
     const dist = Math.hypot(mx - sx, my - sy, mz - sz);
     const predelayMs = (dist / SPEED_OF_SOUND) * 1000;
     const pressDb = 20 * Math.log10(Math.max(1e-4, STAGE_STATE.pressure + STAGE_STATE.energy * 0.15));
@@ -766,6 +788,7 @@
     const dt = Math.min(0.05, lastTs ? (ts - lastTs) * 0.001 : 0.016);
     lastTs = ts;
     STAGE_STATE.time += dt;
+    walk(dt);
 
     // Smooth camera orbit interpolation
     STAGE_STATE.camYaw += (STAGE_STATE.targetCamYaw - STAGE_STATE.camYaw) * 0.14;
@@ -780,7 +803,8 @@
         A.TELEM.inRmsL || 0,
         A.TELEM.inRmsR || 0,
         A.TELEM.outRmsL || 0,
-        A.TELEM.outRmsR || 0
+        A.TELEM.outRmsR || 0,
+        (A.TELEM.postRms || 0) * 1.4
       );
       STAGE_STATE.pressure = Math.abs(A.TELEM.stagePressure || 0);
     }
@@ -850,13 +874,7 @@
   };
 
   // Per-material lighting: key-light HSL, floor reflectivity, haze density
-  const SPACE = [
-    { key: [38, 92, 70], refl: 0.2, haze: 1.0 }, // Wood Hall
-    { key: [26, 88, 66], refl: 0.12, haze: 0.85 }, // Warm Chamber
-    { key: [205, 80, 76], refl: 0.3, haze: 1.3 }, // Cathedral
-    { key: [176, 72, 68], refl: 0.34, haze: 0.6 }, // Studio Live
-    { key: [268, 70, 74], refl: 0.03, haze: 0.35 }, // Dry Booth
-  ];
+  const SPACE = ROOM_MATERIALS.map((r) => r.space);
   const IMAGE_COLORS = { floor: '#fbbf24', ceil: '#38bdf8', left: '#f472b6', right: '#c084fc', rear: '#fb923c', front: '#60a5fa' };
 
   // Sprites are drawn larger than life so the instrument reads at room scale; the acoustic
@@ -1066,7 +1084,7 @@
 
   function ensureStatic(cw, ch, dpr) {
     const S = STAGE_STATE;
-    const key = [cw, ch, dpr, S.camYaw.toFixed(4), S.camPitch.toFixed(4), S.camDist.toFixed(3), S.width, S.depth, S.height, S.material].join('|');
+    const key = [cw, ch, dpr, S.camYaw.toFixed(4), S.camPitch.toFixed(4), S.camDist.toFixed(3), S.width, S.depth, S.height, S.material, S.surf.join('.')].join('|');
     if (key === staticKey && staticCanvas) return;
     if (!staticCanvas) staticCanvas = document.createElement('canvas');
     const pw = Math.round(cw * dpr);
@@ -1393,12 +1411,162 @@
     }
   }
 
+  function wallGlass(s) {
+    const { U, V } = s;
+    wallBase(s, 'hsla(200, 60%, 18%, 0.55)', 'hsla(195, 70%, 26%, 0.6)');
+    const mull = U > 8 ? 2.4 : Math.max(0.9, U / 4);
+    for (let u = 0; u <= U + 1e-3; u += mull) strokePts([s.map(u, 0), s.map(u, V)], 'rgba(186, 230, 253, 0.55)', 1.6);
+    for (let v = 0; v <= V + 1e-3; v += Math.max(1.2, V / 5)) strokePts([s.map(0, v), s.map(U, v)], 'rgba(186, 230, 253, 0.4)', 1.1);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let u = mull * 0.3; u < U; u += mull * 1.7) {
+      fillPts([s.map(u, V * 0.15), s.map(u + mull * 0.18, V * 0.15), s.map(u + mull * 0.55, V * 0.85), s.map(u + mull * 0.37, V * 0.85)], 'hsla(190, 90%, 85%, 0.10)');
+    }
+    ctx.restore();
+  }
+
+  function wallConcrete(s) {
+    const { U, V } = s;
+    wallBase(s, hsla(30, 5, 15, 1), hsla(30, 6, 24, 1));
+    const rng = mulberry32(s.id.length * 131 + 7);
+    const pw = 2.4;
+    const ph = Math.min(1.2, V / 2);
+    for (let v = 0; v < V - 1e-3; v += ph) {
+      for (let u = 0; u < U - 1e-3; u += pw) {
+        fillPts(lq(s, u + 0.02, v + 0.02, Math.min(U, u + pw) - 0.02, Math.min(V, v + ph) - 0.02), hsla(30, 5, 17 + rng() * 7, 1));
+        for (const [a, b] of [[0.25, 0.3], [0.75, 0.3], [0.25, 0.7], [0.75, 0.7]]) {
+          const q = P(...s.map(u + pw * a, v + ph * b));
+          if (q.visible) {
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fillRect(q.x - 1, q.y - 1, 2, 2);
+          }
+        }
+      }
+    }
+    if (V < 5) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let u = 3; u < U; u += 6) strokePts([s.map(u - 0.8, V - 0.12), s.map(u + 0.8, V - 0.12)], 'hsla(45, 95%, 70%, 0.85)', 2.4);
+      ctx.restore();
+    }
+  }
+
+  function wallTile(s) {
+    const { U, V } = s;
+    wallBase(s, hsla(195, 18, 70, 1), hsla(195, 14, 78, 1));
+    const t = U < 6 ? 0.15 : 0.3;
+    ctx.beginPath();
+    for (let u = 0; u <= U + 1e-3; u += t) {
+      const a = P(...s.map(u, 0));
+      const b = P(...s.map(u, V));
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+    for (let v = 0; v <= V + 1e-3; v += t) {
+      const a = P(...s.map(0, v));
+      const b = P(...s.map(U, v));
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    fillPts(lq(s, 0, V * 0.42, U, V * 0.42 + t), hsla(200, 60, 45, 0.9));
+  }
+
+  function wallMetal(s) {
+    const { U, V } = s;
+    const pb = P(...s.map(0, 0));
+    const pt = P(...s.map(U, V));
+    const g = ctx.createLinearGradient(pb.x, pb.y, pt.x, pt.y);
+    g.addColorStop(0, hsla(210, 14, 22, 1));
+    g.addColorStop(0.45, hsla(210, 18, 46, 1));
+    g.addColorStop(0.55, hsla(210, 22, 62, 1));
+    g.addColorStop(1, hsla(212, 14, 24, 1));
+    fillPts(s.quad, g);
+    const pw = 1.5;
+    const ph = 1.0;
+    for (let v = 0; v < V - 1e-3; v += ph) {
+      strokePts([s.map(0, v), s.map(U, v)], 'rgba(15, 23, 42, 0.6)', 1.2);
+      for (let u = 0; u < U - 1e-3; u += pw) {
+        strokePts([s.map(u, v), s.map(u, Math.min(V, v + ph))], 'rgba(15, 23, 42, 0.5)', 1);
+        for (const k of [0.12, 0.88]) {
+          const q = P(...s.map(u + 0.12, v + ph * k));
+          if (q.visible) {
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+            ctx.beginPath();
+            ctx.arc(q.x, q.y, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+  }
+
+  function wallRock(s) {
+    const { U, V } = s;
+    wallBase(s, hsla(24, 30, 6, 1), hsla(26, 32, 14, 1));
+    const rng = mulberry32(s.id.length * 53 + 19);
+    const n = Math.min(240, Math.round(U * V * 1.4));
+    for (let i = 0; i < n; i++) {
+      const u = rng() * U;
+      const v = rng() * V;
+      const r = 0.3 + rng() * 0.9;
+      const pts = [];
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + rng() * 0.6;
+        pts.push(s.map(Math.max(0, Math.min(U, u + Math.cos(a) * r)), Math.max(0, Math.min(V, v + Math.sin(a) * r * 0.7))));
+      }
+      fillPts(pts, hsla(22 + rng() * 10, 28, 9 + rng() * 12, 0.9));
+    }
+  }
+
+  function wallEarth(s) {
+    const { U, V } = s;
+    wallBase(s, hsla(120, 30, 6, 1), hsla(110, 34, 12, 1));
+    const rng = mulberry32(s.id.length * 71 + 5);
+    for (let u = 0.3; u < U; u += 0.9 + rng() * 1.4) {
+      const h = V * (0.35 + rng() * 0.5);
+      fillPts([s.map(u - 0.6, 0), s.map(u + 0.6, 0), s.map(u, h)], hsla(130 + rng() * 20, 38, 10 + rng() * 8, 1));
+    }
+  }
+
+  function wallOpen(s) {
+    ctx.save();
+    ctx.setLineDash([3, 6]);
+    strokePts(s.quad, 'rgba(148, 163, 184, 0.28)', 1, true);
+    ctx.restore();
+  }
+
+  function drawWallMaterial(s, rays) {
+    const m = SURFACE_MATS[STAGE_STATE.surf[SID[s.id]]].id;
+    switch (m) {
+      case 'drape': wallChamber(s); break;
+      case 'stone': wallCathedral(s, s.id === 'left' || s.id === 'right' ? rays : null); break;
+      case 'panel': wallStudio(s); break;
+      case 'foam': wallBooth(s); break;
+      case 'glass': wallGlass(s); break;
+      case 'concrete': wallConcrete(s); break;
+      case 'tile': wallTile(s); break;
+      case 'metal': wallMetal(s); break;
+      case 'rock': wallRock(s); break;
+      case 'earth': wallEarth(s); break;
+      case 'open': wallOpen(s); return false;
+      default: wallWoodHall(s);
+    }
+    return true;
+  }
+
   function drawFloorSurface(s) {
-    const mat = STAGE_STATE.material;
+    const fm = SURFACE_MATS[STAGE_STATE.surf[SID.floor]].id;
+    const LEGACY = { wood: 0, stone: 2, panel: 3, concrete: 3, foam: 4, drape: 4 };
+    const mat = LEGACY[fm] ?? -1;
     const { depth: d, width: w } = STAGE_STATE;
     const hw = w * 0.5;
-    const rng = mulberry32(1234 + mat);
-    if (mat === 0 || mat === 1) {
+    const rng = mulberry32(1234 + Math.max(0, mat) + fm.length * 17);
+    if (mat === -1) {
+      drawFloorExtra(s, fm, rng);
+    } else if (mat === 0 || mat === 1) {
       const bw = mat === 0 ? 0.2 : 0.24;
       const lo = mat === 0 ? 1.4 : 0.8;
       const span = mat === 0 ? 1.6 : 0.5;
@@ -1435,7 +1603,7 @@
       const t = 2.2;
       for (let x = 0; x < d - 1e-3; x += t) {
         for (let y = -hw; y < hw - 1e-3; y += t) {
-          fillPts([[x, y, 0], [Math.min(d, x + t), y, 0], [Math.min(d, x + t), Math.min(hw, y + t), 0], [x, Math.min(hw, y + t), 0]], hsla(195, 7, 15 + rng() * 4, 1));
+          fillPts([[x, y, 0], [Math.min(d, x + t), y, 0], [Math.min(d, x + t), Math.min(hw, y + t), 0], [x, Math.min(hw, y + t), 0]], fm === 'concrete' ? hsla(30, 5, 20 + rng() * 6, 1) : hsla(195, 7, 15 + rng() * 4, 1));
         }
       }
       ctx.beginPath();
@@ -1455,7 +1623,8 @@
       ctx.lineWidth = 1;
       ctx.stroke();
     } else {
-      fillPts(s.quad, hsla(266, 22, 12, 1));
+      const fh = fm === 'drape' ? 350 : 266;
+      fillPts(s.quad, hsla(fh, 30, 12, 1));
       for (let i = 0; i < 900; i++) {
         const p = P(rng() * d, (rng() - 0.5) * w, 0);
         ctx.fillStyle = rng() < 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(200,170,255,0.06)';
@@ -1476,22 +1645,58 @@
     }
   }
 
+  function drawFloorExtra(s, fm, rng) {
+    const { depth: d, width: w } = STAGE_STATE;
+    const hw = w * 0.5;
+    const quad = (x0, y0, x1, y1, col) => fillPts([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]], col);
+    if (fm === 'tile' || fm === 'glass') {
+      const t = fm === 'tile' ? (w < 6 ? 0.3 : 0.6) : 1.5;
+      for (let x = 0; x < d - 1e-3; x += t) {
+        for (let y = -hw; y < hw - 1e-3; y += t) {
+          const k = (Math.round(x / t) + Math.round((y + hw) / t)) % 2;
+          const col = fm === 'tile' ? hsla(200, 10, (k ? 72 : 80) + rng() * 4, 1) : hsla(195, 55, (k ? 16 : 21) + rng() * 3, 1);
+          quad(x, y, Math.min(d, x + t), Math.min(hw, y + t), col);
+        }
+      }
+      if (fm === 'glass') strokePts(s.quad, 'rgba(165, 243, 252, 0.4)', 1.2, true);
+    } else if (fm === 'metal') {
+      fillPts(s.quad, hsla(212, 12, 30, 1));
+      for (let x = 0.3; x < d; x += 0.6) {
+        for (let y = -hw + 0.3; y < hw; y += 0.6) {
+          const o = (Math.round(x / 0.6) % 2) * 0.3;
+          strokePts([[x - 0.12, y + o - 0.05, 0], [x + 0.12, y + o + 0.05, 0]], 'rgba(203, 213, 225, 0.4)', 1.4);
+        }
+      }
+    } else if (fm === 'rock') {
+      fillPts(s.quad, hsla(24, 28, 9, 1));
+      for (let i = 0; i < Math.min(500, d * w); i++) {
+        const x = rng() * d;
+        const y = (rng() - 0.5) * w;
+        const r = 0.25 + rng() * 0.8;
+        quad(Math.max(0, x - r), Math.max(-hw, y - r * 0.7), Math.min(d, x + r), Math.min(hw, y + r * 0.7), hsla(24 + rng() * 12, 26, 8 + rng() * 12, 0.9));
+      }
+    } else if (fm === 'earth') {
+      fillPts(s.quad, hsla(110, 40, 11, 1));
+      for (let i = 0; i < 1400; i++) {
+        const p = P(rng() * d, (rng() - 0.5) * w, 0);
+        ctx.fillStyle = hsla(95 + rng() * 40, 55, 18 + rng() * 22, 0.7);
+        ctx.fillRect(p.x, p.y, 1.4, 2.2);
+      }
+    } else {
+      fillPts(s.quad, 'rgba(15, 23, 42, 0.6)');
+    }
+  }
+
   function drawShell() {
     const mat = ROOM_MATERIALS[STAGE_STATE.material] || ROOM_MATERIALS[0];
     const walls = F.surfs.filter((s) => s.far && s.id !== 'floor').sort((a, b) => b.camDist - a.camDist);
     const rays = [];
     for (const s of walls) {
       if (s.id === 'ceil') {
-        fillPts(s.quad, 'rgba(8, 11, 20, 0.55)');
+        if (SURFACE_MATS[STAGE_STATE.surf[SID.ceil]].id !== 'open') fillPts(s.quad, 'rgba(8, 11, 20, 0.55)');
         continue;
       }
-      switch (STAGE_STATE.material) {
-        case 1: wallChamber(s); break;
-        case 2: wallCathedral(s, s.id === 'left' || s.id === 'right' ? rays : null); break;
-        case 3: wallStudio(s); break;
-        case 4: wallBooth(s); break;
-        default: wallWoodHall(s);
-      }
+      if (!drawWallMaterial(s, rays)) continue;
       // light falloff toward the top of the wall
       const pb = P(...s.map(s.U * 0.5, 0));
       const pt = P(...s.map(s.U * 0.5, s.V));
@@ -1507,7 +1712,7 @@
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const s of walls) {
-      if (s.id === 'ceil') continue;
+      if (s.id === 'ceil' || SURFACE_MATS[STAGE_STATE.surf[SID[s.id]]].id === 'open') continue;
       strokePts([s.quad[3], s.quad[2]], mat.accentHex + '70', 1.4);
       strokePts([s.quad[0], s.quad[1]], mat.accentHex + '30', 1);
     }
@@ -1632,16 +1837,24 @@
     ctx.globalCompositeOperation = 'lighter';
     for (const s of F.surfs) {
       if (!s.far || s.id === 'ceil') continue;
+      const rf = reflOf(SID[s.id]);
+      const sm = SURFACE_MATS[STAGE_STATE.surf[SID[s.id]]];
       ctx.save();
       screenPath(s.pq);
       ctx.clip();
       for (const wf of wavefronts) {
         const dp = planeDist(wf, s);
         if (wf.r <= dp) continue;
+        if (wf.prevR !== undefined && wf.prevR <= dp) surfHits[SID[s.id]] = Math.max(surfHits[SID[s.id]], wf.strength);
         const rr = Math.sqrt(wf.r * wf.r - dp * dp);
         const life = 1 - wf.r / wf.maxR;
         const fresh = Math.max(0, 1 - (wf.r - dp) / 2.2);
-        const a = Math.min(1, life * life * wf.strength * (0.4 + fresh * 0.8));
+        const a = Math.min(1, life * life * wf.strength * (0.4 + fresh * 0.8)) * (0.12 + 0.95 * rf * rf);
+        if (fresh > 0) {
+          // the boundary itself lights up in its own colour, as bright as it reflects
+          glowAt(s.plane === 'x' ? s.c : wf.x, s.plane === 'y' ? s.c : wf.y, s.plane === 'z' ? s.c : wf.z,
+            1.2 + rr * 1.6, hsla(sm.hue, 85, 62, 0.42 * fresh * life * rf * rf * wf.strength), hsla(sm.hue, 85, 50, 0));
+        }
         let cx = wf.x;
         let cy = wf.y;
         let cz = wf.z;
@@ -1675,8 +1888,6 @@
 
   function drawShells() {
     if (!wavefronts.length) return;
-    const mat = ROOM_MATERIALS[STAGE_STATE.material] || ROOM_MATERIALS[0];
-    const refl = Math.sqrt(Math.max(0, 1 - mat.abs[1]));
     ctx.save();
     screenPath(F.hull);
     ctx.clip();
@@ -1706,7 +1917,7 @@
         const pi = P(im.x, im.y, im.z);
         if (!pi.visible) continue;
         const Ri = wf.r * pi.scale;
-        const ai = a * refl * 0.55 * Math.min(1, (wf.r - im.dp) / 1.5);
+        const ai = a * Math.pow(reflOf(SID[im.id]), 2) * 0.75 * Math.min(1, (wf.r - im.dp) / 1.5);
         ctx.strokeStyle = IMAGE_COLORS[im.id];
         ctx.globalAlpha = 0.12 * ai;
         ctx.lineWidth = 6;
@@ -2049,7 +2260,7 @@
       ctx.restore();
     }
     const pTop = P(S.sx, S.sy, z0 + Hm);
-    chip(inst.name.toUpperCase(), pTop.x, Math.min(pTop.y, pB.y - Hs) - 16, F.hue);
+    if (!ghostPass) chip(forgeLabel(inst), pTop.x, Math.min(pTop.y, pB.y - Hs) - 16, F.hue);
   }
 
   function drawMicSpace(dt) {
@@ -2307,7 +2518,7 @@
     drawMultipoleLobes(cw, ch, S.energy);
     ctx.restore();
     const objs = [
-      { d: P(S.sx, S.sy, S.sz).depth, f: () => drawInstrumentSpace(S.energy) },
+      { d: P(S.sx, S.sy, S.sz).depth, f: () => drawInstrumentWithForge(S.energy) },
       { d: P(S.mx, S.my, S.mz).depth, f: () => drawMicSpace(dt) },
     ].sort((a, b) => b.d - a.d);
     objs.forEach((o) => o.f());
@@ -2315,6 +2526,695 @@
     drawMotes(dt);
     drawNearGlass();
     drawPost(cw, ch);
+    drawSurfaceBadges(dt);
+    drawForgePad(S.time);
+  }
+
+  // ==================== SURFACE BADGES, MATERIAL PICKER, WALKING ====================
+  const surfHits = [0, 0, 0, 0, 0, 0];
+  let hoverSurf = -1;
+  let pickerSid = -1;
+  let pickerAll = false;
+  projectedHandles.surf = [];
+
+  // Symbolic mini-glyph for a material (used on the in-room badges and in the picker).
+  function drawMatGlyph(g, id, x, y, r) {
+    const m = SURFACE_MATS[MAT[id]];
+    g.save();
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.clip();
+    const bg = g.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.1, x, y, r * 1.1);
+    bg.addColorStop(0, hsla(m.hue, id === 'tile' || id === 'metal' ? 20 : 70, id === 'open' ? 22 : 52, 1));
+    bg.addColorStop(1, hsla(m.hue, id === 'tile' || id === 'metal' ? 14 : 60, id === 'open' ? 6 : 18, 1));
+    g.fillStyle = bg;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+    g.strokeStyle = 'rgba(0,0,0,0.45)';
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    g.lineWidth = Math.max(1, r * 0.09);
+    const L = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x + x0 * r, y + y0 * r); g.lineTo(x + x1 * r, y + y1 * r); g.stroke(); };
+    switch (id) {
+      case 'wood': for (const u of [-0.5, -0.15, 0.2, 0.55]) L(u, -1, u, 1); break;
+      case 'drape':
+        g.beginPath();
+        for (const u of [-0.6, -0.2, 0.2, 0.6]) { g.moveTo(x + u * r, y - r); g.quadraticCurveTo(x + (u + 0.15) * r, y, x + u * r, y + r); }
+        g.stroke(); break;
+      case 'stone': case 'concrete':
+        for (const v of [-0.45, 0, 0.45]) L(-1, v, 1, v);
+        for (const [u, v] of [[-0.3, -0.22], [0.35, -0.22], [0, 0.22], [-0.65, 0.22], [0.65, 0.22], [-0.3, 0.66], [0.35, 0.66]]) L(u, v - 0.22, u, v + 0.22);
+        break;
+      case 'panel': case 'tile':
+        for (const u of [-0.5, 0, 0.5]) { L(u, -1, u, 1); L(-1, u, 1, u); }
+        break;
+      case 'foam':
+        for (const [u, v] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [0, 0]]) {
+          g.beginPath(); g.moveTo(x + (u - 0.3) * r, y + (v + 0.25) * r); g.lineTo(x + u * r, y + (v - 0.3) * r); g.lineTo(x + (u + 0.3) * r, y + (v + 0.25) * r); g.closePath(); g.fill();
+        }
+        break;
+      case 'glass':
+        g.strokeStyle = 'rgba(255,255,255,0.75)';
+        L(-0.7, 0.3, -0.1, -0.6); L(-0.35, 0.65, 0.25, -0.25); break;
+      case 'metal':
+        for (const [u, v] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) { g.beginPath(); g.arc(x + u * r, y + v * r, r * 0.12, 0, Math.PI * 2); g.fill(); }
+        L(-1, 0, 1, 0); break;
+      case 'rock':
+        g.fillStyle = 'rgba(0,0,0,0.35)';
+        g.beginPath(); g.moveTo(x - 0.8 * r, y + 0.3 * r); g.lineTo(x - 0.3 * r, y - 0.5 * r); g.lineTo(x + 0.4 * r, y - 0.3 * r); g.lineTo(x + 0.8 * r, y + 0.4 * r); g.closePath(); g.fill(); break;
+      case 'earth':
+        g.strokeStyle = 'rgba(220,252,231,0.6)';
+        for (const u of [-0.5, -0.1, 0.3, 0.65]) L(u, 0.8, u + 0.12, -0.2);
+        break;
+      case 'open':
+        g.fillStyle = 'rgba(226,232,240,0.85)';
+        for (const [u, v, s] of [[-0.4, -0.3, 0.09], [0.35, -0.5, 0.06], [0.1, 0.3, 0.11], [-0.55, 0.45, 0.05], [0.6, 0.2, 0.05]]) { g.beginPath(); g.arc(x + u * r, y + v * r, r * s, 0, Math.PI * 2); g.fill(); }
+        break;
+      default: break;
+    }
+    g.restore();
+  }
+
+  function badgeAnchor(sid) {
+    const { width: w, depth: d, height: h } = STAGE_STATE;
+    const hw = w * 0.5;
+    switch (sid) {
+      case 0: return [d * 0.86, hw * 0.72, 0.02];
+      case 1: return [d * 0.5, 0, h];
+      case 2: return [d * 0.5, hw, h * 0.6];
+      case 3: return [d * 0.5, -hw, h * 0.6];
+      case 4: return [0, 0, h * 0.6];
+      default: return [d, 0, h * 0.6];
+    }
+  }
+
+  function drawSurfaceBadges(dt) {
+    const out = [];
+    const order = [0, 1, 2, 3, 4, 5].map((sid) => ({ sid, p: P(...badgeAnchor(sid)) })).filter((o) => o.p.visible).sort((a, b) => b.p.depth - a.p.depth);
+    for (const { sid, p } of order) {
+      surfHits[sid] *= Math.exp(-dt * 2.6);
+      const sm = SURFACE_MATS[STAGE_STATE.surf[sid]];
+      const rf = reflOf(sid);
+      const surf = F.surfs.find((s) => SID[s.id] === sid);
+      const near = surf && !surf.far && sid !== 0;
+      const hot = surfHits[sid];
+      const hov = hoverSurf === sid || pickerSid === sid;
+      const r = (near ? 10 : 12.5) + (hov ? 3 : 0) + hot * 3 * rf;
+      ctx.save();
+      ctx.globalAlpha = near && !hov ? 0.62 : 1;
+      if (hot > 0.02) {
+        const g = ctx.createRadialGradient(p.x, p.y, r, p.x, p.y, r * (2.2 + hot * 2));
+        g.addColorStop(0, hsla(sm.hue, 90, 65, 0.45 * hot * rf));
+        g.addColorStop(1, hsla(sm.hue, 90, 60, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * (2.2 + hot * 2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(4, 7, 15, 0.82)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2);
+      ctx.fill();
+      drawMatGlyph(ctx, sm.id, p.x, p.y, r - 1.5);
+      // reflection-strength ring: rainbow arc, full circle = mirror
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r + 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      if (rf > 0.005) {
+        let st = hsla(sm.hue, 90, 66, 1);
+        if (ctx.createConicGradient) {
+          st = ctx.createConicGradient(-Math.PI / 2, p.x, p.y);
+          for (let k = 0; k <= 6; k++) st.addColorStop(k / 6, hsla(k * 60 + 10, 95, 64, 1));
+        }
+        ctx.strokeStyle = st;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + 2.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rf * rf);
+        ctx.stroke();
+      }
+      ctx.restore();
+      out.push({ sid, x: p.x, y: p.y, r: r + 6 });
+    }
+    projectedHandles.surf = out;
+  }
+
+  function surfAt(x, y) {
+    let best = -1;
+    let bd = 1e9;
+    for (const h of projectedHandles.surf || []) {
+      const d = Math.hypot(x - h.x, y - h.y);
+      if (d <= h.r && d < bd) { bd = d; best = h.sid; }
+    }
+    return best;
+  }
+
+  let pickerEl = null;
+  function closePicker() {
+    if (pickerEl) pickerEl.classList.remove('open');
+    pickerSid = -1;
+  }
+  function setSurface(sid, mi) {
+    const targets = pickerAll ? [0, 1, 2, 3, 4, 5] : [sid];
+    for (const t of targets) {
+      STAGE_STATE.surf[t] = mi;
+      surfHits[t] = 1;
+    }
+    markCustomRoom();
+    syncStageToWasm();
+    spawnWavefront(0.9);
+    refreshPicker();
+  }
+  function refreshPicker() {
+    if (!pickerEl || pickerSid < 0) return;
+    pickerEl.querySelectorAll('.s3-swatch').forEach((b) => b.classList.toggle('active', Number(b.dataset.mat) === STAGE_STATE.surf[pickerSid]));
+    pickerEl.querySelector('.s3-pick-all').classList.toggle('active', pickerAll);
+  }
+  function openPicker(sid, x, y) {
+    const host = canvas.parentElement;
+    if (!pickerEl) {
+      pickerEl = document.createElement('div');
+      pickerEl.className = 's3-picker';
+      pickerEl.innerHTML = '<div class="s3-pick-grid"></div><div class="s3-pick-foot"><button class="s3-pick-all" title="Apply to every surface"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l9 5v10l-9 5-9-5V7z M12 12l9-5 M12 12v10 M12 12L3 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button><span class="s3-pick-surf"></span></div>';
+      const grid = pickerEl.querySelector('.s3-pick-grid');
+      SURFACE_MATS.forEach((m, i) => {
+        const b = document.createElement('button');
+        b.className = 's3-swatch';
+        b.dataset.mat = String(i);
+        b.title = m.name;
+        const cv = document.createElement('canvas');
+        cv.width = 72;
+        cv.height = 72;
+        const g = cv.getContext('2d');
+        drawMatGlyph(g, m.id, 36, 36, 32);
+        const bar = document.createElement('i');
+        const rr = Math.sqrt(Math.max(0, 1 - m.abs[1]));
+        bar.style.setProperty('--refl', (rr * rr * 100).toFixed(0) + '%');
+        b.append(cv, bar);
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSurface(pickerSid, i);
+        });
+        grid.appendChild(b);
+      });
+      pickerEl.querySelector('.s3-pick-all').addEventListener('click', (e) => {
+        e.stopPropagation();
+        pickerAll = !pickerAll;
+        refreshPicker();
+      });
+      pickerEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+      host.appendChild(pickerEl);
+      document.addEventListener('pointerdown', (e) => {
+        if (pickerEl && pickerEl.classList.contains('open') && !pickerEl.contains(e.target) && e.target !== canvas) closePicker();
+      });
+    }
+    pickerSid = sid;
+    const names = ['Floor', 'Ceiling', 'Left wall', 'Right wall', 'Back wall', 'Front wall'];
+    const glyphs = ['▁', '▔', '▏', '▕', '▣', '□'];
+    pickerEl.querySelector('.s3-pick-surf').textContent = glyphs[sid];
+    pickerEl.querySelector('.s3-pick-surf').title = names[sid];
+    const hostR = host.getBoundingClientRect();
+    const canR = canvas.getBoundingClientRect();
+    const px = canR.left - hostR.left + x;
+    const py = canR.top - hostR.top + y;
+    pickerEl.style.left = Math.max(8, Math.min(hostR.width - 246, px + 22)) + 'px';
+    pickerEl.style.top = Math.max(56, Math.min(hostR.height - 220, py - 70)) + 'px';
+    pickerEl.classList.add('open');
+    refreshPicker();
+  }
+
+  function markCustomRoom() {
+    const exact = ROOM_MATERIALS.find((r) => r.surf.every((m, i) => m === STAGE_STATE.surf[i]) && r.dims[0] === STAGE_STATE.width && r.dims[1] === STAGE_STATE.depth && r.dims[2] === STAGE_STATE.height);
+    document.querySelectorAll('#stage3dMaterialPills .stage3d-chip').forEach((c) => c.classList.toggle('active', !!exact && Number(c.dataset.idx) === exact.idx));
+  }
+
+  // Invert the projection onto the floor plane by local search (used for double-click teleport).
+  function screenToFloor(x, y) {
+    const { width: w, depth: d } = STAGE_STATE;
+    let best = null;
+    let bd = 1e9;
+    for (let i = 0; i <= 24; i++) {
+      for (let j = 0; j <= 24; j++) {
+        const wx = (i / 24) * d;
+        const wy = (j / 24 - 0.5) * w;
+        const p = P(wx, wy, 0);
+        const dd = Math.hypot(p.x - x, p.y - y);
+        if (p.visible && dd < bd) { bd = dd; best = [wx, wy]; }
+      }
+    }
+    if (!best) return null;
+    let step = Math.max(d, w) / 24;
+    for (let it = 0; it < 18; it++) {
+      let moved = false;
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const c = [best[0] + ax * step, best[1] + ay * step];
+        const p = P(c[0], c[1], 0);
+        const dd = Math.hypot(p.x - x, p.y - y);
+        if (dd < bd) { bd = dd; best = c; moved = true; }
+      }
+      if (!moved) step *= 0.5;
+    }
+    return bd < 40 ? best : null;
+  }
+
+  const keysDown = new Set();
+  let walkSource = false;
+  const WALK_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e', 'r', 'f'];
+  function stageActive() {
+    const v = document.getElementById('view-stage3d');
+    return !!(v && v.classList.contains('active'));
+  }
+  function bindWalking() {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && pickerSid >= 0) { closePicker(); e.stopImmediatePropagation(); return; }
+      if (!stageActive() || e.altKey || e.metaKey || e.ctrlKey || (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'))) return;
+      const k = e.key.toLowerCase();
+      if (WALK_KEYS.includes(k)) {
+        keysDown.add(k);
+        walkSource = e.shiftKey;
+        e.preventDefault();
+      }
+    }, true);
+    window.addEventListener('keyup', (e) => {
+      keysDown.delete(e.key.toLowerCase());
+      if (e.key === 'Shift') walkSource = false;
+    });
+    window.addEventListener('blur', () => keysDown.clear());
+  }
+  function walk(dt) {
+    if (!keysDown.size) return;
+    const S = STAGE_STATE;
+    const k = (a, b) => (keysDown.has(a) || keysDown.has(b) ? 1 : 0);
+    const fwd = k('w', 'arrowup') - k('s', 'arrowdown');
+    const side = k('d', 'arrowright') - k('a', 'arrowleft');
+    const up = k('r', 'r') - k('f', 'f');
+    const turn = k('e', 'e') - k('q', 'q');
+    if (turn) S.targetCamYaw += turn * dt * 1.4;
+    if (!fwd && !side && !up) return;
+    const sy = Math.sin(S.camYaw);
+    const cy = Math.cos(S.camYaw);
+    const speed = Math.max(2.2, Math.hypot(S.width, S.depth) * 0.16);
+    const dx = (fwd * -sy + side * cy) * speed * dt;
+    const dy = (fwd * -cy - side * sy) * speed * dt;
+    const hw = S.width * 0.5 - 0.45;
+    if (walkSource) {
+      S.sx = Math.max(0.45, Math.min(S.depth - 0.45, S.sx + dx));
+      S.sy = Math.max(-hw, Math.min(hw, S.sy + dy));
+      S.sz = Math.max(0.25, Math.min(S.height - 0.5, S.sz + up * dt * 2));
+    } else {
+      S.mx = Math.max(0.45, Math.min(S.depth - 0.45, S.mx + dx));
+      S.my = Math.max(-hw, Math.min(hw, S.my + dy));
+      S.mz = Math.max(0.3, Math.min(S.height - 0.3, S.mz + up * dt * 2));
+    }
+    syncStageToWasm();
+  }
+
+  // ==================== HYBRID FORGE ====================
+  const FORGE = { on: false, b: PMS_CATALOG.find((i) => i.id === 'tenor_sax') || PMS_CATALOG[0], morph: 0.5, fuse: 0.0, ring: 0.0, shift: 0 };
+  function sendForge() {
+    send({ type: 'forge', on: FORGE.on, morph: FORGE.morph, fuse: FORGE.fuse, ring: FORGE.ring, shift: FORGE.shift });
+  }
+  function sendForgeProgram() {
+    send({ type: 'pmsBProgram', index: FORGE.b.idx });
+    send({ type: 'pmsBCc', cc: 11, val: Math.round(STAGE_STATE.expr * 127) });
+    send({ type: 'pmsBCc', cc: 74, val: Math.round(STAGE_STATE.bright * 127) });
+  }
+
+  let padCanvas = null;
+  let padCtx = null;
+  function atlasThumb(g, inst, x, y, maxW, maxH, alpha) {
+    const rect = inst && ATLAS_RECTS[inst.id];
+    if (!rect || !atlasReady) return;
+    const [ax, ay, aw, ah] = rect;
+    const k = Math.min(maxW / aw, maxH / ah);
+    g.save();
+    g.globalAlpha = alpha;
+    g.drawImage(ATLAS_IMG, ax, ay, aw, ah, x - (aw * k) / 2, y - (ah * k) / 2, aw * k, ah * k);
+    g.restore();
+  }
+  function drawForgePad(t) {
+    if (!padCanvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = padCanvas.clientWidth;
+    const H = padCanvas.clientHeight;
+    if (!W || !H) return;
+    if (padCanvas.width !== Math.round(W * dpr)) { padCanvas.width = Math.round(W * dpr); padCanvas.height = Math.round(H * dpr); }
+    const g = padCtx;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, 'rgba(40, 22, 6, 0.95)');
+    bg.addColorStop(0.5, 'rgba(8, 10, 22, 0.98)');
+    bg.addColorStop(1, 'rgba(4, 30, 40, 0.95)');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    g.lineWidth = 1;
+    for (let i = 1; i < 8; i++) {
+      g.beginPath(); g.moveTo((W * i) / 8, 0); g.lineTo((W * i) / 8, H); g.stroke();
+      g.beginPath(); g.moveTo(0, (H * i) / 8); g.lineTo(W, (H * i) / 8); g.stroke();
+    }
+    const on = FORGE.on;
+    atlasThumb(g, STAGE_STATE.instrument, W * 0.17, H * 0.8, W * 0.3, H * 0.28, on ? 0.25 + 0.55 * (1 - FORGE.morph) : 0.5);
+    atlasThumb(g, FORGE.b, W * 0.83, H * 0.8, W * 0.3, H * 0.28, on ? 0.25 + 0.55 * FORGE.morph : 0.2);
+    // waveforms: live from the worklet, or a sketch of the blend when silent
+    const A = api();
+    const live = on && A && A.TELEM && A.TELEM.forge && STAGE_STATE.energy > 0.002 ? A.TELEM.forge : null;
+    const N = 160;
+    const wav = (k) => {
+      const out = new Float32Array(N);
+      if (live) {
+        const src = live[k];
+        let pk = 1e-4;
+        for (let i = 0; i < src.length; i++) pk = Math.max(pk, Math.abs(src[i]));
+        for (let i = 0; i < N; i++) out[i] = src[Math.floor((i / N) * src.length)] / pk;
+        return out;
+      }
+      for (let i = 0; i < N; i++) {
+        const ph = (i / N) * Math.PI * 4 + t * 1.3;
+        const a = Math.sin(ph) * 0.7 + Math.sin(ph * 2) * 0.25 * STAGE_STATE.bright;
+        const b = (((ph / Math.PI) % 2) - 1) * 0.6 + Math.sin(ph * 3) * 0.2;
+        out[i] = k === 'a' ? a : k === 'b' ? b : (a * Math.cos(FORGE.morph * 1.5708) + b * Math.sin(FORGE.morph * 1.5708)) * (1 - FORGE.fuse * 0.4) + Math.sin(ph * 5) * 0.3 * FORGE.fuse + a * b * FORGE.ring;
+      }
+      return out;
+    };
+    const trace = (arr, y0, amp, style, lw) => {
+      g.beginPath();
+      for (let i = 0; i < N; i++) {
+        const x = (i / (N - 1)) * W;
+        const y = y0 - arr[i] * amp;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.strokeStyle = style;
+      g.lineWidth = lw;
+      g.stroke();
+    };
+    trace(wav('a'), H * 0.24, H * 0.1, 'rgba(251, 191, 36, 0.55)', 1.2);
+    trace(wav('b'), H * 0.24, H * 0.1, 'rgba(56, 189, 248, 0.55)', 1.2);
+    const rb = g.createLinearGradient(0, 0, W, 0);
+    for (let k = 0; k <= 6; k++) rb.addColorStop(k / 6, hsla((k * 55 + t * 40) % 360, 95, 64, 1));
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const h = wav('h');
+    trace(h, H * 0.52, H * 0.2, rb, 5);
+    g.globalAlpha = 0.25;
+    trace(h, H * 0.52, H * 0.2, rb, 12);
+    g.restore();
+    trace(h, H * 0.52, H * 0.2, 'rgba(255,255,255,0.85)', 1);
+    // puck: X = morph (A → B), Y = fuse (blend ↑ body swap)
+    const px = FORGE.morph * W;
+    const py = (1 - FORGE.fuse) * H;
+    const pg = g.createRadialGradient(px, py, 0, px, py, 26);
+    pg.addColorStop(0, on ? 'rgba(255,255,255,0.95)' : 'rgba(148,163,184,0.6)');
+    pg.addColorStop(0.3, on ? hsla(30 + FORGE.morph * 170, 95, 62, 0.8) : 'rgba(100,116,139,0.4)');
+    pg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = pg;
+    g.beginPath();
+    g.arc(px, py, 26, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = on ? 'rgba(255,255,255,0.9)' : 'rgba(148,163,184,0.6)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(px, py, 8 + FORGE.ring * 6, 0, Math.PI * 2);
+    g.stroke();
+    if (!on) {
+      g.fillStyle = 'rgba(2, 6, 18, 0.45)';
+      g.fillRect(0, 0, W, H);
+    }
+  }
+
+  function bindForgeUi() {
+    padCanvas = document.getElementById('s3ForgePad');
+    if (padCanvas) {
+      padCtx = padCanvas.getContext('2d');
+      let dragging = false;
+      const setFrom = (e) => {
+        const r = padCanvas.getBoundingClientRect();
+        FORGE.morph = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        FORGE.fuse = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+        if (!FORGE.on) setForgeOn(true);
+        sendForge();
+      };
+      padCanvas.addEventListener('pointerdown', (e) => { dragging = true; padCanvas.setPointerCapture(e.pointerId); setFrom(e); });
+      padCanvas.addEventListener('pointermove', (e) => dragging && setFrom(e));
+      padCanvas.addEventListener('pointerup', () => { dragging = false; });
+      padCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        FORGE.ring = Math.max(0, Math.min(1, FORGE.ring - e.deltaY * 0.0015));
+        const rg = document.getElementById('s3ForgeRing');
+        if (rg) { rg.value = String(FORGE.ring); rg.dispatchEvent(new Event('input')); }
+      }, { passive: false });
+    }
+    const tg = document.getElementById('s3ForgeToggle');
+    if (tg) tg.addEventListener('click', () => setForgeOn(!FORGE.on));
+    const selB = document.getElementById('stage3dInstSelectB');
+    if (selB) {
+      const src = document.getElementById('stage3dInstSelect');
+      selB.innerHTML = src ? src.innerHTML : '';
+      selB.value = String(FORGE.b.idx);
+      selB.addEventListener('change', () => {
+        const f = PMS_CATALOG.find((i) => i.idx === Number(selB.value));
+        if (!f) return;
+        FORGE.b = f;
+        ensurePmsAudioReady().then((ok) => ok && (sendForgeProgram(), sendForge()));
+      });
+    }
+  }
+  function setForgeOn(on) {
+    FORGE.on = on;
+    const tg = document.getElementById('s3ForgeToggle');
+    if (tg) tg.classList.toggle('active', on);
+    const card = document.getElementById('stage3dForgeCard');
+    if (card) card.classList.toggle('on', on);
+    ensurePmsAudioReady().then((ok) => ok && (sendForgeProgram(), sendForge()));
+  }
+
+  // Ghost of instrument B fading in over A as the morph moves toward B.
+  let ghostCanvas = null;
+  let ghostPass = false;
+  function forgeLabel(inst) {
+    return FORGE.on && FORGE.b.idx !== inst.idx ? `${inst.name.toUpperCase()} ⧉ ${FORGE.b.name.toUpperCase()}` : inst.name.toUpperCase();
+  }
+  function drawInstrumentWithForge(E) {
+    if (!FORGE.on || FORGE.b.idx === STAGE_STATE.instrument.idx) {
+      drawInstrumentSpace(E);
+      return;
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!ghostCanvas) ghostCanvas = document.createElement('canvas');
+    const pw = Math.round(CW * dpr);
+    const ph = Math.round(CH * dpr);
+    if (ghostCanvas.width !== pw || ghostCanvas.height !== ph) { ghostCanvas.width = pw; ghostCanvas.height = ph; }
+    const main = ctx;
+    const layer = (inst, alpha) => {
+      const gctx = ghostCanvas.getContext('2d');
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gctx.clearRect(0, 0, CW, CH);
+      const keep = STAGE_STATE.instrument;
+      const handles = { src: { ...projectedHandles.src }, yaw: { ...projectedHandles.yaw } };
+      STAGE_STATE.instrument = inst;
+      ctx = gctx;
+      ghostPass = inst !== keep;
+      try { drawInstrumentSpace(E); } finally {
+        ghostPass = false;
+        ctx = main;
+        STAGE_STATE.instrument = keep;
+      }
+      if (inst !== keep) { projectedHandles.src = handles.src; projectedHandles.yaw = handles.yaw; }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(ghostCanvas, 0, 0);
+      ctx.restore();
+    };
+    const m = FORGE.morph;
+    layer(STAGE_STATE.instrument, 1 - 0.7 * m);
+    layer(FORGE.b, 0.15 + 0.8 * m);
+  }
+
+  // ==================== DICE: random stacks & setups ====================
+  const diceHistory = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const FX_SLOTS = [
+    { slot: 1, name: 'Drive', icon: 'M13 2L4 14h6l-1 8 9-12h-6z' },
+    { slot: 2, name: 'Tube Amp', icon: 'M9 3h6v4a5 5 0 01-6 0z M8 9h8v10a4 4 0 01-8 0z M12 12v5' },
+    { slot: 4, name: 'Cabinet', icon: 'M4 3h16v18H4z M12 13m-4 0a4 4 0 108 0 4 4 0 10-8 0 M12 6.5v.1' },
+    { slot: 5, name: 'Compressor', icon: 'M4 6l5 6-5 6 M20 6l-5 6 5 6 M12 4v16' },
+    { slot: 7, name: 'Flanger', icon: 'M2 12c3-8 5 8 8 0s5 8 8 0 3-4 4-2 M2 17c3-6 5 6 8 0' },
+    { slot: 8, name: 'Modulation', icon: 'M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 4-4 5-2 M2 12c2.5 6 5 6 7.5 0' },
+    { slot: 9, name: 'Tape Echo', icon: 'M5 12m-3 0a3 3 0 106 0 3 3 0 10-6 0 M12 12m-2 0a2 2 0 104 0 2 2 0 10-4 0 M18 12m-1.3 0a1.3 1.3 0 102.6 0 1.3 1.3 0 10-2.6 0' },
+    { slot: 10, name: 'Reverb', icon: 'M4 20a8 8 0 0116 0 M7 20a5 5 0 0110 0 M10 20a2 2 0 014 0 M12 4v3 M5 7l2 2 M19 7l-2 2' },
+  ];
+
+  function snapshotSetup() {
+    const A = api();
+    const S = STAGE_STATE;
+    return {
+      stage: { width: S.width, depth: S.depth, height: S.height, material: S.material, surf: [...S.surf], bounce: S.bounce, sx: S.sx, sy: S.sy, sz: S.sz, yaw: S.yaw, endpin: S.endpin, micKind: S.micKind, mx: S.mx, my: S.my, mz: S.mz, direct: S.direct, early: S.early, late: S.late, feedback: S.feedback, expr: S.expr, bright: S.bright, wear: S.wear },
+      inst: S.instrument.idx,
+      forge: { on: FORGE.on, b: FORGE.b.idx, morph: FORGE.morph, fuse: FORGE.fuse, ring: FORGE.ring, shift: FORGE.shift },
+      fx: A ? { bypass: [...A.STATE.bypass], params: JSON.parse(JSON.stringify(A.STATE.params.slice(0, 11))) } : null,
+    };
+  }
+
+  function setRange(id, v) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = String(v);
+    el.dispatchEvent(new Event('input'));
+  }
+
+  function applySetup(snap) {
+    const S = STAGE_STATE;
+    Object.assign(S, snap.stage, { surf: [...snap.stage.surf] });
+    const inst = PMS_CATALOG.find((i) => i.idx === snap.inst) || S.instrument;
+    const sel = document.getElementById('stage3dInstSelect');
+    if (inst !== S.instrument && sel) {
+      sel.value = String(inst.idx);
+      sel.dispatchEvent(new Event('change'));
+    }
+    S.sz = snap.stage.sz;
+    for (const [id, v] of [['stage3dWidth', S.width], ['stage3dDepth', S.depth], ['stage3dHeight', S.height], ['stage3dEndpin', S.endpin], ['stage3dDirect', S.direct], ['stage3dEarly', S.early], ['stage3dLate', S.late], ['stage3dFeedback', S.feedback], ['stage3dBounce', S.bounce], ['stage3dExpr', S.expr], ['stage3dBright', S.bright], ['stage3dWear', S.wear]]) setRange(id, v);
+    document.querySelectorAll('#stage3dMicPills .stage3d-chip').forEach((c, i) => c.classList.toggle('active', i === S.micKind));
+    markCustomRoom();
+    Object.assign(FORGE, snap.forge, { b: PMS_CATALOG.find((i) => i.idx === snap.forge.b) || FORGE.b });
+    const selB = document.getElementById('stage3dInstSelectB');
+    if (selB) selB.value = String(FORGE.b.idx);
+    setRange('s3ForgeRing', FORGE.ring);
+    setRange('s3ForgeShift', FORGE.shift);
+    setForgeOn(FORGE.on);
+    const A = api();
+    if (A && snap.fx) {
+      for (let slot = 0; slot < 11; slot++) {
+        for (const [k, v] of Object.entries(snap.fx.params[slot] || {})) A.setParam(slot, Number(k), v);
+        A.setBypass(slot, !!snap.fx.bypass[slot]);
+      }
+    }
+    refreshFxStrip();
+    syncStageToWasm();
+  }
+
+  function rollFx() {
+    const A = api();
+    if (!A) return;
+    const P2 = (slot, obj) => { for (const [k, [a, b]] of Object.entries(obj)) A.setParam(slot, Number(k), rnd(a, b)); };
+    const step = () => pick([0, 0.25, 0.5, 0.75, 1]);
+    for (const s of [0, 3, 6]) A.setBypass(s, true);
+    const on = {
+      1: Math.random() < 0.3, 2: Math.random() < 0.16, 5: Math.random() < 0.5, 7: Math.random() < 0.35,
+      8: Math.random() < 0.45, 9: Math.random() < 0.5, 10: Math.random() < 0.35,
+    };
+    on[4] = on[2] && Math.random() < 0.7;
+    if (on[1]) { A.setParam(1, 0, step()); P2(1, { 1: [0.12, 0.6], 2: [0.3, 0.8], 3: [0.42, 0.55], 4: [0.5, 1] }); }
+    if (on[2]) { A.setParam(2, 0, step()); P2(2, { 1: [0.2, 0.55], 2: [0.35, 0.7], 3: [0.35, 0.7], 4: [0.35, 0.7], 5: [0.3, 0.7], 7: [0.45, 0.6] }); }
+    if (on[4]) P2(4, { 1: [0.2, 0.7], 2: [0.05, 0.3], 3: [0.6, 0.95], 4: [0.1, 0.5], 5: [0.6, 1] });
+    if (on[5]) P2(5, { 1: [0.35, 0.6], 2: [0.25, 0.5], 3: [0.15, 0.5], 4: [0.3, 0.6], 6: [0.45, 0.58], 7: [0.6, 1] });
+    if (on[7]) P2(7, { 0: [0.05, 0.6], 1: [0.35, 0.95], 2: [0.2, 0.8], 3: [0.2, 0.85], 5: [0.3, 1], 6: [0, 0.5], 7: [0.35, 0.75], 8: [0, 0.6] });
+    if (on[8]) { A.setParam(8, 0, step()); P2(8, { 1: [0.1, 0.7], 2: [0.3, 0.9], 3: [0.1, 0.6], 4: [0.3, 0.8], 5: [0.5, 1], 6: [0.3, 0.75] }); }
+    if (on[9]) { A.setParam(9, 0, step()); P2(9, { 1: [0.2, 0.8], 2: [0.2, 0.62], 3: [0, 0.6], 4: [0, 0.5], 5: [0.3, 0.7], 7: [0.15, 0.45] }); }
+    if (on[10]) { A.setParam(10, 0, step()); P2(10, { 1: [0.2, 0.8], 2: [0, 0.4], 3: [0.2, 0.7], 4: [0.3, 0.9], 5: [0, 0.6], 6: [0.15, 0.5] }); }
+    for (const s of [1, 2, 4, 5, 7, 8, 9, 10]) A.setBypass(s, !on[s]);
+  }
+
+  function rollDice() {
+    diceHistory.push(snapshotSetup());
+    if (diceHistory.length > 30) diceHistory.shift();
+    const S = STAGE_STATE;
+    // space: a named room or a fully random shell with mixed materials
+    if (Math.random() < 0.55) {
+      const r = pick(ROOM_MATERIALS);
+      S.material = r.idx;
+      [S.width, S.depth, S.height] = r.dims;
+      S.surf = [...r.surf];
+    } else {
+      const base = pick(ROOM_MATERIALS);
+      S.material = base.idx;
+      S.width = Math.round(rnd(3.5, 34) * 2) / 2;
+      S.depth = Math.round(rnd(4.5, 52) * 2) / 2;
+      S.height = Math.round(rnd(2.6, 24) * 5) / 5;
+      const pool = SURFACE_MATS.map((m, i) => i);
+      const wallMat = pick(pool.filter((i) => SURFACE_MATS[i].id !== 'earth'));
+      S.surf = [pick(pool.filter((i) => SURFACE_MATS[i].id !== 'open')), pick(pool), wallMat, Math.random() < 0.6 ? wallMat : pick(pool), Math.random() < 0.6 ? wallMat : pick(pool), Math.random() < 0.6 ? wallMat : pick(pool)];
+    }
+    S.bounce = Math.round(rnd(0.6, 1.3) * 100) / 100;
+    const hw = S.width * 0.5 - 0.5;
+    S.sx = Math.max(0.5, S.depth * rnd(0.12, 0.42));
+    S.sy = rnd(-hw, hw) * 0.6;
+    S.yaw = rnd(-1.2, 1.2);
+    S.mx = Math.min(S.depth - 0.5, S.sx + rnd(1.2, Math.max(1.5, S.depth * 0.6)));
+    S.my = rnd(-hw, hw) * 0.7;
+    S.mz = Math.min(S.height - 0.3, rnd(1.2, 3.8));
+    S.micKind = Math.floor(Math.random() * MIC_ARRAYS.length);
+    S.direct = Math.round(rnd(0.4, 1.2) * 100) / 100;
+    S.early = Math.round(rnd(0.6, 1.9) * 100) / 100;
+    S.late = Math.round(rnd(0.5, 1.9) * 100) / 100;
+    S.feedback = Math.round(rnd(0, 0.5) * 100) / 100;
+    S.expr = Math.round(rnd(0.55, 1) * 100) / 100;
+    S.bright = Math.round(rnd(0.25, 0.92) * 100) / 100;
+    S.wear = Math.round(rnd(0, 0.45) * 100) / 100;
+    const a = pick(PMS_CATALOG);
+    let b = pick(PMS_CATALOG);
+    if (b === a) b = pick(PMS_CATALOG);
+    const snap = snapshotSetup();
+    snap.inst = a.idx;
+    snap.stage.sz = naturalSourceHeight(a);
+    snap.stage.endpin = a.endpin;
+    snap.forge = { on: Math.random() < 0.72, b: b.idx, morph: rnd(0.15, 0.85), fuse: Math.random() < 0.6 ? rnd(0.2, 1) : 0, ring: Math.random() < 0.28 ? rnd(0.1, 0.6) : 0, shift: pick([0, 0, 0, 0, 12, -12, 7, -5, 5, -7, 19, 24]) };
+    applySetup(snap);
+    rollFx();
+    refreshFxStrip();
+    for (let i = 0; i < 6; i++) surfHits[i] = 1;
+    spawnWavefront(1.3);
+    const die = document.getElementById('s3Dice');
+    if (die) {
+      const face = 1 + Math.floor(Math.random() * 6);
+      die.dataset.face = String(face);
+      die.classList.remove('rolling');
+      void die.offsetWidth;
+      die.classList.add('rolling');
+      renderDieFace(die, face);
+    }
+    const undo = document.getElementById('s3Undo');
+    if (undo) undo.disabled = !diceHistory.length;
+  }
+
+  function renderDieFace(die, face) {
+    const P6 = { 1: [[12, 12]], 2: [[7, 7], [17, 17]], 3: [[7, 7], [12, 12], [17, 17]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[7, 7], [17, 7], [12, 12], [7, 17], [17, 17]], 6: [[7, 6.5], [17, 6.5], [7, 12], [17, 12], [7, 17.5], [17, 17.5]] };
+    const pips = P6[face].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.9"/>`).join('');
+    die.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30"><defs><linearGradient id="s3dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset=".35" stop-color="#fbbf24"/><stop offset=".65" stop-color="#34d399"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="rgba(6,10,22,.85)" stroke="url(#s3dg)" stroke-width="1.8"/><g fill="#f8fafc">${pips}</g></svg>`;
+  }
+
+  function undoDice() {
+    const snap = diceHistory.pop();
+    if (snap) applySetup(snap);
+    const undo = document.getElementById('s3Undo');
+    if (undo) undo.disabled = !diceHistory.length;
+  }
+
+  function buildFxStrip() {
+    const host = document.getElementById('s3FxStrip');
+    if (!host) return;
+    host.innerHTML = '';
+    for (const f of FX_SLOTS) {
+      const b = document.createElement('button');
+      b.className = 's3-fx';
+      b.dataset.slot = String(f.slot);
+      b.title = f.name;
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18"><path d="${f.icon}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i>`;
+      b.addEventListener('click', () => {
+        const A = api();
+        if (!A) return;
+        A.setBypass(f.slot, !A.STATE.bypass[f.slot]);
+        refreshFxStrip();
+      });
+      host.appendChild(b);
+    }
+    refreshFxStrip();
+    setInterval(refreshFxStrip, 700);
+  }
+  function refreshFxStrip() {
+    const A = api();
+    if (!A) return;
+    document.querySelectorAll('#s3FxStrip .s3-fx').forEach((b) => b.classList.toggle('on', !A.STATE.bypass[Number(b.dataset.slot)]));
   }
 
   window.VRIL_STAGE3D = {
@@ -2767,7 +3667,7 @@
     const top = P(S.sx, S.sy, z0 + 1.3 * sc);
     const pB = P(S.sx, S.sy, z0);
     projectedHandles.src = { x: (pB.x + top.x) / 2, y: (pB.y + top.y) / 2, r: Math.max(30, Math.min(110, Math.abs(pB.y - top.y) * 0.7)) };
-    chip(inst.name.toUpperCase(), top.x, top.y - 18, F.hue);
+    if (!ghostPass) chip(forgeLabel(inst), top.x, top.y - 18, F.hue);
   }
 
   // ==================== INTERACTIVE 3D POINTER CONTROLS ====================
@@ -2780,6 +3680,13 @@
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+      const sid = surfAt(x, y);
+      if (sid >= 0) {
+        if (pickerSid === sid) closePicker();
+        else openPicker(sid, x, y);
+        return;
+      }
+      closePicker();
       canvas.setPointerCapture(e.pointerId);
       canvas.classList.add('dragging');
 
@@ -2799,10 +3706,15 @@
     });
 
     canvas.addEventListener('pointermove', (e) => {
-      if (!dragMode) return;
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
+      if (!dragMode) {
+        hoverSurf = surfAt(x, y);
+        const onHandle = hoverSurf >= 0 || hit(x, y, projectedHandles.src) || hit(x, y, projectedHandles.mic) || hit(x, y, projectedHandles.yaw);
+        canvas.style.cursor = onHandle ? 'pointer' : '';
+        return;
+      }
       const dx = x - dragStart.x;
       const dy = y - dragStart.y;
 
@@ -2840,12 +3752,23 @@
     };
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('dblclick', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const q = screenToFloor(e.clientX - rect.left, e.clientY - rect.top);
+      if (!q) return;
+      const hw = STAGE_STATE.width * 0.5 - 0.45;
+      const tx = Math.max(0.45, Math.min(STAGE_STATE.depth - 0.45, q[0]));
+      const ty = Math.max(-hw, Math.min(hw, q[1]));
+      if (e.shiftKey) { STAGE_STATE.sx = tx; STAGE_STATE.sy = ty; } else { STAGE_STATE.mx = tx; STAGE_STATE.my = ty; }
+      syncStageToWasm();
+      spawnWavefront(0.6);
+    });
 
     canvas.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
-        STAGE_STATE.targetCamDist = Math.max(7.5, Math.min(48.0, STAGE_STATE.targetCamDist + e.deltaY * 0.015));
+        STAGE_STATE.targetCamDist = Math.max(4.5, Math.min(48.0, STAGE_STATE.targetCamDist + e.deltaY * 0.015));
       },
       { passive: false }
     );
@@ -2938,17 +3861,43 @@
     const matWrap = document.getElementById('stage3dMaterialPills');
     if (matWrap) {
       matWrap.innerHTML = '';
+      const GLYPHS = {
+        hall: 'M2 14h18 M3 14V7l8-4 8 4v7 M7 14V9 M11 14V8 M15 14V9',
+        chamber: 'M3 14V5h16v9 M3 5c3 3 5 3 8 0 3 3 5 3 8 0',
+        cathedral: 'M2 14V8l4-4 4 4v6 M12 14V6l3-4 3 4v8 M6 14v-3 M15 14v-4',
+        studio: 'M3 4h16v10H3z M6 7h4v4H6z M12 7h4v4h-4z',
+        booth: 'M5 3h12v11H5z M5 3l3 3 3-3 3 3 3-3',
+        atrium: 'M2 14V7a9 5 0 0118 0v7 M6 14V5 M11 14V3 M16 14V5',
+        garage: 'M2 5h18 M2 9h18 M2 14h18 M6 5v9 M16 5v9',
+        bath: 'M3 9h16v2a5 5 0 01-5 4H8a5 5 0 01-5-4z M5 9V4h3',
+        tank: 'M5 3h12v12H5z M5 6h12 M5 12h12 M11 3v12',
+        cave: 'M1 14c2-8 5-11 10-11s8 3 10 11 M7 14c1-3 3-5 4-5s3 2 4 5',
+        field: 'M1 14h20 M4 14l2-5 2 5 M14 14l3-7 3 7 M10 4m-1.5 0a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0',
+        tunnel: 'M2 14V8a9 6 0 0118 0v6 M7 14V10a4 3 0 018 0v4',
+      };
       ROOM_MATERIALS.forEach((m) => {
         const b = document.createElement('button');
-        b.className = 'stage3d-chip' + (m.idx === STAGE_STATE.material ? ' active' : '');
-        b.textContent = m.name;
+        b.className = 'stage3d-chip s3-room' + (m.idx === STAGE_STATE.material ? ' active' : '');
+        b.dataset.idx = String(m.idx);
+        b.style.setProperty('--room', m.accentHex);
+        b.title = `${m.name} · ${m.dims[0]}×${m.dims[1]}×${m.dims[2]} m`;
+        b.innerHTML = `<svg viewBox="0 0 22 16" width="22" height="16"><path d="${GLYPHS[m.glyph]}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${m.name}</span>`;
         b.addEventListener('click', () => {
           STAGE_STATE.material = m.idx;
           STAGE_STATE.width = m.dims[0];
           STAGE_STATE.depth = m.dims[1];
           STAGE_STATE.height = m.dims[2];
+          STAGE_STATE.surf = [...m.surf];
+          STAGE_STATE.bounce = 1;
+          const bo = document.getElementById('stage3dBounce');
+          if (bo) { bo.value = '1'; bo.dispatchEvent(new Event('input')); }
           STAGE_STATE.sx = Math.min(STAGE_STATE.sx, m.dims[1] * 0.3);
-          STAGE_STATE.mx = Math.min(STAGE_STATE.mx, m.dims[1] * 0.65);
+          STAGE_STATE.mx = Math.min(Math.max(STAGE_STATE.mx, STAGE_STATE.sx + 1.2), m.dims[1] * 0.65);
+          const hw = m.dims[0] * 0.5 - 0.45;
+          STAGE_STATE.sy = Math.max(-hw, Math.min(hw, STAGE_STATE.sy));
+          STAGE_STATE.my = Math.max(-hw, Math.min(hw, STAGE_STATE.my));
+          STAGE_STATE.mz = Math.min(STAGE_STATE.mz, m.dims[2] - 0.3);
+          for (let i = 0; i < 6; i++) surfHits[i] = 1;
           matWrap.querySelectorAll('.stage3d-chip').forEach((c) => c.classList.remove('active'));
           b.classList.add('active');
           updateRoomSliders();
@@ -2991,18 +3940,63 @@
       apply();
     };
 
+    const clampPoses = () => {
+      const S = STAGE_STATE;
+      const hw = S.width * 0.5 - 0.45;
+      S.sx = Math.min(S.sx, S.depth - 0.45);
+      S.mx = Math.min(S.mx, S.depth - 0.45);
+      S.sy = Math.max(-hw, Math.min(hw, S.sy));
+      S.my = Math.max(-hw, Math.min(hw, S.my));
+      S.mz = Math.min(S.mz, S.height - 0.3);
+      S.sz = Math.min(S.sz, S.height - 0.5);
+    };
     bindRange('stage3dWidth', 'stage3dWidthVal', (v) => `${v.toFixed(1)}m`, (v) => {
       STAGE_STATE.width = v;
+      clampPoses();
+      markCustomRoom();
       syncStageToWasm();
     });
     bindRange('stage3dDepth', 'stage3dDepthVal', (v) => `${v.toFixed(1)}m`, (v) => {
       STAGE_STATE.depth = v;
+      clampPoses();
+      markCustomRoom();
       syncStageToWasm();
     });
     bindRange('stage3dHeight', 'stage3dHeightVal', (v) => `${v.toFixed(1)}m`, (v) => {
       STAGE_STATE.height = v;
+      clampPoses();
+      markCustomRoom();
       syncStageToWasm();
     });
+    bindRange('stage3dBounce', 'stage3dBounceVal', (v) => `${Math.round(v * 100)}%`, (v) => {
+      STAGE_STATE.bounce = v;
+      syncStageToWasm();
+    });
+    bindRange('stage3dDirect', 'stage3dDirectVal', (v) => `${Math.round(v * 100)}%`, (v) => {
+      STAGE_STATE.direct = v;
+      syncStageToWasm();
+    });
+    bindRange('s3ForgeRing', 's3ForgeRingVal', (v) => `${Math.round(v * 100)}%`, (v) => {
+      FORGE.ring = v;
+      sendForge();
+    });
+    bindRange('s3ForgeShift', 's3ForgeShiftVal', (v) => (v > 0 ? `+${v}` : `${v}`), (v) => {
+      FORGE.shift = Math.round(v);
+      sendForge();
+    });
+    bindForgeUi();
+    buildFxStrip();
+    bindWalking();
+    const die = document.getElementById('s3Dice');
+    if (die) {
+      renderDieFace(die, 5);
+      die.addEventListener('click', rollDice);
+    }
+    const undo = document.getElementById('s3Undo');
+    if (undo) {
+      undo.disabled = true;
+      undo.addEventListener('click', undoDice);
+    }
     bindRange('stage3dEndpin', 'stage3dEndpinVal', (v) => `${Math.round(v * 100)}%`, (v) => {
       STAGE_STATE.endpin = v;
       syncStageToWasm();

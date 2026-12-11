@@ -257,9 +257,9 @@ pub extern "C" fn volt_stage_set_enabled(enabled: u32) {
 pub extern "C" fn volt_stage_set_room(width: f32, depth: f32, height: f32, material_idx: u32) {
     if let Some(stage) = STAGE.get_mut().as_mut() {
         stage.set_room(RoomGeometry {
-            width: width.clamp(3.0, 35.0),
-            depth: depth.clamp(4.0, 50.0),
-            height: height.clamp(2.4, 24.0),
+            width: width.clamp(3.0, 60.0),
+            depth: depth.clamp(4.0, 80.0),
+            height: height.clamp(2.4, 40.0),
             material: RoomMaterial::from_index(material_idx as usize),
         });
     }
@@ -293,6 +293,33 @@ pub extern "C" fn volt_stage_set_mix(direct: f32, early: f32, late: f32, feedbac
         stage.late_gain = late.clamp(0.0, 2.0);
         stage.room_feedback_gain = feedback.clamp(0.0, 1.0);
     }
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_set_room_size(width: f32, depth: f32, height: f32) {
+    if let Some(stage) = STAGE.get_mut().as_mut() {
+        stage.set_room_size(width.clamp(3.0, 60.0), depth.clamp(4.0, 80.0), height.clamp(2.4, 40.0));
+    }
+}
+
+/// Per-boundary material: 0 floor, 1 ceiling, 2 left, 3 right, 4 rear, 5 front.
+#[no_mangle]
+pub extern "C" fn volt_stage_set_surface(idx: u32, lo: f32, mid: f32, hi: f32) {
+    if let Some(stage) = STAGE.get_mut().as_mut() {
+        stage.set_surface_absorption(idx as usize, lo, mid, hi);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_set_bounce(k: f32) {
+    if let Some(stage) = STAGE.get_mut().as_mut() {
+        stage.set_bounce(k);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn volt_stage_rt60() -> f32 {
+    STAGE.get().as_ref().map(|s| s.rt60()).unwrap_or(0.0)
 }
 
 #[no_mangle]

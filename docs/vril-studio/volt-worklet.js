@@ -485,6 +485,104 @@ function clamp01(v) {
   return v < 0 ? 0 : (v > 1 ? 1 : v);
 }
 
+/**
+ * Hybrid Forge — two PMS physical models played together and fused into one instrument.
+ *   morph : equal-power crossfade A → B
+ *   fuse  : cross-synthesis; A's excitation (pitch, attack, bow/breath noise) is reshaped by
+ *           B's live spectral envelope across 20 log-spaced bands (A "played through" B's body)
+ *   ring  : A × B ring product for metallic, inharmonic chimeras
+ */
+const FORGE_BANDS = 20;
+class HybridForge {
+  constructor(sr) {
+    this.sr = sr;
+    this.on = false;
+    this.morph = 0.5; this.fuse = 0; this.ring = 0;
+    this.m = 0.5; this.f = 0; this.r = 0;
+    this.k = 1 - Math.exp(-1 / (0.02 * sr)); // 20 ms parameter glide
+    this.atk = 1 - Math.exp(-1 / (0.004 * sr));
+    this.rel = 1 - Math.exp(-1 / (0.07 * sr));
+    this.gk = 1 - Math.exp(-1 / (0.006 * sr));
+    this.bands = [];
+    for (let i = 0; i < FORGE_BANDS; i++) {
+      const fc = 90 * Math.pow(11000 / 90, i / (FORGE_BANDS - 1));
+      const w0 = (2 * Math.PI * fc) / sr;
+      const q = 4.2;
+      const al = Math.sin(w0) / (2 * q);
+      const a0 = 1 + al;
+      this.bands.push({
+        b0: al / a0, b2: -al / a0, a1: (-2 * Math.cos(w0)) / a0, a2: (1 - al) / a0,
+        l1: 0, l2: 0, r1: 0, r2: 0, m1: 0, m2: 0, envA: 0, envB: 0, g: 1,
+      });
+    }
+    this.scope = { a: new Float32Array(1024), b: new Float32Array(1024), h: new Float32Array(1024), w: 0 };
+  }
+
+  set(p) {
+    if (p.on !== undefined) this.on = !!p.on;
+    if (p.morph !== undefined) this.morph = Math.min(1, Math.max(0, +p.morph));
+    if (p.fuse !== undefined) this.fuse = Math.min(1, Math.max(0, +p.fuse));
+    if (p.ring !== undefined) this.ring = Math.min(1, Math.max(0, +p.ring));
+  }
+
+  process(aL, aR, bL, bR, oL, oR, n) {
+    const B = this.bands, k = this.k, atk = this.atk, rel = this.rel, gk = this.gk;
+    const sc = this.scope;
+    for (let i = 0; i < n; i++) {
+      this.m += k * (this.morph - this.m);
+      this.f += k * (this.fuse - this.f);
+      this.r += k * (this.ring - this.r);
+      const xl = aL[i], xr = aR[i], yl = bL[i], yr = bR[i];
+      const ga = Math.cos(this.m * Math.PI * 0.5), gb = Math.sin(this.m * Math.PI * 0.5);
+      let L = xl * ga + yl * gb, R = xr * ga + yr * gb;
+      if (this.f > 0.002) {
+        const ym = 0.5 * (yl + yr);
+        let fl = 0, fr = 0;
+        for (let j = 0; j < FORGE_BANDS; j++) {
+          const b = B[j];
+          const ol = b.b0 * xl + b.l1; b.l1 = -b.a1 * ol + b.l2; b.l2 = b.b2 * xl - b.a2 * ol;
+          const or = b.b0 * xr + b.r1; b.r1 = -b.a1 * or + b.r2; b.r2 = b.b2 * xr - b.a2 * or;
+          const om = b.b0 * ym + b.m1; b.m1 = -b.a1 * om + b.m2; b.m2 = b.b2 * ym - b.a2 * om;
+          const ea = Math.abs(0.5 * (ol + or)), eb = Math.abs(om);
+          b.envA += (ea > b.envA ? atk : rel) * (ea - b.envA);
+          b.envB += (eb > b.envB ? atk : rel) * (eb - b.envB);
+          const tg = Math.min(10, b.envB / (b.envA + 2e-5));
+          b.g += gk * (tg - b.g);
+          fl += ol * b.g; fr += or * b.g;
+        }
+        // the hybrid keeps A's pitch & attack but B's body; at full morph B's own sound fades back in
+        fl = fl * 1.6 * (1 - 0.5 * this.m) + yl * 0.5 * this.m;
+        fr = fr * 1.6 * (1 - 0.5 * this.m) + yr * 0.5 * this.m;
+        L += (fl - L) * this.f; R += (fr - R) * this.f;
+      }
+      if (this.r > 0.002) {
+        const p = Math.tanh(6 * (0.5 * (xl + xr)) * (0.5 * (yl + yr))) * 0.6;
+        L += (p - L) * this.r * 0.8; R += (p - R) * this.r * 0.8;
+      }
+      L = Number.isFinite(L) ? L : 0; R = Number.isFinite(R) ? R : 0;
+      oL[i] = L; oR[i] = R;
+      const w = sc.w;
+      sc.a[w] = 0.5 * (xl + xr); sc.b[w] = 0.5 * (yl + yr); sc.h[w] = 0.5 * (L + R);
+      sc.w = (w + 1) & 1023;
+    }
+  }
+
+  snapshot() {
+    const sc = this.scope, N = 384, out = { a: new Float32Array(N), b: new Float32Array(N), h: new Float32Array(N) };
+    // trigger on a rising zero-crossing of the hybrid so the waveform stands still
+    let start = (sc.w - N - 400 + 1024) & 1023;
+    for (let t = 0; t < 400; t++) {
+      const i0 = (start + t) & 1023, i1 = (start + t + 1) & 1023;
+      if (sc.h[i0] <= 0 && sc.h[i1] > 0) { start = i1; break; }
+    }
+    for (let i = 0; i < N; i++) {
+      const j = (start + i) & 1023;
+      out.a[i] = sc.a[j]; out.b[i] = sc.b[j]; out.h[i] = sc.h[j];
+    }
+    return out;
+  }
+}
+
 class VoltProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
@@ -505,6 +603,10 @@ class VoltProcessor extends AudioWorkletProcessor {
     this._blockCount = 0;
     this._pending = [];
     this._gen = new TestSignalGen(sampleRate);
+    this._forge = new HybridForge(sampleRate);
+    this._forgeShift = 0;
+    this._forgeHeld = new Map();
+    this._pmsB = null;
     // Voice & Restoration rack telemetry + user file player (source 8)
     this._ptrRack = 0;
     this._rackLen = 0;
@@ -722,30 +824,74 @@ class VoltProcessor extends AudioWorkletProcessor {
           this._pmsExports.pms_load_program(msg.index >>> 0);
         }
         break;
+      case 'pmsBProgram':
+        if (this._pmsB) {
+          this._pmsB.pms_panic();
+          this._pmsB.pms_load_program(msg.index >>> 0);
+        }
+        break;
       case 'pmsNoteOn':
         if (this._pmsExports && this._pmsExports.pms_note_on) {
           this._pmsExports.pms_note_on(msg.note & 127, msg.vel & 127);
+        }
+        if (this._pmsB && this._forge.on) {
+          const nb = (msg.note & 127) + this._forgeShift;
+          this._forgeHeld.set(msg.note & 127, nb);
+          if (nb >= 0 && nb < 128) this._pmsB.pms_note_on(nb, msg.vel & 127);
         }
         break;
       case 'pmsNoteOff':
         if (this._pmsExports && this._pmsExports.pms_note_off) {
           this._pmsExports.pms_note_off(msg.note & 127, (msg.rel ?? 64) & 127);
         }
+        if (this._pmsB && this._forgeHeld.has(msg.note & 127)) {
+          const nb = this._forgeHeld.get(msg.note & 127);
+          this._forgeHeld.delete(msg.note & 127);
+          if (nb >= 0 && nb < 128) this._pmsB.pms_note_off(nb, (msg.rel ?? 64) & 127);
+        }
         break;
       case 'pmsCc':
         if (this._pmsExports && this._pmsExports.pms_cc) {
           this._pmsExports.pms_cc(msg.cc & 127, msg.val & 127);
         }
+        if (this._pmsB && !msg.aOnly) this._pmsB.pms_cc(msg.cc & 127, msg.val & 127);
+        break;
+      case 'pmsBCc':
+        if (this._pmsB) this._pmsB.pms_cc(msg.cc & 127, msg.val & 127);
         break;
       case 'pmsPitchBend':
         if (this._pmsExports && this._pmsExports.pms_pitch_bend) {
           this._pmsExports.pms_pitch_bend(msg.val14 & 16383);
         }
+        if (this._pmsB) this._pmsB.pms_pitch_bend(msg.val14 & 16383);
         break;
       case 'pmsPanic':
         if (this._pmsExports && this._pmsExports.pms_panic) {
           this._pmsExports.pms_panic();
         }
+        if (this._pmsB) this._pmsB.pms_panic();
+        this._forgeHeld.clear();
+        break;
+      case 'forge': {
+        const was = this._forge.on;
+        this._forge.set(msg);
+        if (msg.shift !== undefined) this._forgeShift = Math.round(+msg.shift) || 0;
+        if (was && !this._forge.on && this._pmsB) { this._pmsB.pms_panic(); this._forgeHeld.clear(); }
+        break;
+      }
+      case 'stageRoomSize':
+        if (exp.volt_stage_set_room_size) exp.volt_stage_set_room_size(+msg.width, +msg.depth, +msg.height);
+        break;
+      case 'stageSurfaces':
+        if (exp.volt_stage_set_surface && msg.abs) {
+          for (let i = 0; i < 6 && i < msg.abs.length; i++) {
+            const a = msg.abs[i];
+            exp.volt_stage_set_surface(i, +a[0], +a[1], +a[2]);
+          }
+        }
+        break;
+      case 'stageBounce':
+        if (exp.volt_stage_set_bounce) exp.volt_stage_set_bounce(+msg.k);
         break;
       case 'stageEnabled':
         if (exp.volt_stage_set_enabled) exp.volt_stage_set_enabled(msg.enabled ? 1 : 0);
@@ -782,6 +928,17 @@ class VoltProcessor extends AudioWorkletProcessor {
       const pexp = res.instance.exports;
       pexp.pms_init(sampleRate);
       this._pmsExports = pexp;
+      // second, independent PMS engine for the Hybrid Forge (same compiled module, own memory)
+      try {
+        const inst2 = await WebAssembly.instantiate(res.module, {});
+        const bexp = inst2.exports;
+        bexp.pms_init(sampleRate);
+        bexp.pms_load_program(28);
+        this._pmsB = bexp;
+        this._pmsBMemBuf = null;
+      } catch (e2) {
+        this._pmsB = null;
+      }
       this._pmsPtrL = pexp.pms_out_l_ptr();
       this._pmsPtrR = pexp.pms_out_r_ptr();
       this._pmsMemBuf = null;
@@ -792,6 +949,16 @@ class VoltProcessor extends AudioWorkletProcessor {
         type: 'pmsError',
         message: err && err.message ? err.message : String(err),
       });
+    }
+  }
+
+  _refreshPmsBViews() {
+    if (!this._pmsB) return;
+    const buf = this._pmsB.memory.buffer;
+    if (this._pmsBMemBuf !== buf) {
+      this._pmsBMemBuf = buf;
+      this._pmsBOutL = new Float32Array(buf, this._pmsB.pms_out_l_ptr(), MAX_BLOCK);
+      this._pmsBOutR = new Float32Array(buf, this._pmsB.pms_out_r_ptr(), MAX_BLOCK);
     }
   }
 
@@ -856,8 +1023,14 @@ class VoltProcessor extends AudioWorkletProcessor {
       if (this._pmsExports) {
         this._pmsExports.pms_render(n >>> 0);
         this._refreshPmsViews();
-        this._inL.set(this._pmsOutL.subarray(0, n));
-        this._inR.set(this._pmsOutR.subarray(0, n));
+        if (this._forge.on && this._pmsB) {
+          this._pmsB.pms_render(n >>> 0);
+          this._refreshPmsBViews();
+          this._forge.process(this._pmsOutL, this._pmsOutR, this._pmsBOutL, this._pmsBOutR, this._inL, this._inR, n);
+        } else {
+          this._inL.set(this._pmsOutL.subarray(0, n));
+          this._inR.set(this._pmsOutR.subarray(0, n));
+        }
       } else {
         this._inL.fill(0, 0, n);
         this._inR.fill(0, 0, n);
@@ -875,6 +1048,14 @@ class VoltProcessor extends AudioWorkletProcessor {
     if (dstR) {
       dstR.set(this._outR.subarray(0, n));
     }
+    // post-stage loudness (the chain telemetry is measured before the 3D stage)
+    {
+      const oL = this._outL, oR = this._outR;
+      let acc = 0;
+      for (let i = 0; i < n; i++) acc += oL[i] * oL[i] + oR[i] * oR[i];
+      this._postAcc = (this._postAcc || 0) + acc;
+      this._postN = (this._postN || 0) + 2 * n;
+    }
 
     // Post telemetry snapshot at ~45–60 fps
     this._blockCount++;
@@ -890,12 +1071,20 @@ class VoltProcessor extends AudioWorkletProcessor {
       const stagePressure = this._exports.volt_stage_room_pressure
         ? this._exports.volt_stage_room_pressure()
         : 0;
+      const forge = this._forge.on && this._gen.source === 9 ? this._forge.snapshot() : null;
+      const rt60 = this._exports.volt_stage_rt60 ? this._exports.volt_stage_rt60() : 0;
+      const postRms = this._postN ? Math.sqrt(this._postAcc / this._postN) : 0;
+      this._postAcc = 0;
+      this._postN = 0;
       this.port.postMessage({
         type: 'telemetry',
         data: this._telemCopy,
         rack,
         filePos,
         stagePressure,
+        forge,
+        rt60,
+        postRms,
       });
     }
 
