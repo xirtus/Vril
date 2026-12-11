@@ -1,0 +1,247 @@
+{
+ "license": "GPL-3.0-or-later",
+ "source": "https://github.com/pelennor2170/NAM_models",
+ "note": "Captures by the NAM community, collected in pelennor2170/NAM_models (GPL-3.0). loudness_db = Vril output RMS on its test signal, for level matching.",
+ "models": [
+  {
+   "id": "twin-reverb-normal-bright",
+   "name": "Twin Reverb \u00b7 Normal, bright",
+   "category": "clean",
+   "file": "twin-reverb-normal-bright.nam",
+   "author": "Tim R",
+   "source_file": "Tim R Fender TwinVerb Norm Bright.nam",
+   "size": "16/8",
+   "loudness_db": -17.57
+  },
+  {
+   "id": "ac15-top-boost",
+   "name": "AC15 \u00b7 Top Boost",
+   "category": "clean",
+   "file": "ac15-top-boost.nam",
+   "author": "Phillipe P",
+   "source_file": "Phillipe P VOXAC15-TopBoost.nam",
+   "size": "16/8",
+   "loudness_db": -24.4
+  },
+  {
+   "id": "bugera-333-clean",
+   "name": "Bugera 333 \u00b7 Clean",
+   "category": "clean",
+   "file": "bugera-333-clean.nam",
+   "author": "Phillipe P",
+   "source_file": "Phillipe P Bug333-Clean-ESR0,002.nam",
+   "size": "16/8",
+   "loudness_db": -15.57
+  },
+  {
+   "id": "jcm2000-clean",
+   "name": "JCM2000 \u00b7 Clean",
+   "category": "clean",
+   "file": "jcm2000-clean.nam",
+   "author": "Tim R",
+   "source_file": "Tim R JCM2000 Clean.nam",
+   "size": "16/8",
+   "loudness_db": -13.55
+  },
+  {
+   "id": "dirty-shirley-mini-clean",
+   "name": "Dirty Shirley Mini \u00b7 Clean",
+   "category": "clean",
+   "file": "dirty-shirley-mini-clean.nam",
+   "author": "Sascha S",
+   "source_file": "Sascha S DirtyShirleyMini_Clean_B1_M6_T7_MV10_G4.nam",
+   "size": "16/8",
+   "loudness_db": -16.41
+  },
+  {
+   "id": "jcm2000-crunch",
+   "name": "JCM2000 \u00b7 Crunch",
+   "category": "crunch",
+   "file": "jcm2000-crunch.nam",
+   "author": "Tim R",
+   "source_file": "Tim R JCM2000 Crunch.nam",
+   "size": "16/8",
+   "loudness_db": -12.15
+  },
+  {
+   "id": "ac15-pushed",
+   "name": "AC15 \u00b7 Pushed",
+   "category": "crunch",
+   "file": "ac15-pushed.nam",
+   "author": "Phillipe P",
+   "source_file": "Phillipe P VOXAC15-JonAr2.nam",
+   "size": "16/8",
+   "loudness_db": -20.09
+  },
+  {
+   "id": "magnatone-super-59-pushed",
+   "name": "Magnatone Super 59 \u00b7 Pushed",
+   "category": "crunch",
+   "file": "magnatone-super-59-pushed.nam",
+   "author": "Tim R",
+   "source_file": "Tim R Magnatone Super 59 Mkii Pushed.nam",
+   "size": "16/8",
+   "loudness_db": -14.89
+  },
+  {
+   "id": "ceriatone-king-kong-ch1-60s",
+   "name": "Ceriatone King Kong \u00b7 Ch1 60s",
+   "category": "crunch",
+   "file": "ceriatone-king-kong-ch1-60s.nam",
+   "author": "George B",
+   "source_file": "George B Ceriatone King Kong Channel 1 60s mode.nam",
+   "size": "16/8",
+   "loudness_db": -18.34
+  },
+  {
+   "id": "laney-gh100s-edge-of-breakup",
+   "name": "Laney GH100S \u00b7 Edge of breakup",
+   "category": "crunch",
+   "file": "laney-gh100s-edge-of-breakup.nam",
+   "author": "Phillipe P",
+   "source_file": "Phillipe P LaneyGH100S-Lo-AfterBreakUp-ESR0,001.nam",
+   "size": "24/8",
+   "loudness_db": -15.39
+  },
+  {
+   "id": "jcm900-ch-a-gain-8",
+   "name": "JCM900 \u00b7 Ch A gain 8",
+   "category": "crunch",
+   "file": "jcm900-ch-a-gain-8.nam",
+   "author": "Tim R",
+   "source_file": "Tim R JCM90050WDualVerbChAG8.nam",
+   "size": "16/8",
+   "loudness_db": -19.76
+  },
+  {
+   "id": "6505-red-channel",
+   "name": "6505+ \u00b7 Red channel",
+   "category": "high-gain",
+   "file": "6505-red-channel.nam",
+   "author": "Helga B",
+   "source_file": "Helga B 6505+ Red ch - NoBoost.nam",
+   "size": "16/8",
+   "loudness_db": -20.45
+  },
+  {
+   "id": "5150-block-letter-boosted",
+   "name": "5150 Block Letter \u00b7 Boosted",
+   "category": "high-gain",
+   "file": "5150-block-letter-boosted.nam",
+   "author": "Helga B",
+   "source_file": "Helga B 5150 BlockLetter - Boosted.nam",
+   "size": "16/8",
+   "loudness_db": -24.41
+  },
+  {
+   "id": "mesa-mark-iv-lead",
+   "name": "Mesa Mark IV \u00b7 Lead",
+   "category": "high-gain",
+   "file": "mesa-mark-iv-lead.nam",
+   "author": "Roman A",
+   "source_file": "Roman A LT_MESA_MARKIV_1.nam",
+   "size": "16/8",
+   "loudness_db": -9.28
+  },
+  {
+   "id": "jsx-ultra",
+   "name": "JSX \u00b7 Ultra",
+   "category": "high-gain",
+   "file": "jsx-ultra.nam",
+   "author": "Helga B",
+   "source_file": "Helga B JSX Ultra - No Boost.nam",
+   "size": "16/8",
+   "loudness_db": -19.34
+  },
+  {
+   "id": "splawn-pro-mod-gear-2",
+   "name": "Splawn Pro Mod \u00b7 Gear 2",
+   "category": "high-gain",
+   "file": "splawn-pro-mod-gear-2.nam",
+   "author": "Tim R",
+   "source_file": "Tim R Splawn Pro Mod G10 Gear 2.nam",
+   "size": "16/8",
+   "loudness_db": -13.53
+  },
+  {
+   "id": "ceriatone-molecular-50",
+   "name": "Ceriatone Molecular 50",
+   "category": "high-gain",
+   "file": "ceriatone-molecular-50.nam",
+   "author": "Tudor N",
+   "source_file": "Tudor N Ceriatone Molecular 50.nam",
+   "size": "16/8",
+   "loudness_db": -19.92
+  },
+  {
+   "id": "tube-screamer-mini-all-at-5",
+   "name": "Tube Screamer Mini \u00b7 all at 5",
+   "category": "pedal",
+   "file": "tube-screamer-mini-all-at-5.nam",
+   "author": "Tudor N",
+   "source_file": "Tudor N Ibanez Tube Screamer Mini Tone@5_Level@5_Overdrive@5 ESR_0.0008_standard.nam",
+   "size": "16/8",
+   "loudness_db": -22.93
+  },
+  {
+   "id": "klon-clone-gain-6",
+   "name": "Klon clone \u00b7 gain 6",
+   "category": "pedal",
+   "file": "klon-clone-gain-6.nam",
+   "author": "Keith B",
+   "source_file": "Keith B klone_g6_t6_o5.nam",
+   "size": "16/8",
+   "loudness_db": -9.66
+  },
+  {
+   "id": "ds-1-gain-6",
+   "name": "DS-1 \u00b7 gain 6",
+   "category": "pedal",
+   "file": "ds-1-gain-6.nam",
+   "author": "Keith B",
+   "source_file": "Keith B DS1_g6_t5.nam",
+   "size": "16/8",
+   "loudness_db": -11.59
+  },
+  {
+   "id": "hm-2-swedish-chainsaw",
+   "name": "HM-2 \u00b7 Swedish chainsaw",
+   "category": "pedal",
+   "file": "hm-2-swedish-chainsaw.nam",
+   "author": "Peter N",
+   "source_file": "Peter N HM-2_V5_L10_H10_D0_Std_ESR-0.0004.nam",
+   "size": "16/8",
+   "loudness_db": -14.04
+  },
+  {
+   "id": "fortin-grind-knob-5",
+   "name": "Fortin Grind \u00b7 knob 5",
+   "category": "pedal",
+   "file": "fortin-grind-knob-5.nam",
+   "author": "Tudor N",
+   "source_file": "Tudor N Fortin Grind Mini Knob @ 5 ESR_0.0017_standard.nam",
+   "size": "16/8",
+   "loudness_db": -15.75
+  },
+  {
+   "id": "mxr-m77-boost-bump-on",
+   "name": "MXR M77 \u00b7 boost, bump on",
+   "category": "pedal",
+   "file": "mxr-m77-boost-bump-on.nam",
+   "author": "Tudor N",
+   "source_file": "Tudor N MXR M77 Custom Badass Modified OD Tone@6.5_Output@10_Gain@0_100HZ@2_Bump@on ESR_0.0018_standard.nam",
+   "size": "16/8",
+   "loudness_db": -17.62
+  },
+  {
+   "id": "tech21-dug-dp3x-bass-preamp",
+   "name": "Tech21 dUg DP3X \u00b7 bass preamp",
+   "category": "bass",
+   "file": "tech21-dug-dp3x-bass-preamp.nam",
+   "author": "Jason Z",
+   "source_file": "Jason Z Tech21 dUg DP3X bass preamp pedal all dimed no shift.nam",
+   "size": "16/8",
+   "loudness_db": -11.82
+  }
+ ]
+}

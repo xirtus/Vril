@@ -1734,6 +1734,7 @@
     const wireSel = (id, slot, param, onExtra) => {
       const el = document.getElementById(id);
       el.addEventListener('change', () => {
+        if (el.value.startsWith('cap:')) return; // bundled NAM capture, loaded below
         const v = parseFloat(el.value);
         setParam(slot, param, v);
         if (onExtra) onExtra(el);
@@ -1742,6 +1743,36 @@
     wireSel('neuralPresetSelect', 3, 0, (el) => {
       document.getElementById('neuralModelName').textContent = `Built-in: ${el.options[el.selectedIndex].text}`;
     });
+    // Bundled real-amp NAM captures (GPL-3, pelennor2170/NAM_models), listed from nam/index.json
+    (async () => {
+      const sel = document.getElementById('neuralPresetSelect');
+      try {
+        const idx = await (await fetch('nam/index.json')).json();
+        const groups = { clean: 'Captures · Clean', crunch: 'Captures · Crunch', 'high-gain': 'Captures · High Gain', pedal: 'Captures · Pedals', bass: 'Captures · Bass' };
+        for (const [cat, label] of Object.entries(groups)) {
+          const og = document.createElement('optgroup');
+          og.label = label;
+          for (const m of idx.models.filter((x) => x.category === cat)) {
+            const o = document.createElement('option');
+            o.value = `cap:${m.id}`;
+            o.textContent = m.name;
+            o.title = `Capture by ${m.author} · ${m.source_file} · GPL-3.0`;
+            og.appendChild(o);
+          }
+          if (og.children.length) sel.appendChild(og);
+        }
+        sel.addEventListener('change', async () => {
+          if (!sel.value.startsWith('cap:')) return;
+          const m = idx.models.find((x) => `cap:${x.id}` === sel.value);
+          if (!m) return;
+          const keep = sel.value;
+          const buf = await (await fetch(`nam/${m.file}`)).arrayBuffer();
+          await handleNeuralFile(new File([buf], m.name + '.nam'));
+          sel.value = keep;
+          document.getElementById('neuralModelName').textContent = `${m.name} (capture by ${m.author})`;
+        });
+      } catch (_) { /* no bundled captures available */ }
+    })();
     wireSel('cabSelect', 4, 0, (el) => {
       document.getElementById('cabIrMeta').textContent = `${el.options[el.selectedIndex].text} · Stereo IR`;
     });
