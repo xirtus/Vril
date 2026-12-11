@@ -1020,3 +1020,28 @@ code, kbd, samp, pre { font-family: var(--font-sans) !important; }
 .dg-amp-head { height: 400px; }
 .dg-amp-grille .thr-tube-filament { height: 94% !important; max-height: 300px; }
 .dg-amp-grille .thr-tube-glow-layer { margin: 10px 26px 8px; padding: 2% 5% 1% !important; }
+
+/* ==================== AMP KNOBS: ultra-dense, big (pedal style) ==================== */
+.deck-grid-all .dg-amp-panel { grid-template-columns: 1fr !important; padding: 4px !important; }
+.deck-grid-all .dg-amp-sec { border-right: 0 !important; box-shadow: none !important; border-bottom: 1px solid rgba(0,0,0,.6); padding: 14px 2px 2px !important; }
+.deck-grid-all .dg-amp-sec:last-child { border-bottom: 0; }
+.deck-grid-all .dg-amp-sec .knob-row {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 0 !important; justify-items: center !important; padding: 0 !important;
+}
+.deck-grid-all .dg-amp-sec .v-knob { width: 100% !important; max-width: none !important; padding: 0 !important; gap: 0 !important; }
+.deck-grid-all .dg-amp-sec .v-knob svg { width: 78px !important; height: 78px !important; max-width: 100% !important; }
+.deck-grid-all .dg-amp-sec .k-val { font-size: 10.5px !important; line-height: 1.15 !important; padding: 1px 5px !important; margin-top: -5px !important; }
+.deck-grid-all .dg-amp-sec .k-lbl { font-size: 9.5px !important; line-height: 1.1 !important; margin-top: 1px !important; color: #e2e8f0 !important; }
+.deck-grid-all .dg-amp-sec .kw-strip, .deck-grid-all .dg-amp-panel .kw-strip { display: none !important; }
+/* single amp page in knob mode: same dense big grid */
+body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .knob-row {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important; gap: 0 !important; justify-items: center;
+}
+body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .v-knob svg { width: 92px !important; height: 92px !important; }
+.deck-grid-all .dg-rig.active { flex-direction: column; align-items: stretch !important; }
+.deck-grid-all .dg-rig-main { flex: 1 1 auto; width: 100%; }
+.deck-grid-all .dg-amp-sec .knob-row { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.deck-grid-all .dg-amp-sec .v-knob svg { width: 86px !important; height: 86px !important; }
+.deck-grid-all #view-comp .vm-faceplate, .deck-grid-all #view-comp .dg-rig-main { justify-content: flex-start !important; flex: 0 0 auto !important; }
+.deck-grid-all #view-comp .vm-faceplate > * { flex: 0 0 auto !important; }
