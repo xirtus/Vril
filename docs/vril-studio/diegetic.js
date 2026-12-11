@@ -72,21 +72,59 @@
     <ellipse cx="35" cy="37" rx="4" ry="1.6" fill="rgba(255,255,255,0.25)" transform="rotate(-28 35 37)"/>
   </svg>`;
 
-  // ---------- glass preamp tube ----------
-  const TUBE = `<svg viewBox="0 0 40 96" aria-hidden="true">
-    <ellipse class="tube-glow" cx="20" cy="56" rx="15" ry="26" style="fill: rgb(var(--glow-rgb, 251,146,60))"/>
-    <rect x="7" y="84" width="26" height="10" rx="2.5" fill="#15171b" stroke="#000" stroke-width="0.6"/>
-    <rect x="7" y="84" width="26" height="2.2" rx="1" fill="rgba(255,255,255,0.12)"/>
-    <path d="M8 84 V20 Q8 6 20 5 Q32 6 32 20 V84 Z" fill="rgba(30,34,42,0.35)" stroke="rgba(255,255,255,0.18)" stroke-width="0.8"/>
-    <path d="M10 18 Q10 8 20 7 Q30 8 30 18 Z" fill="url(#dgGetter)" opacity="0.85"/>
-    <rect x="13" y="30" width="14" height="42" rx="1.4" fill="url(#dgPlate)"/>
-    <rect x="15.5" y="33" width="9" height="36" rx="1" fill="#0d0f13"/>
-    <line x1="20" y1="34" x2="20" y2="68" stroke="rgb(var(--glow-rgb, 251,146,60))" stroke-width="2.2" class="tube-glow"/>
-    <line x1="20" y1="36" x2="20" y2="66" style="stroke: var(--glow-hi, #fde68a)" stroke-width="0.9" opacity="0.95"/>
-    <g stroke="#8a929e" stroke-width="0.6"><line x1="11" y1="26" x2="29" y2="26"/><line x1="11" y1="76" x2="29" y2="76"/>
-      <line x1="12" y1="26" x2="12" y2="84"/><line x1="28" y1="26" x2="28" y2="84"/></g>
-    <path d="M8 84 V20 Q8 6 20 5 Q32 6 32 20 V84 Z" fill="url(#dgGlass)"/>
-    <path d="M11 78 V21 Q11 11 17 9" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.1" stroke-linecap="round"/>
+  // ---------- photorealistic glass preamp/power tube with live multi-layer filament & plasma glow ----------
+  const TUBE = `<svg viewBox="0 0 48 104" aria-hidden="true">
+    <defs>
+      <radialGradient id="dgTubeAura" cx="0.5" cy="0.52" r="0.55">
+        <stop offset="0" stop-color="#fff7ed" stop-opacity="0.95"/>
+        <stop offset="0.28" stop-color="rgb(var(--glow-rgb, 251,146,60))" stop-opacity="0.85"/>
+        <stop offset="0.65" stop-color="#ea580c" stop-opacity="0.35"/>
+        <stop offset="1" stop-color="#ea580c" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="dgBlueHalo" cx="0.5" cy="0.45" r="0.52">
+        <stop offset="0" stop-color="#38bdf8" stop-opacity="0.28"/>
+        <stop offset="0.7" stop-color="#6366f1" stop-opacity="0.10"/>
+        <stop offset="1" stop-color="#000" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <!-- Wide audio-reactive outer amber/orange plasma corona -->
+    <ellipse class="tube-corona" cx="24" cy="56" rx="23" ry="38" fill="url(#dgTubeAura)"/>
+    <!-- Subtle 6L6/EL34 electric-blue electron cloud inside glass -->
+    <ellipse class="tube-blue-halo" cx="24" cy="48" rx="14" ry="28" fill="url(#dgBlueHalo)"/>
+    <!-- Bakelite socket base + metallic collar -->
+    <rect x="9" y="88" width="30" height="12" rx="2.5" fill="#14171d" stroke="#000" stroke-width="0.8"/>
+    <rect x="9" y="88" width="30" height="2.6" rx="1" fill="rgba(255,255,255,0.18)"/>
+    <g stroke="#9ca3af" stroke-width="1" opacity="0.65">
+      <line x1="14" y1="98" x2="14" y2="103"/><line x1="19" y1="98" x2="19" y2="103"/>
+      <line x1="24" y1="98" x2="24" y2="103"/><line x1="29" y1="98" x2="29" y2="103"/>
+      <line x1="34" y1="98" x2="34" y2="103"/>
+    </g>
+    <!-- Glass envelope -->
+    <path d="M10 88 V22 Q10 6 24 5 Q38 6 38 22 V88 Z" fill="rgba(28,32,42,0.38)" stroke="rgba(255,255,255,0.26)" stroke-width="0.9"/>
+    <!-- Silver getter flash at dome tip -->
+    <path d="M12 19 Q12 8 24 7 Q36 8 36 19 Z" fill="url(#dgGetter)" opacity="0.9"/>
+    <!-- Internal anode plate structure -->
+    <rect x="15" y="30" width="18" height="44" rx="1.6" fill="url(#dgPlate)" stroke="rgba(0,0,0,0.6)" stroke-width="0.5"/>
+    <rect x="18" y="33" width="12" height="38" rx="1" fill="#0b0d12"/>
+    <!-- Glowing top & bottom mica heater hotspots (signature 12AX7/EL34 glow) -->
+    <ellipse class="tube-glow" cx="24" cy="31" rx="7.5" ry="3.4" fill="#fb923c"/>
+    <ellipse class="tube-core" cx="24" cy="31" rx="3.8" ry="1.6" fill="#fffbeb"/>
+    <ellipse class="tube-glow" cx="24" cy="74" rx="8.5" ry="4.2" fill="#f97316"/>
+    <ellipse class="tube-core" cx="24" cy="74" rx="4.5" ry="2.0" fill="#fef3c7"/>
+    <!-- Dual glowing tungsten filaments + incandescent white-hot core -->
+    <line class="tube-glow" x1="21.5" y1="33" x2="21.5" y2="71" stroke="#fb923c" stroke-width="3.2" stroke-linecap="round"/>
+    <line class="tube-glow" x1="26.5" y1="33" x2="26.5" y2="71" stroke="#fb923c" stroke-width="3.2" stroke-linecap="round"/>
+    <line class="tube-core" x1="21.5" y1="35" x2="21.5" y2="69" stroke="#fffbeb" stroke-width="1.2" stroke-linecap="round"/>
+    <line class="tube-core" x1="26.5" y1="35" x2="26.5" y2="69" stroke="#fffbeb" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Mica spacers & support rods -->
+    <g stroke="#9ca3af" stroke-width="0.7" opacity="0.8">
+      <line x1="12.5" y1="26" x2="35.5" y2="26"/><line x1="12.5" y1="78" x2="35.5" y2="78"/>
+      <line x1="14" y1="26" x2="14" y2="88"/><line x1="34" y1="26" x2="34" y2="88"/>
+    </g>
+    <!-- Specular glass reflections -->
+    <path d="M10 88 V22 Q10 6 24 5 Q38 6 38 22 V88 Z" fill="url(#dgGlass)"/>
+    <path d="M13.5 82 V22 Q13.5 11 20.5 9" fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M34.5 76 V26" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" stroke-linecap="round"/>
   </svg>`;
 
   function decoratePedals() {
@@ -477,6 +515,25 @@
     const plate = document.getElementById('thrDeckFaceplate');
     const grille = plate.querySelector('.thr-grille-header');
     head.appendChild(grille);
+    // reference look: title bar, recessed hex-mesh window with centred tubes, amber legend plate
+    grille.classList.add('dg-amp-grille');
+    const bar = document.createElement('div');
+    bar.className = 'dg-grille-bar';
+    bar.innerHTML = '<i class="dg-screw"></i><span class="dg-bar-line"></span><b>NEURAL AMP &amp; CAB</b><span class="dg-bar-line"><em></em></span><i class="dg-screw"></i>';
+    grille.prepend(bar);
+    const legend = document.createElement('div');
+    legend.className = 'dg-tube-legend';
+    const fill = () => {
+      const ids = ['thrSagReadout', 'thrTopologyReadout', 'thrActiveAmpBadge'];
+      const els = ids.map((id) => document.getElementById(id));
+      if (els.some((e) => !e)) return false;
+      legend.innerHTML = '<span>B+ RAIL</span>';
+      els.forEach((e, i) => { if (i) legend.insertAdjacentHTML('beforeend', '<span class="dot">·</span>'); legend.appendChild(e); });
+      return true;
+    };
+    if (!fill()) { const t = setInterval(() => { if (fill()) clearInterval(t); }, 300); }
+    grille.appendChild(legend);
+    grille.insertAdjacentHTML('beforeend', '<i class="dg-screw s-bl"></i><i class="dg-screw s-br"></i>');
     const cabWrap = v.querySelector('.cab-canvas-wrap');
     head.appendChild(cabWrap);
     monitor(cabWrap, 'CAB IR · FREQUENCY RESPONSE');
@@ -522,11 +579,6 @@
     const face = v.querySelector('.vm-faceplate');
     const strip = v.querySelector('.vm-glass-strip');
     // glowing vari-mu tubes between the VU meters
-    const top = face.querySelector('.vm-faceplate-top');
-    const tubes = document.createElement('div');
-    tubes.className = 'dg-comp-tubes';
-    tubes.innerHTML = Array.from({ length: 4 }, () => `<span class="thr-tube-filament">${TUBE}</span>`).join('');
-    top.insertBefore(tubes, top.querySelector('.vm-push-buttons'));
     monitor(document.getElementById('grWaveCanvas'), 'GAIN REDUCTION');
     monitor(document.getElementById('scEqCanvas'), 'SIDECHAIN EQ');
     monitor(document.getElementById('vmMetersCanvas'), 'IN · GR · OUT');
@@ -536,12 +588,6 @@
       { title: 'TOPOLOGY', items: fromButtons('#compModeSeg .seg-btn') },
       { title: 'SWITCHES', multi: true, items: fromButtons('#compHiRatioBtn, #compLinkBtn') },
     ]);
-    const loop = () => {
-      const T = window.VRIL_API && window.VRIL_API.TELEM;
-      if (T) face.style.setProperty('--tube-glow', Math.min(1, 0.25 + (T.grSmooth || 0) / 10).toFixed(3));
-      requestAnimationFrame(loop);
-    };
-    loop();
   }
 
   function init() {
