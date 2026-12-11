@@ -436,13 +436,18 @@
       if (zoomed) { if (!zoomed.contains(e.target)) unzoom(); return; }
       const stage = document.getElementById('voltStage');
       if (!stage || !stage.contains(e.target)) return;
-      // front deck: a module opens its own workstation
+      // only a module's title opens its close-up (clicks elsewhere are too easy to trigger by accident)
+      const TITLE = '.dg-grille-bar, .vm-brand-plate, .dg-brand, .pedal-head, .panel-head, .panel-title-wrap, .rk-head, .glass-card-head, .master-head, .dg-monitor-label, .dg-sec-lbl, .thr-deck-brand, .repair-head, .proq-title-group';
+      const onTitle = e.target.closest(TITLE);
       if (stage.classList.contains('deck-grid-all')) {
         const v = e.target.closest('.studio-view');
-        if (v && v.id.startsWith('view-')) goView(v.id.slice(5), 'dg-zoom-in');
+        if (!v || !v.id.startsWith('view-')) return;
+        const barHit = e.clientY - v.getBoundingClientRect().top < 32 && getComputedStyle(v, '::before').display !== 'none';
+        if (barHit || onTitle) goView(v.id.slice(5), 'dg-zoom-in');
         return;
       }
-      const target = e.target.closest('.stompbox, .hardware-panel, .vm-faceplate, .vm-glass-card, .thr-deck-faceplate, .hive-scope-chassis, .mod-matrix-panel, .analyzer-pane, .proq-canvas-frame, .rk-mod, .master-card, .repair-print');
+      if (!onTitle) return;
+      const target = onTitle.closest('.stompbox, .rk-mod, .dg-amp-head .dg-amp-grille, .dg-amp-sec, .dg-monitor, .vm-faceplate, .vm-glass-card, .hardware-panel, .thr-deck-faceplate, .hive-scope-chassis, .mod-matrix-panel, .analyzer-pane, .proq-canvas-frame, .master-card, .repair-print');
       if (target) zoom(target);
     });
   }

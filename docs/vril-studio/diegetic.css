@@ -1134,3 +1134,10 @@ body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .v-knob svg {
 .volt-stage.deck-grid-all #view-amp::before { display: none !important; }
 .volt-stage.deck-grid-all #view-comp,
 .volt-stage.deck-grid-all #view-amp { padding-top: 8px !important; }
+
+/* close-up only from titles */
+.deck-grid-all .studio-view { cursor: default !important; }
+.deck-grid-all .studio-view::before { cursor: zoom-in; pointer-events: auto; }
+.dg-grille-bar, .vm-brand-plate, .dg-brand, .pedal-head, .panel-head, .rk-head, .glass-card-head, .master-head, .dg-monitor-label, .dg-sec-lbl, .repair-head { cursor: zoom-in; }
+.dg-grille-bar:hover b, .vm-brand-plate:hover .vm-model, .dg-brand:hover b, .rk-head:hover .rk-name { color: #fff !important; text-shadow: 0 0 10px rgba(125, 211, 252, 0.6) !important; }
+.deck-grid-all .studio-view:hover::before { color: #fff; }
