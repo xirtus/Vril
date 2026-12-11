@@ -209,8 +209,30 @@
     }
   }
 
+  function ctrlSwitch() {
+    const host = document.querySelector('.global-group');
+    if (!host) return;
+    const KEY = 'vril_ctrl_style_v1';
+    const sw = document.createElement('div');
+    sw.className = 'dg-ctrl-switch';
+    sw.title = 'Show parameters as rotary knobs or big touch faders';
+    sw.innerHTML = '<button data-s="knobs">KNOBS</button><button data-s="faders">FADERS</button>';
+    host.prepend(sw);
+    const apply = (st) => {
+      document.body.classList.toggle('ctrl-faders', st === 'faders');
+      sw.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === st));
+      try { localStorage.setItem(KEY, st); } catch (_) {}
+      requestAnimationFrame(drawCables);
+    };
+    sw.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) apply(b.dataset.s); });
+    let st = 'faders';
+    try { st = localStorage.getItem(KEY) || 'faders'; } catch (_) {}
+    apply(st);
+  }
+
   function init() {
     sharedDefs();
+    ctrlSwitch();
     chassis();
     decoratePedals();
     decorateTubes();

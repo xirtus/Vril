@@ -300,6 +300,7 @@
     const sparks = new Sparks(900);
     const pbuf = new Float32Array(900 * 7);
     const wave = new Float32Array(PTS);
+    const prevWave = new Float32Array(PTS);
     let last = performance.now(), gain = 1;
     return (now) => {
       if (!v.visible()) return;
@@ -318,9 +319,10 @@
           let acc = 0; for (let j = a0; j <= a1; j++) acc += timeL[j];
           wave[i] = acc / (a1 - a0 + 1);
         }
-        for (let pass = 0; pass < 3; pass++) for (let i = 1; i < PTS - 1; i++) wave[i] = (wave[i - 1] + 2 * wave[i] + wave[i + 1]) * 0.25;
+        for (let pass = 0; pass < 10; pass++) for (let i = 1; i < PTS - 1; i++) wave[i] = (wave[i - 1] + 2 * wave[i] + wave[i + 1]) * 0.25;
+        for (let i = 0; i < PTS; i++) { prevWave[i] = prevWave[i] * 0.72 + wave[i] * 0.28; wave[i] = prevWave[i]; }
         for (let i = 0; i < PTS; i++) pk = Math.max(pk, Math.abs(wave[i]));
-        gain += (0.85 / pk - gain) * 0.08;
+        gain += (0.7 / pk - gain) * 0.05;
         for (let i = 0; i < PTS; i++) wave[i] *= gain;
       } else {
         for (let i = 0; i < PTS; i++) { const x = i / PTS; wave[i] = 0.75 * Math.sin(x * TAU * 2.5 + t * 1.6) * (0.85 + 0.15 * Math.sin(t * 0.9)); }
@@ -419,6 +421,75 @@
     };
   }
 
+  // ---------- live soundwave rules above / below every knob row ----------
+  const strips = [];
+  function mountStrips() {
+    const rows = new Set();
+    document.querySelectorAll('.v-knob').forEach((k) => {
+      const p = k.parentElement;
+      if (p && !rows.has(p) && p.querySelectorAll(':scope > .v-knob').length >= 3) rows.add(p);
+    });
+    rows.forEach((row) => {
+      row.classList.add('kw-host');
+      for (const pos of ['top', 'bot']) {
+        const c = document.createElement('canvas');
+        c.className = `kw-strip ${pos}`;
+        row.appendChild(c);
+        strips.push({ c, pos, ctx: c.getContext('2d'), seed: Math.random() * 10 });
+      }
+    });
+  }
+  const stripWave = new Float32Array(96);
+  function drawStrips(now) {
+    const t = now / 1000;
+    const live = ensureAnalyser() && window.VRIL_API.STATE.playing;
+    let lvl = 0.25;
+    if (live) {
+      analyser.getFloatTimeDomainData(timeL);
+      let pk = 0.001;
+      for (let i = 0; i < 96; i++) {
+        let a = 0; for (let j = 0; j < 8; j++) a += timeL[i * 8 + j];
+        stripWave[i] = a / 8; pk = Math.max(pk, Math.abs(stripWave[i]));
+      }
+      lvl = Math.min(1, pk * 3);
+      for (let i = 0; i < 96; i++) stripWave[i] /= pk;
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const s of strips) {
+      const c = s.c;
+      if (!c.offsetParent) continue;
+      const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+      if (!w) continue;
+      if (c.width !== w) { c.width = w; c.height = h; }
+      const g = s.ctx;
+      g.clearRect(0, 0, w, h);
+      const grad = g.createLinearGradient(0, 0, w, 0);
+      for (let k = 0; k <= 6; k++) {
+        const col = [0, 0, 0]; rainbow(k / 6 - t * 0.05 + s.seed * 0.1, col, 0);
+        grad.addColorStop(k / 6, `rgb(${col.map((x) => Math.round(x * 255)).join(',')})`);
+      }
+      g.globalCompositeOperation = 'lighter';
+      for (let layer = 0; layer < 3; layer++) {
+        g.beginPath();
+        const N = 96;
+        for (let i = 0; i < N; i++) {
+          const x = (i / (N - 1)) * w;
+          const env = Math.sin(Math.PI * (i / (N - 1)));
+          const src = live ? stripWave[(i + layer * 7) % N] : Math.sin(i * 0.33 + t * 2.2 + s.seed + layer * 0.9);
+          const y = h / 2 + src * env * (h * 0.42) * (0.35 + lvl * 0.65) * (s.pos === 'bot' ? -1 : 1) * (1 - layer * 0.25);
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.strokeStyle = grad;
+        g.globalAlpha = layer === 0 ? 0.85 : 0.35;
+        g.lineWidth = (layer === 0 ? 1.1 : 0.8) * dpr;
+        g.shadowColor = 'rgba(167,139,250,0.8)';
+        g.shadowBlur = layer === 0 ? 4 * dpr : 0;
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+  }
+
   const views = [];
   function mount(id, factory, hostClass) {
     const c = document.getElementById(id);
@@ -431,6 +502,7 @@
 
   function loop(now) {
     for (const f of views) f(now);
+    drawStrips(now);
     requestAnimationFrame(loop);
   }
 
@@ -439,6 +511,7 @@
     mount('hiveScopeCanvas', makeHexScope, 'lz-hex');
     mount('proqCanvas', makeEqSparks, 'lz-eq');
     if (views.length) document.body.classList.add('laser-on');
+    setTimeout(mountStrips, 400);
     requestAnimationFrame(loop);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

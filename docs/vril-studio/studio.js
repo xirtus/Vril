@@ -657,6 +657,34 @@
           <stop offset="50%" stop-color="#fff" stop-opacity="0" /><stop offset="65%" stop-color="#000" stop-opacity="0.18" />
           <stop offset="100%" stop-color="#000" stop-opacity="0" />
         </linearGradient>
+        <linearGradient id="vfCap" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4a4f58" /><stop offset="0.08" stop-color="#2a2e35" />
+          <stop offset="0.5" stop-color="#16181c" /><stop offset="0.92" stop-color="#0b0c0f" /><stop offset="1" stop-color="#000" />
+        </linearGradient>
+        <linearGradient id="vfCapSide" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="rgba(255,255,255,0.10)" /><stop offset="0.15" stop-color="rgba(255,255,255,0)" />
+          <stop offset="0.85" stop-color="rgba(0,0,0,0)" /><stop offset="1" stop-color="rgba(0,0,0,0.45)" />
+        </linearGradient>
+        <symbol id="vFaderCap" viewBox="0 0 36 28">
+          <rect x="1.5" y="3" width="34" height="25" rx="3" fill="rgba(0,0,0,0.6)" />
+          <rect x="0.5" y="0.5" width="35" height="26" rx="3" fill="url(#vfCap)" stroke="#000" stroke-width="0.8" />
+          <rect x="0.5" y="0.5" width="35" height="26" rx="3" fill="url(#vfCapSide)" />
+          <rect x="3" y="4" width="30" height="1" fill="rgba(0,0,0,0.55)"/><rect x="3" y="5" width="30" height="0.6" fill="rgba(255,255,255,0.09)"/><rect x="3" y="6.4" width="30" height="1" fill="rgba(0,0,0,0.55)"/><rect x="3" y="7.4" width="30" height="0.6" fill="rgba(255,255,255,0.09)"/><rect x="3" y="8.8" width="30" height="1" fill="rgba(0,0,0,0.55)"/><rect x="3" y="9.8" width="30" height="0.6" fill="rgba(255,255,255,0.09)"/><rect x="3" y="17" width="30" height="1" fill="rgba(0,0,0,0.55)"/><rect x="3" y="18" width="30" height="0.6" fill="rgba(255,255,255,0.09)"/><rect x="3" y="19.4" width="30" height="1" fill="rgba(0,0,0,0.55)"/><rect x="3" y="20.4" width="30" height="0.6" fill="rgba(255,255,255,0.09)"/><rect x="3" y="21.8" width="30" height="1" fill="rgba(0,0,0,0.55)"/><rect x="3" y="22.8" width="30" height="0.6" fill="rgba(255,255,255,0.09)"/>
+          <rect x="2" y="12.2" width="32" height="2.2" rx="1" fill="#f4f6f8" />
+          <rect x="1.2" y="1" width="33.6" height="1" rx="0.5" fill="rgba(255,255,255,0.28)" />
+        </symbol>
+        <linearGradient id="vfPlate" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#9da5b0" /><stop offset="0.12" stop-color="#d9dde3" />
+          <stop offset="0.55" stop-color="#c3c8cf" /><stop offset="0.9" stop-color="#e4e7eb" /><stop offset="1" stop-color="#8e96a1" />
+        </linearGradient>
+        <radialGradient id="vfScrew" cx="0.4" cy="0.35" r="0.7">
+          <stop offset="0" stop-color="#f3f6f9" /><stop offset="0.55" stop-color="#aab3bf" /><stop offset="1" stop-color="#596270" />
+        </radialGradient>
+        <symbol id="vFaderScrew" viewBox="0 0 12 12">
+          <circle cx="6" cy="6.4" r="5" fill="rgba(0,0,0,0.5)" />
+          <circle cx="6" cy="6" r="4.8" fill="url(#vfScrew)" stroke="#3d434c" stroke-width="0.5" />
+          <path d="M3.6 6 H8.4 M6 3.6 V8.4" stroke="#2c5aa0" stroke-width="1.3" stroke-linecap="round" />
+        </symbol>
         <symbol id="vKnobBody" viewBox="0 0 60 60">
           <circle cx="31" cy="33" r="23.5" fill="url(#vkShadow)" />
           <circle cx="30" cy="30" r="21.6" fill="#07080b" />
@@ -746,13 +774,34 @@
       + '<line class="k-ptr" x1="30" y1="15.6" x2="30" y2="25.5"/>';
     svg.append(ledG, body, ptrG);
 
+    // ---- Fader face (shown when body.ctrl-faders): Eurorack-style slot, scale, ridged cap ----
+    const fsvg = document.createElementNS(svgNS, 'svg');
+    fsvg.setAttribute('class', 'k-fader');
+    fsvg.setAttribute('viewBox', '0 0 44 160');
+    let ticks = '';
+    for (let i = 0; i <= 10; i++) {
+      const y = 16 + i * 12.8;
+      const major = i % 5 === 0;
+      ticks += `<line x1="${major ? 1.5 : 4}" y1="${y}" x2="11" y2="${y}"/><line x1="33" y1="${y}" x2="${major ? 42.5 : 40}" y2="${y}"/>`;
+    }
+    fsvg.innerHTML = `
+      <rect class="f-plate" x="0.5" y="0.5" width="43" height="159" rx="5"/>
+      <g class="f-ticks">${ticks}</g>
+      <use href="#vFaderScrew" x="16" y="2" width="12" height="12"/>
+      <use href="#vFaderScrew" x="16" y="146" width="12" height="12"/>
+      <rect class="f-slot" x="18.5" y="14" width="7" height="132" rx="3.5"/>
+      <rect class="f-fill" x="19.5" y="15" width="5" height="0" rx="2.5"/>
+      <g class="f-cap"><use href="#vFaderCap" x="4" y="-14" width="36" height="28"/></g>`;
+    const fFill = fsvg.querySelector('.f-fill');
+    const fCap = fsvg.querySelector('.f-cap');
+
     const valEl = document.createElement('span');
     valEl.className = 'k-val';
     const lblEl = document.createElement('span');
     lblEl.className = 'k-lbl';
     lblEl.textContent = label;
 
-    wrap.append(svg, valEl, lblEl);
+    wrap.append(svg, fsvg, valEl, lblEl);
     container.appendChild(wrap);
 
     function render(v) {
@@ -765,6 +814,16 @@
         c.classList.toggle('on', live && d >= lo - 0.5 && d <= hi + 0.5);
       }
       ptrG.setAttribute('transform', `rotate(${deg.toFixed(2)} 30 30)`);
+      const fy = 145 - v * 130;
+      fCap.setAttribute('transform', `translate(0 ${fy.toFixed(2)})`);
+      if (bipolar) {
+        const c = 80;
+        fFill.setAttribute('y', Math.min(c, fy).toFixed(2));
+        fFill.setAttribute('height', Math.abs(c - fy).toFixed(2));
+      } else {
+        fFill.setAttribute('y', fy.toFixed(2));
+        fFill.setAttribute('height', Math.max(0, 145 - fy).toFixed(2));
+      }
       valEl.textContent = fmt(v);
     }
 
@@ -788,7 +847,8 @@
 
     wrap.addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      const sens = e.shiftKey ? 0.0012 : 0.0055;
+      const faderMode = document.body.classList.contains('ctrl-faders') && !wrap.closest('.stompbox');
+      const sens = e.shiftKey ? 0.0012 : (faderMode ? 1 / (fsvg.getBoundingClientRect().height * 0.81 || 122) : 0.0055);
       const next = clamp(startVal + (startY - e.clientY) * sens, 0, 1);
       setParam(slot, param, next);
     });
