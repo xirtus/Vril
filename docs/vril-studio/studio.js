@@ -298,7 +298,7 @@
   ];
 
   const CATEGORY_FILTERS = [
-    'All', 'User Tuned', 'Combo Rigs', 'THR-II Amps', 'Flangers & Mod',
+    'All', 'User Tuned', 'Combo Rigs', 'Artist Rigs', 'THR-II Amps', 'Flangers & Mod',
     'Pedals & Drives', 'Compressors', 'Dynamic EQ', 'Echo & Reverb', 'Voice & Repair', 'Worldizer',
   ];
 
@@ -366,6 +366,7 @@
         desc: p.desc || p.description || '',
         source: p.source !== undefined ? p.source : (p.testSource !== undefined ? p.testSource : undefined),
         view: p.view || undefined,
+        capture: p.capture || undefined,
         bypass: bypassArr,
         patch,
         userTuned: Boolean(p.userTuned),
@@ -1429,10 +1430,32 @@
     syncAllParamsToWorklet();
     refreshAllUiFromState();
     updateOledScreen();
+    if (preset.capture) loadPresetCapture(preset.capture, presetIdx);
     if (window.VRIL_WS && window.VRIL_WS.onPreset) window.VRIL_WS.onPreset(preset);
     if (opts.switchToView && preset.view && STATE.activeView !== 'all') {
       switchView(preset.view);
     }
+  }
+
+  // Artist-rig presets name a bundled NAM capture (docs/vril-studio/nam); fetch and load it,
+  // unless another preset was picked while it was downloading.
+  let NAM_INDEX_PROMISE = null;
+  async function loadPresetCapture(id, presetIdx) {
+    try {
+      NAM_INDEX_PROMISE = NAM_INDEX_PROMISE || fetch('nam/index.json').then((r) => r.json());
+      const idx = await NAM_INDEX_PROMISE;
+      const m = idx.models.find((x) => x.id === id);
+      if (!m) return;
+      const buf = await (await fetch(`nam/${m.file}`)).arrayBuffer();
+      if (STATE.presetIndex !== presetIdx) return;
+      const keep = { ...STATE.params[3] };
+      await handleNeuralFile(new File([buf], m.name + '.nam'));
+      Object.assign(STATE.params[3], keep);
+      for (const k of Object.keys(keep)) setParam(3, Number(k), keep[k]);
+      const sel = document.getElementById('neuralPresetSelect');
+      if (sel && [...sel.options].some((o) => o.value === `cap:${id}`)) sel.value = `cap:${id}`;
+      document.getElementById('neuralModelName').textContent = `${m.name} (capture by ${m.author})`;
+    } catch (_) { /* capture unavailable: the preset still plays on the built-in model */ }
   }
 
   function syncThrAmpDeck() {

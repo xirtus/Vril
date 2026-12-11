@@ -133,6 +133,17 @@ function render(p, masterOverride = null) {
   const inst = new WebAssembly.Instance(wasmModule, {});
   const e = inst.exports;
   e.volt_init(SR);
+  if (p.capture) {
+    // Artist-rig presets load a bundled NAM capture, as the Studio does
+    const idx = JSON.parse(fs.readFileSync(path.join(STUDIO, 'nam/index.json'), 'utf8'));
+    const m = idx.models.find((x) => x.id === p.capture);
+    if (!m) throw new Error(`unknown capture ${p.capture}`);
+    const u8 = fs.readFileSync(path.join(STUDIO, 'nam', m.file));
+    const ptr = e.volt_alloc(u8.length);
+    new Uint8Array(e.memory.buffer, ptr, u8.length).set(u8);
+    e.volt_load_neural_model(ptr, u8.length);
+    if (e.volt_free) e.volt_free(ptr, u8.length);
+  }
   const st = presetState(p);
   if (masterOverride !== null) st.params[11][1] = masterOverride;
   for (let s = 0; s < 12; s++) {
