@@ -357,9 +357,21 @@ body {
   box-shadow: 0 0 10px color-mix(in srgb, var(--rb) 45%, transparent), inset 0 0 8px color-mix(in srgb, var(--rb) 20%, transparent) !important;
   text-shadow: 0 0 8px var(--rb);
 }
+/* icy glowing wordmark + hex-cube emblem */
+.brand-block { gap: 12px !important; padding-right: 8px; }
+.brand-logo { filter: drop-shadow(0 0 4px rgba(125, 211, 252, 0.9)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.55)) !important; }
 .brand-title {
-  background: linear-gradient(100deg, #22d3ee, #a78bfa 30%, #f472b6 55%, #facc15 80%, #34d399);
-  -webkit-background-clip: text; background-clip: text; color: transparent !important;
-  filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.5));
+  font: 700 30px/0.95 var(--font-sans) !important;
+  letter-spacing: 0.03em !important;
+  background: linear-gradient(180deg, #ffffff 0%, #dff3ff 55%, #a9dcf7 100%) !important;
+  -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important;
+  filter: drop-shadow(0 0 3px rgba(165, 225, 255, 0.85)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.5)) !important;
+}
+.brand-sub {
+  font: 600 8.5px var(--font-sans) !important;
+  letter-spacing: 0.12em !important;
+  color: #9fb4c8 !important;
+  text-shadow: 0 0 6px rgba(125, 211, 252, 0.35);
+  margin-top: 4px;
 }
 #view-analyzer .analyzer-grid { flex: 0 0 auto; grid-auto-rows: 520px; }
