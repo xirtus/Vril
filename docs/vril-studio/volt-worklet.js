@@ -492,6 +492,81 @@ function clamp01(v) {
  *           B's live spectral envelope across 20 log-spaced bands (A "played through" B's body)
  *   ring  : A × B ring product for metallic, inharmonic chimeras
  */
+/**
+ * AgeStage: audible Wear / Age for the PMS instrument (A and the forged hybrid).
+ * 0 = pure 7 ms delay (transparent). Rising age adds wow + flutter + drift, a closing
+ * top end and thinning lows, soft saturation, hiss + mains hum, crackle/pops and
+ * (past half) tape-style dropouts.
+ */
+class AgeStage {
+  constructor(sr) {
+    this.sr = sr;
+    this.amt = 0; this.cur = 0;
+    this.N = 8192; this.bL = new Float32Array(this.N); this.bR = new Float32Array(this.N); this.w = 0;
+    this.phW = 0; this.phF = 0; this.phH = 0;
+    this.drift = 0; this.driftT = 0; this.driftC = 0;
+    this.l1L = 0; this.l2L = 0; this.l1R = 0; this.l2R = 0;
+    this.hpL = 0; this.hpR = 0; this.hxL = 0; this.hxR = 0;
+    this.crk = 0; this.crkR = 0;
+    this.drop = 1; this.dropT = 1; this.dropHold = 0;
+    this.seed = 0x9e3779b9;
+  }
+  rand() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x >>> 0; return this.seed / 4294967296; }
+  set(a) { this.amt = Math.max(0, Math.min(1, +a || 0)); }
+  process(L, R, n) {
+    const sr = this.sr, N = this.N, mask = N - 1;
+    this.cur += (this.amt - this.cur) * Math.min(1, n / (0.08 * sr));
+    const a = this.cur, a15 = Math.pow(a, 1.5), a2 = a * a;
+    const base = 0.007 * sr;
+    const wowD = 0.0042 * a15 * sr, fltD = 0.00016 * a * sr, drD = 0.0016 * a * sr;
+    const fc = 18500 * Math.pow(2400 / 18500, a);
+    const kl = 1 - Math.exp(-2 * Math.PI * fc / sr);
+    const kh = 1 - Math.exp(-2 * Math.PI * (18 + 170 * a) / sr);
+    const drive = 1 + 2.6 * a;
+    const hiss = 0.0042 * a, hum = 0.0014 * a;
+    const pCrk = a2 * 22 / sr, pPop = a2 * a * 1.6 / sr, pDrop = Math.max(0, a - 0.5) * 0.7 / sr;
+    const dW = 2 * Math.PI * 0.55 / sr, dF = 2 * Math.PI * 7.3 / sr, dH = 2 * Math.PI * 60 / sr;
+    const active = a > 0.0015;
+    for (let i = 0; i < n; i++) {
+      this.bL[this.w] = L[i]; this.bR[this.w] = R[i];
+      let d = base;
+      if (active) {
+        this.phW += dW; this.phF += dF; this.phH += dH;
+        if (this.phW > 6.283185307) this.phW -= 6.283185307;
+        if (this.phF > 6.283185307) this.phF -= 6.283185307;
+        if (this.phH > 6.283185307) this.phH -= 6.283185307;
+        if (--this.driftC <= 0) { this.driftT = this.rand() * 2 - 1; this.driftC = (0.4 + this.rand()) * sr; }
+        this.drift += (this.driftT - this.drift) * (3 / sr);
+        d += Math.sin(this.phW) * wowD + Math.sin(this.phF) * fltD + this.drift * drD;
+      }
+      let rp = this.w - d; if (rp < 0) rp += N;
+      const i0 = Math.floor(rp), fr = rp - i0, i1 = (i0 + 1) & mask;
+      let xl = this.bL[i0 & mask] * (1 - fr) + this.bL[i1] * fr;
+      let xr = this.bR[i0 & mask] * (1 - fr) + this.bR[i1] * fr;
+      this.w = (this.w + 1) & mask;
+      if (active) {
+        const nz = (this.rand() * 2 - 1) * hiss;
+        const hm = hum * (Math.sin(this.phH) + 0.45 * Math.sin(3 * this.phH));
+        xl = Math.tanh(xl * drive) / drive + nz + hm;
+        xr = Math.tanh(xr * drive) / drive + nz * 0.8 + hm;
+        this.l1L += kl * (xl - this.l1L); this.l2L += kl * (this.l1L - this.l2L);
+        this.l1R += kl * (xr - this.l1R); this.l2R += kl * (this.l1R - this.l2R);
+        this.hpL += kh * (this.l2L - this.hpL); this.hpR += kh * (this.l2R - this.hpR);
+        xl = this.l2L - this.hpL; xr = this.l2R - this.hpR;
+        const r = this.rand();
+        if (r < pPop) { this.crk = (this.rand() < 0.5 ? -1 : 1) * 0.22 * a; this.crkR = this.crk * 0.7; }
+        else if (r < pPop + pCrk) { this.crk += (this.rand() - 0.5) * 0.12 * a; this.crkR = this.crk * (0.4 + this.rand() * 0.6); }
+        xl += this.crk; xr += this.crkR; this.crk *= 0.55; this.crkR *= 0.55;
+        if (this.dropHold > 0) { if (--this.dropHold === 0) this.dropT = 1; }
+        else if (this.rand() < pDrop) { this.dropT = 0.12 + this.rand() * 0.3; this.dropHold = Math.floor((0.03 + this.rand() * 0.12) * sr); }
+        this.drop += (this.dropT - this.drop) * 0.004;
+        xl *= this.drop; xr *= this.drop;
+      }
+      L[i] = xl; R[i] = xr;
+    }
+  }
+}
+
 const FORGE_BANDS = 20;
 class HybridForge {
   constructor(sr) {
@@ -604,6 +679,7 @@ class VoltProcessor extends AudioWorkletProcessor {
     this._pending = [];
     this._gen = new TestSignalGen(sampleRate);
     this._forge = new HybridForge(sampleRate);
+    this._age = new AgeStage(sampleRate);
     this._forgeShift = 0;
     this._forgeHeld = new Map();
     this._pmsB = null;
@@ -872,6 +948,9 @@ class VoltProcessor extends AudioWorkletProcessor {
         if (this._pmsB) this._pmsB.pms_panic();
         this._forgeHeld.clear();
         break;
+      case 'pmsAge':
+        this._age.set(msg.amount);
+        break;
       case 'forge': {
         const was = this._forge.on;
         this._forge.set(msg);
@@ -1031,6 +1110,7 @@ class VoltProcessor extends AudioWorkletProcessor {
           this._inL.set(this._pmsOutL.subarray(0, n));
           this._inR.set(this._pmsOutR.subarray(0, n));
         }
+        this._age.process(this._inL, this._inR, n);
       } else {
         this._inL.fill(0, 0, n);
         this._inR.fill(0, 0, n);

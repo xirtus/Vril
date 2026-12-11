@@ -305,7 +305,7 @@
           send({ type: 'pmsCc', cc: 11, val: Math.round(STAGE_STATE.expr * 127) });
           send({ type: 'pmsCc', cc: 74, val: Math.round(STAGE_STATE.bright * 127) });
           send({ type: 'pmsCc', cc: 71, val: Math.round(STAGE_STATE.body * 127) });
-          send({ type: 'pmsCc', cc: 102, val: Math.round(STAGE_STATE.wear * 127) });
+          sendWear(STAGE_STATE.wear);
           sendForgeProgram();
           sendForge();
           syncStageToWasm();
@@ -1892,25 +1892,35 @@
     screenPath(F.hull);
     ctx.clip();
     ctx.globalCompositeOperation = 'lighter';
+    // Wear/Age: wavefronts fade to sepia and fray (broken, fluttering rings) as the instrument ages.
+    const wr = STAGE_STATE.wear || 0;
+    const wh = F.hue + (36 - F.hue) * Math.min(1, wr * 1.1);
+    const ws = 1 - 0.62 * wr;
+    const tNow = STAGE_STATE.time || 0;
     for (const wf of wavefronts) {
       const life = 1 - wf.r / wf.maxR;
       const a = life * life * wf.strength;
       const pc = P(wf.x, wf.y, wf.z);
       if (!pc.visible) continue;
-      const R = wf.r * pc.scale;
+      const R = Math.max(0, wf.r * pc.scale + (wr > 0.05 ? Math.sin(tNow * 7.3 + wf.r * 3) * wr * 3.5 : 0));
       const g = ctx.createRadialGradient(pc.x, pc.y, Math.max(0, R * 0.62), pc.x, pc.y, R + 1);
-      g.addColorStop(0, hsla(F.hue, 90, 60, 0));
-      g.addColorStop(0.88, hsla(F.hue, 90, 62, 0.07 * a));
-      g.addColorStop(1, hsla(F.hue, 95, 72, 0.26 * a));
+      g.addColorStop(0, hsla(wh, 90 * ws, 60, 0));
+      g.addColorStop(0.88, hsla(wh, 90 * ws, 62, 0.07 * a));
+      g.addColorStop(1, hsla(wh, 95 * ws, 72, 0.26 * a));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(pc.x, pc.y, R + 1, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = hsla(F.hue, 95, 78, 0.55 * a);
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = hsla(wh, 95 * ws, 78, 0.55 * a);
+      ctx.lineWidth = 1.2 + wr * 0.8;
+      if (wr > 0.12) {
+        ctx.setLineDash([3 + 26 * (1 - wr), 1.5 + 9 * wr]);
+        ctx.lineDashOffset = wf.r * 37;
+      }
       ctx.beginPath();
       ctx.arc(pc.x, pc.y, R, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
       // first-order reflected wavefronts: spheres around the image sources
       for (const im of imageCenters(wf)) {
         if (wf.r <= im.dp) continue;
@@ -2260,7 +2270,7 @@
       ctx.restore();
     }
     const pTop = P(S.sx, S.sy, z0 + Hm);
-    if (!ghostPass) chip(forgeLabel(inst), pTop.x, Math.min(pTop.y, pB.y - Hs) - 16, F.hue);
+    if (!ghostPass) instLabel(forgeLabel(inst), pTop.x, Math.min(pTop.y, pB.y - Hs) - 16, F.hue);
   }
 
   function drawMicSpace(dt) {
@@ -2526,6 +2536,7 @@
     drawMotes(dt);
     drawNearGlass();
     drawPost(cw, ch);
+    drawAgeAura(STAGE_STATE.wear || 0, STAGE_STATE.time || 0);
     drawSurfaceBadges(dt);
     drawForgePad(S.time);
   }
@@ -2987,14 +2998,188 @@
     ensurePmsAudioReady().then((ok) => ok && (sendForgeProgram(), sendForge()));
   }
 
+  // ==================== WEAR / AGE ====================
+  // Audible: PMS physical wear (CC 102, every wear domain trimmed to 2x so it bites) plus the
+  // worklet's AgeStage (wow/flutter, closing top, hiss, crackle, dropouts).
+  // Visible: patina / scratches / cracks clipped to the instrument, sepia fade, drifting dust.
+  function sendWear(v) {
+    const a = Math.max(0, Math.min(1, +v || 0));
+    for (let cc = 103; cc <= 107; cc++) send({ type: 'pmsCc', cc, val: 127 });
+    send({ type: 'pmsCc', cc: 102, val: Math.round(a * 127) });
+    send({ type: 'pmsAge', amount: a });
+    agePulse = 1;
+  }
+  let agePulse = 0;
+  const ageTexCache = new Map();
+  function mulberry(seed) {
+    let t = seed >>> 0;
+    return () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+  }
+  function ageTexture(idx, age) {
+    const q = Math.round(age * 20) / 20;
+    const key = idx + ':' + q;
+    let c = ageTexCache.get(key);
+    if (c) return c;
+    if (ageTexCache.size > 24) ageTexCache.clear();
+    c = document.createElement('canvas');
+    c.width = c.height = 320;
+    const g = c.getContext('2d');
+    const R = mulberry(idx * 7919 + 17);
+    const W = 320;
+    g.fillStyle = `rgba(92,62,30,${0.26 * q})`;
+    g.fillRect(0, 0, W, W);
+    const tones = [[22, 68, 30], [166, 38, 36], [30, 18, 9], [42, 30, 72], [12, 55, 24]];
+    const nb = Math.round(10 + 46 * q);
+    for (let i = 0; i < nb; i++) {
+      const x = R() * W, y = R() * W, r = 6 + R() * 46 * (0.5 + q);
+      const t = tones[Math.floor(R() * tones.length)];
+      const al = (0.1 + R() * 0.38) * Math.pow(q, 0.8);
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `hsla(${t[0]},${t[1]}%,${t[2]}%,${al})`);
+      gr.addColorStop(0.6, `hsla(${t[0]},${t[1]}%,${t[2]}%,${al * 0.55})`);
+      gr.addColorStop(1, `hsla(${t[0]},${t[1]}%,${t[2]}%,0)`);
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    const ns = Math.round(900 * q);
+    for (let i = 0; i < ns; i++) {
+      g.fillStyle = R() < 0.6 ? `rgba(20,12,6,${0.5 * q})` : `rgba(235,220,190,${0.35 * q})`;
+      g.fillRect(R() * W, R() * W, 1 + R() * 1.4, 1 + R() * 1.4);
+    }
+    const nsc = Math.round(46 * q);
+    g.lineCap = 'round';
+    for (let i = 0; i < nsc; i++) {
+      let x = R() * W, y = R() * W;
+      const ang = R() * Math.PI, len = 14 + R() * 70;
+      g.strokeStyle = `rgba(240,228,205,${0.18 + 0.3 * q})`;
+      g.lineWidth = 0.5 + R() * 0.8;
+      g.beginPath(); g.moveTo(x, y);
+      g.quadraticCurveTo(x + Math.cos(ang) * len * 0.5 + (R() - 0.5) * 10, y + Math.sin(ang) * len * 0.5 + (R() - 0.5) * 10, x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+      g.stroke();
+    }
+    const ncr = q > 0.22 ? Math.round((q - 0.15) * 12) : 0;
+    const crack = (x, y, ang, len, w, depth) => {
+      g.strokeStyle = `rgba(14,7,3,${0.55 + 0.4 * q})`;
+      g.lineWidth = w;
+      g.beginPath(); g.moveTo(x, y);
+      for (let s = 0; s < len; s += 5) {
+        ang += (R() - 0.5) * 0.9;
+        x += Math.cos(ang) * 5; y += Math.sin(ang) * 5;
+        g.lineTo(x, y);
+        if (depth < 2 && R() < 0.07) { g.stroke(); crack(x, y, ang + (R() < 0.5 ? -1 : 1) * (0.5 + R()), len * 0.45, w * 0.6, depth + 1); g.strokeStyle = `rgba(14,7,3,${0.55 + 0.4 * q})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); }
+      }
+      g.stroke();
+    };
+    for (let i = 0; i < ncr; i++) crack(R() * W, R() * W, R() * Math.PI * 2, 50 + R() * 140 * q, 0.9 + R() * 0.9, 0);
+    ageTexCache.set(key, c);
+    return c;
+  }
+  function applyAgeToLayer(gctx, inst, age) {
+    const h = projectedHandles.src;
+    if (!h || !(age > 0.02)) return;
+    const R = Math.max(40, h.r * 1.7);
+    gctx.save();
+    gctx.globalCompositeOperation = 'source-atop';
+    gctx.drawImage(ageTexture(inst.idx | 0, age), h.x - R, h.y - R, R * 2, R * 2);
+    gctx.restore();
+  }
+  function ageFilter(age) {
+    if (!(age > 0.02)) return 'none';
+    return `sepia(${(0.8 * age).toFixed(3)}) saturate(${(1 - 0.5 * age).toFixed(3)}) contrast(${(1 + 0.14 * age).toFixed(3)}) brightness(${(1 - 0.16 * age).toFixed(3)})`;
+  }
+  function drawDust(age, t, dt) {
+    const h = projectedHandles.src;
+    if (!h || !(age > 0.04)) return;
+    agePulse = Math.max(0, agePulse - (dt || 0.016) * 1.2);
+    const R = Math.max(50, h.r * 1.9);
+    const n = Math.round(14 + 70 * age);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < n; i++) {
+      const s1 = Math.sin(i * 12.9898) * 43758.5453, r1 = s1 - Math.floor(s1);
+      const s2 = Math.sin(i * 78.233) * 12543.1234, r2 = s2 - Math.floor(s2);
+      const s3 = Math.sin(i * 39.425) * 24634.6345, r3 = s3 - Math.floor(s3);
+      const fall = (r2 + t * (0.012 + 0.03 * r3)) % 1;
+      const x = h.x + (r1 - 0.5) * 2 * R + Math.sin(t * (0.3 + r3) + i) * 6;
+      const y = h.y - R + fall * 2 * R;
+      const edge = Math.sin(fall * Math.PI);
+      const tw = 0.5 + 0.5 * Math.sin(t * (1.5 + r1 * 3) + i * 2.1);
+      const al = (0.12 + 0.5 * age) * edge * tw + agePulse * 0.4 * edge;
+      ctx.fillStyle = `hsla(${36 + r3 * 14},70%,${70 + r2 * 20}%,${Math.min(0.9, al)})`;
+      ctx.beginPath(); ctx.arc(x, y, 0.6 + r1 * 1.6 * (0.6 + age), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Old-film halo around an aged instrument: the space near it fades to sepia, with grain and
+  // flickering scratches, so wear reads at any zoom.
+  function drawAgeAura(age, t) {
+    const h = projectedHandles.src;
+    if (!h || !(age > 0.04)) return;
+    const R = Math.max(170, h.r * 5) * (0.75 + 0.6 * age);
+    ctx.save();
+    const g1 = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, R);
+    g1.addColorStop(0, `hsla(0,0%,50%,${Math.min(1, 1.1 * age)})`);
+    g1.addColorStop(0.55, `hsla(0,0%,50%,${0.7 * age})`);
+    g1.addColorStop(1, 'hsla(0,0%,50%,0)');
+    ctx.globalCompositeOperation = 'saturation';
+    ctx.fillStyle = g1;
+    ctx.fillRect(h.x - R, h.y - R, R * 2, R * 2);
+    const g2 = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, R);
+    g2.addColorStop(0, `hsla(34,62%,58%,${0.5 * age})`);
+    g2.addColorStop(0.6, `hsla(30,55%,50%,${0.3 * age})`);
+    g2.addColorStop(1, 'hsla(30,55%,50%,0)');
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = g2;
+    ctx.fillRect(h.x - R, h.y - R, R * 2, R * 2);
+    ctx.globalCompositeOperation = 'source-over';
+    const frame = Math.floor(t * 18);
+    const rr = mulberry(frame * 131 + 7);
+    const ng = Math.round(260 * age);
+    for (let i = 0; i < ng; i++) {
+      const ang = rr() * Math.PI * 2, rad = Math.sqrt(rr()) * R;
+      const x = h.x + Math.cos(ang) * rad, y = h.y + Math.sin(ang) * rad;
+      const fall = 1 - rad / R;
+      ctx.fillStyle = rr() < 0.55 ? `rgba(18,10,4,${0.5 * age * fall})` : `rgba(255,236,200,${0.35 * age * fall})`;
+      ctx.fillRect(x, y, 1.2, 1.2);
+    }
+    const nsc = age > 0.3 ? 1 + Math.floor(rr() * 3 * age) : 0;
+    for (let i = 0; i < nsc; i++) {
+      if (rr() > 0.55) continue;
+      const x = h.x + (rr() - 0.5) * R * 1.4;
+      ctx.strokeStyle = `rgba(255,240,210,${0.25 + 0.3 * age})`;
+      ctx.lineWidth = 0.6 + rr();
+      ctx.beginPath();
+      ctx.moveTo(x, h.y - R * 0.8);
+      ctx.lineTo(x + (rr() - 0.5) * 6, h.y + R * 0.8);
+      ctx.stroke();
+    }
+    if (age > 0.25) {
+      const g3 = ctx.createRadialGradient(h.x, h.y, R * 0.55, h.x, h.y, R);
+      g3.addColorStop(0, 'rgba(0,0,0,0)');
+      g3.addColorStop(0.8, `rgba(20,10,4,${0.35 * (age - 0.2)})`);
+      g3.addColorStop(1, 'rgba(20,10,4,0)');
+      ctx.fillStyle = g3;
+      ctx.fillRect(h.x - R, h.y - R, R * 2, R * 2);
+    }
+    ctx.restore();
+  }
+
   // Ghost of instrument B fading in over A as the morph moves toward B.
   let ghostCanvas = null;
   let ghostPass = false;
   function forgeLabel(inst) {
     return FORGE.on && FORGE.b.idx !== inst.idx ? `${inst.name.toUpperCase()} ⧉ ${FORGE.b.name.toUpperCase()}` : inst.name.toUpperCase();
   }
+  let labelSink = null;
+  function instLabel(text, x, y, hue) {
+    if (labelSink) labelSink.push([text, x, y, hue]);
+    else chip(text, x, y, hue);
+  }
   function drawInstrumentWithForge(E) {
-    if (!FORGE.on || FORGE.b.idx === STAGE_STATE.instrument.idx) {
+    const age = STAGE_STATE.wear || 0;
+    const forged = FORGE.on && FORGE.b.idx !== STAGE_STATE.instrument.idx;
+    if (!forged && !(age > 0.02)) {
       drawInstrumentSpace(E);
       return;
     }
@@ -3013,7 +3198,7 @@
       STAGE_STATE.instrument = inst;
       ctx = gctx;
       ghostPass = inst !== keep;
-      try { drawInstrumentSpace(E); } finally {
+      try { drawInstrumentSpace(E); applyAgeToLayer(gctx, inst, age); } finally {
         ghostPass = false;
         ctx = main;
         STAGE_STATE.instrument = keep;
@@ -3022,12 +3207,26 @@
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = alpha;
+      const f = ageFilter(age);
+      if (f !== 'none') ctx.filter = f;
       ctx.drawImage(ghostCanvas, 0, 0);
       ctx.restore();
     };
-    const m = FORGE.morph;
-    layer(STAGE_STATE.instrument, 1 - 0.7 * m);
-    layer(FORGE.b, 0.15 + 0.8 * m);
+    labelSink = [];
+    try {
+      if (forged) {
+        const m = FORGE.morph;
+        layer(STAGE_STATE.instrument, 1 - 0.7 * m);
+        layer(FORGE.b, 0.15 + 0.8 * m);
+      } else {
+        layer(STAGE_STATE.instrument, 1);
+      }
+    } finally {
+      const labels = labelSink;
+      labelSink = null;
+      drawDust(age, STAGE_STATE.time || 0, 0.016);
+      for (const l of labels) chip(l[0], l[1], l[2], l[3]);
+    }
   }
 
   // ==================== DICE: random stacks & setups ====================
@@ -3667,7 +3866,7 @@
     const top = P(S.sx, S.sy, z0 + 1.3 * sc);
     const pB = P(S.sx, S.sy, z0);
     projectedHandles.src = { x: (pB.x + top.x) / 2, y: (pB.y + top.y) / 2, r: Math.max(30, Math.min(110, Math.abs(pB.y - top.y) * 0.7)) };
-    if (!ghostPass) chip(forgeLabel(inst), top.x, top.y - 18, F.hue);
+    if (!ghostPass) instLabel(forgeLabel(inst), top.x, top.y - 18, F.hue);
   }
 
   // ==================== INTERACTIVE 3D POINTER CONTROLS ====================
@@ -4023,7 +4222,7 @@
     });
     bindRange('stage3dWear', 'stage3dWearVal', (v) => `${Math.round(v * 100)}%`, (v) => {
       STAGE_STATE.wear = v;
-      send({ type: 'pmsCc', cc: 102, val: Math.round(v * 127) });
+      sendWear(v);
     });
 
     // Build 2-octave interactive mini keyboard (C3..C5)
