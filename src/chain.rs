@@ -461,6 +461,21 @@ impl VolkerChain {
         self.comp.fill_sidechain_curve(&mut self.telemetry.sc_curve_db);
     }
 
+    /// 1-click Reference Match EQ: configures the 8-band `DynamicEq` to match
+    /// `source_db` toward `target_db` (level-normalized) at `strength` (`0.0..=1.0`),
+    /// enables the EQ slot automatically, and refreshes the EQ telemetry curve.
+    pub fn match_eq_to_profile(
+        &mut self,
+        source_db: &[f32; 8],
+        target_db: &[f32; 8],
+        strength: f32,
+    ) {
+        self.eq
+            .match_spectral_profile(source_db, target_db, strength);
+        self.set_slot_bypass(SlotId::DynamicEq as usize, false);
+        self.eq.fill_response_curve(&mut self.telemetry.eq_curve_db);
+    }
+
     /// Load any built-in native preset (`0..VolkerChain::preset_count()`).
     /// Zero heap allocations — safe to call on the audio thread.
     pub fn load_preset(&mut self, idx: usize) {
@@ -794,5 +809,20 @@ mod tests {
         chain.move_slot(7, 1);
         assert_eq!(chain.order[1], SlotId::BbdFlanger);
         assert_eq!(chain.order.len(), NUM_SLOTS);
+    }
+
+    #[test]
+    fn match_eq_to_profile_enables_eq_and_updates_curve() {
+        let mut chain = VolkerChain::new(48000.0);
+        chain.set_slot_bypass(SlotId::DynamicEq as usize, true);
+        assert!(chain.is_slot_bypassed(SlotId::DynamicEq as usize));
+
+        let source = [-20.0, -18.0, -16.0, -14.0, -12.0, -14.0, -18.0, -22.0];
+        let target = [-14.0, -14.0, -16.0, -18.0, -16.0, -14.0, -12.0, -12.0];
+        chain.match_eq_to_profile(&source, &target, 1.0);
+
+        assert!(!chain.is_slot_bypassed(SlotId::DynamicEq as usize));
+        assert!(chain.telemetry.eq_curve_db.iter().all(|v| v.is_finite()));
+        assert!(chain.telemetry.eq_curve_db.iter().any(|v| v.abs() > 1.0));
     }
 }
