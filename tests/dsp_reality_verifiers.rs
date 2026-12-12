@@ -9,13 +9,16 @@
 
 use core::f32::consts::TAU;
 
+use vril::acoustic_stage::{AcousticStageLink, MicArrayKind, Radiator4, MAX_STAGE_LINK_FEEDBACK};
 use vril::analog::{PedalDrive, TubeAmp};
+use vril::chain::{VolkerChain, NUM_SLOTS, PRESET_NAMES};
 use vril::dynamics::{CompTopology, StudioCompressor};
 use vril::effect::VoltEffect;
 use vril::eq::DynamicEq;
 use vril::ir::{fft_inplace, Complex};
 use vril::modfx::{BbdFlanger, ModRack};
 use vril::neural::NeuralAmpProcessor;
+use vril::prochannel::{ProChannel, ProChannelCompMode};
 use vril::profiler::analyze_stereo;
 use vril::space::{StudioReverb, TapeEcho};
 
@@ -683,5 +686,158 @@ fn verifier_5_flanger_comb_notch_depth() {
             profile.rms_db,
             profile.peak_db
         );
+    }
+}
+
+// ============================================================================
+// 6. Deterministic Param-Slam + Extreme-Input (+24 dBFS) Audio Fuzz Verifier
+// ============================================================================
+
+#[test]
+fn fuzz_param_slam_and_extreme_inputs_stay_finite_and_bounded() {
+    let mut rng = XorShift64::new(0xF00D_CAFE_2027_55AA);
+    let next_unit = |r: &mut XorShift64| -> f32 { ((r.next_u64() >> 40) as f32) / ((1u32 << 24) as f32) };
+
+    const BLOCK: usize = 64;
+    const PLUS_24_DBFS: f32 = 15.848_932; // 10^(24 / 20)
+
+    // 1. VolkerChain: +24 dBFS impulses, rapid preset switches, and random slot/param slams
+    let mut chain = VolkerChain::new(SR);
+    let mut buf_l = [0.0_f32; BLOCK];
+    let mut buf_r = [0.0_f32; BLOCK];
+    let mut max_chain_pk = 0.0_f32;
+
+    for iter in 0..80usize {
+        if iter % 4 == 0 {
+            let preset_idx = (rng.next_u64() as usize) % PRESET_NAMES.len();
+            chain.load_preset(preset_idx);
+        }
+        // Slam random slot params, bypasses, dual-amp blend, parallel dry, sub-split & LP-EQ
+        for _ in 0..6 {
+            let slot = (rng.next_u64() as usize) % NUM_SLOTS;
+            let param = (rng.next_u64() as usize) % 8;
+            let val = next_unit(&mut rng);
+            let _ = chain.set_slot_param(slot, param, val);
+            if (rng.next_u64() & 7) == 0 {
+                chain.set_slot_bypass(slot, (rng.next_u64() & 1) == 0);
+            }
+        }
+        chain.set_dual_amp_blend(if iter % 3 == 0 { next_unit(&mut rng) } else { 0.0 });
+        chain.set_parallel_dry_mix(if iter % 5 == 0 { next_unit(&mut rng) * 0.5 } else { 0.0 });
+        chain.set_split_low_hz(if iter % 7 == 0 { 160.0 } else { 0.0 });
+        chain.set_eq_linear_phase(iter % 9 == 0);
+        chain.tube_amp.set_speaker_impedance_depth(next_unit(&mut rng));
+
+        for i in 0..BLOCK {
+            let noise_l = (next_unit(&mut rng) * 2.0 - 1.0) * 0.8;
+            let noise_r = (next_unit(&mut rng) * 2.0 - 1.0) * 0.8;
+            let imp = if i == 0 {
+                if iter % 2 == 0 { PLUS_24_DBFS } else { -PLUS_24_DBFS }
+            } else {
+                0.0
+            };
+            buf_l[i] = noise_l + imp;
+            buf_r[i] = noise_r - imp;
+        }
+        chain.process(&mut buf_l, &mut buf_r);
+
+        for i in 0..BLOCK {
+            assert!(
+                buf_l[i].is_finite() && buf_r[i].is_finite(),
+                "[VolkerChain fuzz iter={iter} sample={i}] non-finite output: L={}, R={}",
+                buf_l[i],
+                buf_r[i]
+            );
+            max_chain_pk = max_chain_pk.max(buf_l[i].abs()).max(buf_r[i].abs());
+            assert!(
+                buf_l[i].abs() <= 4.0 && buf_r[i].abs() <= 4.0,
+                "[VolkerChain fuzz iter={iter} sample={i}] runaway peak: L={}, R={}",
+                buf_l[i],
+                buf_r[i]
+            );
+        }
+    }
+    assert!(max_chain_pk > 0.01, "VolkerChain fuzz produced silence");
+
+    // 2. ProChannel: +24 dBFS impulses + aggressive console/comp/EQ param slams
+    let mut pc = ProChannel::new(SR);
+    let comp_modes = [
+        ProChannelCompMode::VcaGlue,
+        ProChannelCompMode::OptoLa2a,
+        ProChannelCompMode::Fet1176,
+    ];
+    for iter in 0..80usize {
+        pc.set_hpf_enabled((rng.next_u64() & 1) == 0);
+        pc.set_console_drive(next_unit(&mut rng));
+        pc.set_hpf_hz(20.0 + next_unit(&mut rng) * 280.0);
+        pc.set_comp_enabled((rng.next_u64() & 1) == 0);
+        pc.set_comp_mode(comp_modes[(rng.next_u64() as usize) % comp_modes.len()]);
+        pc.set_comp_threshold_db(-40.0 + next_unit(&mut rng) * 38.0);
+        pc.set_comp_ratio(1.5 + next_unit(&mut rng) * 14.0);
+        pc.set_comp_mix(next_unit(&mut rng));
+        pc.set_eq_enabled((rng.next_u64() & 1) == 0);
+        let band = (rng.next_u64() as usize) % 8;
+        let _ = pc.set_eq_band_param(band, "gain", next_unit(&mut rng));
+
+        for i in 0..BLOCK {
+            let imp = if i == 0 { PLUS_24_DBFS } else { 0.0 };
+            buf_l[i] = (next_unit(&mut rng) * 2.0 - 1.0) * 0.5 + imp;
+            buf_r[i] = (next_unit(&mut rng) * 2.0 - 1.0) * 0.5 - imp;
+        }
+        pc.process(&mut buf_l, &mut buf_r);
+
+        for i in 0..BLOCK {
+            assert!(
+                buf_l[i].is_finite() && buf_r[i].is_finite(),
+                "[ProChannel fuzz iter={iter} sample={i}] non-finite output: L={}, R={}",
+                buf_l[i],
+                buf_r[i]
+            );
+            assert!(
+                buf_l[i].abs() <= 64.0 && buf_r[i].abs() <= 64.0,
+                "[ProChannel fuzz iter={iter} sample={i}] runaway peak: L={}, R={}",
+                buf_l[i],
+                buf_r[i]
+            );
+        }
+    }
+
+    // 3. AcousticStageLink: +24 dBFS multipole impulses + closed-loop feedback & mic slams
+    let mut link = AcousticStageLink::new(SR);
+    let mics = [
+        MicArrayKind::Ortf,
+        MicArrayKind::XyCoincident,
+        MicArrayKind::Blumlein,
+        MicArrayKind::SpacedAb,
+        MicArrayKind::DeccaTree,
+        MicArrayKind::Binaural,
+    ];
+    let mut fb = 0.0_f32;
+    for iter in 0..80usize {
+        link.set_feedback_gain(next_unit(&mut rng) * 5.0); // Clamped <= MAX_STAGE_LINK_FEEDBACK (0.45)
+        assert!(link.feedback_gain() <= MAX_STAGE_LINK_FEEDBACK + 1e-6);
+        if iter % 10 == 0 {
+            let mic = mics[(rng.next_u64() as usize) % mics.len()];
+            let mx = 2.5 + next_unit(&mut rng) * 2.0;
+            let mz = 1.4 + next_unit(&mut rng) * 0.6;
+            link.set_mic_array(mic, mx, 0.0, mz);
+        }
+        for i in 0..BLOCK {
+            let imp = if i == 0 { PLUS_24_DBFS } else { 0.0 };
+            let w = (next_unit(&mut rng) * 2.0 - 1.0) * 0.5 + imp + fb;
+            let x = (next_unit(&mut rng) * 2.0 - 1.0) * 0.4 + imp * 0.5;
+            let y = (next_unit(&mut rng) * 2.0 - 1.0) * 0.4;
+            let z = (next_unit(&mut rng) * 2.0 - 1.0) * 0.3;
+            let (l, r, p) = link.tick(Radiator4::new(w, x, y, z));
+            assert!(
+                l.is_finite() && r.is_finite() && p.is_finite(),
+                "[AcousticStageLink fuzz iter={iter} sample={i}] non-finite: L={l}, R={r}, p={p}"
+            );
+            assert!(
+                p.abs() <= MAX_STAGE_LINK_FEEDBACK + 1e-4 && l.abs() <= 2.5 && r.abs() <= 2.5,
+                "[AcousticStageLink fuzz iter={iter} sample={i}] runaway: L={l}, R={r}, p={p}"
+            );
+            fb = p;
+        }
     }
 }

@@ -16,6 +16,7 @@
 use core::f64::consts::{PI, TAU};
 use std::process::ExitCode;
 
+use vril::acoustic_stage::{AcousticStageLink, Radiator4, MAX_STAGE_LINK_FEEDBACK};
 use vril::analog::{PedalDrive, PedalMode, TubeAmp};
 use vril::chain::{SlotId, VolkerChain, NUM_SLOTS};
 use vril::dsp::{Biquad, BiquadKind};
@@ -1153,6 +1154,147 @@ fn gate_10_pro_studio_features(results: &mut Vec<GateResult>) {
 }
 
 // ============================================================================
+// Signal 11: SpeakerImpedance, Parallel Dual-Amp Blend & AcousticStageLink
+// ============================================================================
+
+fn gate_11_cabinet_dual_amp_and_stage_link(results: &mut Vec<GateResult>) {
+    // 1 & 2. TubeAmp SpeakerImpedance: 95 Hz cabinet bass resonance + >1.8 kHz voice-coil HF lift
+    let measure_amp_rms = |depth: f32, freq: f64| -> f64 {
+        let mut amp = TubeAmp::new(SR);
+        amp.set_control("voicing", 0.0);
+        amp.set_control("gain", 0.15);
+        amp.set_control("bass", 0.50);
+        amp.set_control("mid", 0.50);
+        amp.set_control("treble", 0.50);
+        amp.set_control("presence", 0.50);
+        amp.set_control("sag", 0.0);
+        amp.set_control("master", 0.50);
+        amp.set_speaker_impedance_depth(depth);
+        amp.reset();
+        let n = 8192usize;
+        let x: Vec<f32> = (0..n)
+            .map(|i| (0.02 * (TAU * freq * i as f64 / SR64).sin()) as f32)
+            .collect();
+        let y = process_mono(&mut amp, &x);
+        rms(&y[n / 2..])
+    };
+    let b95 = measure_amp_rms(0.0, 95.0);
+    let b450 = measure_amp_rms(0.0, 450.0);
+    let b4500 = measure_amp_rms(0.0, 4500.0);
+    let f95 = measure_amp_rms(1.0, 95.0);
+    let f450 = measure_amp_rms(1.0, 450.0);
+    let f4500 = measure_amp_rms(1.0, 4500.0);
+    let res_95_db = lin_to_db((f95 / b95.max(1e-12)) / (f450 / b450.max(1e-12)));
+    let hf_lift_db = lin_to_db((f4500 / b4500.max(1e-12)) / (f450 / b450.max(1e-12)));
+    results.push(GateResult::new(
+        "11. Cab Resonance",
+        "TubeAmp SpeakerImpedance (95 Hz)",
+        format!("{res_95_db:+.2} dB vs 450 Hz"),
+        "> +4.00 dB",
+        res_95_db.is_finite() && res_95_db > 4.0,
+    ));
+    results.push(GateResult::new(
+        "11. Cab HF Lift",
+        "TubeAmp SpeakerImpedance (4.5k)",
+        format!("{hf_lift_db:+.2} dB vs 450 Hz"),
+        "> +3.00 dB",
+        hf_lift_db.is_finite() && hf_lift_db > 3.0,
+    ));
+
+    // 3. Parallel Dual-Amp Blend (50/50 exact midpoint)
+    let setup_chain = || -> VolkerChain {
+        let mut chain = VolkerChain::new(SR);
+        for idx in 0..NUM_SLOTS {
+            chain.set_slot_bypass(idx, true);
+        }
+        chain.master_gain_norm = 0.5;
+        chain.wear.amount = 0.0;
+        chain.tube_amp.set_control("voicing", 0.50);
+        chain.tube_amp.set_control("gain", 0.45);
+        chain.tube_amp.set_control("master", 0.40);
+        chain.neural_amp.set_control("model", 0.50);
+        chain.neural_amp.set_control("input_gain", 0.50);
+        chain.neural_amp.set_control("output_gain", 0.45);
+        chain
+    };
+    let n_da = 4096usize;
+    let src_l: Vec<f32> = (0..n_da)
+        .map(|i| (0.08 * (TAU * 220.0 * i as f64 / SR64).sin()) as f32)
+        .collect();
+    let src_r: Vec<f32> = (0..n_da)
+        .map(|i| (0.08 * (TAU * 330.0 * i as f64 / SR64).sin()) as f32)
+        .collect();
+    let mut c_t = setup_chain();
+    c_t.set_slot_bypass(SlotId::TubeAmp as usize, false);
+    c_t.reset();
+    let (mut t_l, mut t_r) = (src_l.clone(), src_r.clone());
+    c_t.process(&mut t_l, &mut t_r);
+
+    let mut c_n = setup_chain();
+    c_n.set_slot_bypass(SlotId::NeuralAmp as usize, false);
+    c_n.reset();
+    let (mut n_l, mut n_r) = (src_l.clone(), src_r.clone());
+    c_n.process(&mut n_l, &mut n_r);
+
+    let mut c_b = setup_chain();
+    c_b.set_slot_bypass(SlotId::TubeAmp as usize, false);
+    c_b.set_slot_bypass(SlotId::NeuralAmp as usize, false);
+    c_b.set_dual_amp_blend(0.5);
+    c_b.reset();
+    let (mut b_l, mut b_r) = (src_l, src_r);
+    c_b.process(&mut b_l, &mut b_r);
+
+    let mut max_da_err = 0.0_f64;
+    for i in 0..n_da {
+        let e_l = (b_l[i] as f64 - 0.5 * (t_l[i] as f64 + n_l[i] as f64)).abs();
+        let e_r = (b_r[i] as f64 - 0.5 * (t_r[i] as f64 + n_r[i] as f64)).abs();
+        max_da_err = max_da_err.max(e_l).max(e_r);
+    }
+    results.push(GateResult::new(
+        "11. Dual-Amp",
+        "VolkerChain (Tube+Neural 50/50)",
+        format!("max err = {max_da_err:.2e}"),
+        "< 1.00e-4",
+        all_finite(&b_l) && all_finite(&b_r) && max_da_err < 1e-4,
+    ));
+
+    // 4. AcousticStageLink Closed-Loop Stability (<= 0.45 passive feedback clamp)
+    let mut link = AcousticStageLink::new(SR);
+    link.set_feedback_gain(10.0); // Attempt extreme over-feedback; must clamp to <= 0.45
+    let clamped_g = link.feedback_gain();
+    let mut fb = 0.0_f32;
+    let mut max_out = 0.0_f32;
+    let mut max_p = 0.0_f32;
+    let mut all_ok = true;
+    for i in 0..(48_000 * 2) {
+        let drive = if i < 2048 {
+            0.7 * (TAU * 220.0 * i as f64 / SR64).sin() as f32
+        } else {
+            0.0
+        };
+        let rad = Radiator4::new(drive + fb, drive * 0.5, -drive * 0.3, drive * 0.2);
+        let (l, r, p) = link.tick(rad);
+        if !l.is_finite() || !r.is_finite() || !p.is_finite() {
+            all_ok = false;
+            break;
+        }
+        max_out = max_out.max(l.abs()).max(r.abs());
+        max_p = max_p.max(p.abs());
+        fb = p;
+    }
+    results.push(GateResult::new(
+        "11. Stage Link",
+        "AcousticStageLink (2s closed-loop)",
+        format!("g={clamped_g:.2}, |p|={max_p:.3}, pk={max_out:.2}"),
+        "g<=0.45, |p|<=0.45, fin",
+        all_ok
+            && clamped_g <= MAX_STAGE_LINK_FEEDBACK + 1e-6
+            && max_p <= MAX_STAGE_LINK_FEEDBACK + 1e-4
+            && max_out < 2.0,
+    ));
+}
+
+// ============================================================================
 // Main Runner & Crisp Pass/Fail Table
 // ============================================================================
 
@@ -1169,11 +1311,12 @@ fn main() -> ExitCode {
     gate_8_klon_and_big_muff(&mut results);
     gate_9_linear_phase_and_match_eq(&mut results);
     gate_10_pro_studio_features(&mut results);
+    gate_11_cabinet_dual_amp_and_stage_link(&mut results);
 
     let line = "=".repeat(118);
     let sep = "-".repeat(118);
     println!("{line}");
-    println!("  VRIL ORACLE — 10-SIGNAL / 40-GATE AUTOMATED DSP QA SUITE (48 kHz, zero external deps)");
+    println!("  VRIL ORACLE — 11-SIGNAL / 44-GATE AUTOMATED DSP QA SUITE (48 kHz, zero external deps)");
     println!("{line}");
     println!(
         "{:<18} | {:<32} | {:<34} | {:<22} | {}",
