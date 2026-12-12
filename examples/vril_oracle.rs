@@ -16,12 +16,17 @@
 use core::f64::consts::{PI, TAU};
 use std::process::ExitCode;
 
-use vril::analog::{PedalDrive, TubeAmp};
+use vril::analog::{PedalDrive, PedalMode, TubeAmp};
+use vril::chain::{SlotId, VolkerChain, NUM_SLOTS};
+use vril::dsp::{Biquad, BiquadKind};
 use vril::dynamics::StudioCompressor;
 use vril::effect::VoltEffect;
-use vril::eq::DynamicEq;
+use vril::eq::{freq_to_norm, BandKind, DynamicEq};
+use vril::ir::CabIrProcessor;
 use vril::modfx::{BbdFlanger, ModRack};
 use vril::neural::NeuralAmpProcessor;
+use vril::prochannel::ProChannel;
+use vril::profiler;
 
 const SR: f32 = 48_000.0;
 const SR64: f64 = 48_000.0;
@@ -847,6 +852,307 @@ fn gate_7_dc_and_lr4(results: &mut Vec<GateResult>) {
 }
 
 // ============================================================================
+// Signal 8: PedalDrive Mode 4 (Klon Centaur) & Mode 5 (Big Muff Pi)
+// ============================================================================
+
+fn gate_8_klon_and_big_muff(results: &mut Vec<GateResult>) {
+    // 1. Klon Centaur (Mode 4): clean transient linearity (> 0.95) at low drive
+    let mut klon = PedalDrive::new(SR);
+    klon.set_pedal_mode(PedalMode::KlonCentaur);
+    klon.set_control("drive", 0.05);
+    klon.set_control("tone", 0.50);
+    klon.set_control("level", 0.55);
+    klon.set_control("mix", 1.0);
+    klon.reset();
+
+    let n = 8192usize;
+    let sine_1k: Vec<f32> = (0..n)
+        .map(|i| (0.20 * (TAU * 1000.0 * i as f64 / SR64).sin()) as f32)
+        .collect();
+    let y_klon = process_mono(&mut klon, &sine_1k);
+    let ss = &y_klon[n / 2..];
+    let mut re = 0.0_f64;
+    let mut im = 0.0_f64;
+    let mut tot_sq = 0.0_f64;
+    for (i, &v) in ss.iter().enumerate() {
+        let ph = TAU * 1000.0 * i as f64 / SR64;
+        re += v as f64 * ph.cos();
+        im += v as f64 * ph.sin();
+        tot_sq += (v as f64) * (v as f64);
+    }
+    let fund_amp = 2.0 * (re * re + im * im).sqrt() / ss.len() as f64;
+    let clean_ratio = ((0.5 * fund_amp * fund_amp) / (tot_sq / ss.len() as f64).max(1e-18)).sqrt();
+    results.push(GateResult::new(
+        "8. Klon Clean",
+        "PedalDrive Mode 4 (Klon)",
+        format!("fund/total = {clean_ratio:.4}"),
+        "> 0.9500 linearity",
+        all_finite(&y_klon) && clean_ratio > 0.95,
+    ));
+
+    // 2. Big Muff Pi (Mode 5): 1 kHz passive mid-scoop (< -4 dB vs 200 Hz) + 5 kHz aliasing (< -70 dBc)
+    let measure_muff = |freq: f64| -> f64 {
+        let mut muff = PedalDrive::new(SR);
+        muff.set_pedal_mode(PedalMode::BigMuffPi);
+        muff.set_control("drive", 0.10);
+        muff.set_control("tone", 0.50);
+        muff.set_control("level", 0.55);
+        muff.set_control("mix", 1.0);
+        muff.reset();
+        let x: Vec<f32> = (0..n)
+            .map(|i| (0.015 * (TAU * freq * i as f64 / SR64).sin()) as f32)
+            .collect();
+        let y = process_mono(&mut muff, &x);
+        rms(&y[n / 2..])
+    };
+    let scoop_db = lin_to_db(measure_muff(1000.0) / measure_muff(200.0).max(1e-12));
+
+    let mut muff_hi = PedalDrive::new(SR);
+    muff_hi.set_pedal_mode(PedalMode::BigMuffPi);
+    muff_hi.set_control("drive", 0.85);
+    muff_hi.set_control("tone", 0.65);
+    muff_hi.reset();
+    let f0 = 5000.0_f64;
+    let x_5k: Vec<f32> = (0..n)
+        .map(|i| (0.35 * (TAU * f0 * i as f64 / SR64).sin()) as f32)
+        .collect();
+    let y_5k = process_mono(&mut muff_hi, &x_5k);
+    let win_s = &y_5k[n / 2..];
+    let fund_mag = goertzel_mag(win_s, 5000.0, SR64);
+    let alias_pow = [3000.0, 8000.0, 13000.0, 18000.0]
+        .iter()
+        .map(|&f| {
+            let m = goertzel_mag(win_s, f, SR64);
+            m * m
+        })
+        .sum::<f64>();
+    let alias_dbc = pow_to_db(alias_pow / (fund_mag * fund_mag).max(1e-24));
+    results.push(GateResult::new(
+        "8. Big Muff Pi",
+        "PedalDrive Mode 5 (Muff)",
+        format!("scoop {scoop_db:+.1} dB, alias {alias_dbc:+.1} dBc"),
+        "<-4 dB, alias <-70 dBc",
+        all_finite(&y_5k) && scoop_db < -4.0 && alias_dbc < -70.0,
+    ));
+}
+
+// ============================================================================
+// Signal 9: DynamicEq 255-Tap Linear-Phase Symmetry & 1-Click Match EQ
+// ============================================================================
+
+fn gate_9_linear_phase_and_match_eq(results: &mut Vec<GateResult>) {
+    // 1. 255-tap Linear-Phase EQ impulse symmetry (< 1e-6)
+    let mut eq = DynamicEq::new(SR);
+    eq.set_band_param(3, "type", BandKind::Bell.to_norm());
+    eq.set_band_param(3, "freq", freq_to_norm(1000.0));
+    eq.set_band_param(3, "gain", (6.0 + 18.0) / 36.0);
+    eq.set_band_param(7, "type", BandKind::HighShelf.to_norm());
+    eq.set_band_param(7, "freq", freq_to_norm(8000.0));
+    eq.set_band_param(7, "gain", (-4.0 + 18.0) / 36.0);
+    eq.set_linear_phase(true);
+    let delay = eq.latency_samples();
+
+    let n_ir = 2 * delay + 17;
+    let mut l = vec![0.0_f32; n_ir];
+    l[0] = 0.25;
+    let mut r = l.clone();
+    eq.process(&mut l, &mut r);
+    let mut max_asym = 0.0_f64;
+    for k in 1..=delay {
+        let diff = (l[delay - k] - l[delay + k]).abs() as f64;
+        max_asym = max_asym.max(diff);
+    }
+    results.push(GateResult::new(
+        "9. Linear-Phase",
+        "DynamicEq (255-tap FIR)",
+        format!("max |h[M-k]-h[M+k]| = {max_asym:.2e}"),
+        "< 1.00e-6 (symmetric)",
+        all_finite(&l) && delay == 127 && max_asym < 1e-6,
+    ));
+
+    // 2. 1-Click Reference Match EQ (> 60% spectral MAE reduction)
+    let n_noise = 32768usize;
+    let (mut src_l, mut src_r) = profiler::generate_test_signal(n_noise, SR);
+    let mut tilt_hi_l = Biquad::bypass();
+    let mut tilt_hi_r = Biquad::bypass();
+    tilt_hi_l.set_params(BiquadKind::HighShelf, 2500.0, 0.8, -8.0, SR);
+    tilt_hi_r.set_params(BiquadKind::HighShelf, 2500.0, 0.8, -8.0, SR);
+    let mut tilt_lo_l = Biquad::bypass();
+    let mut tilt_lo_r = Biquad::bypass();
+    tilt_lo_l.set_params(BiquadKind::LowShelf, 180.0, 0.8, 7.0, SR);
+    tilt_lo_r.set_params(BiquadKind::LowShelf, 180.0, 0.8, 7.0, SR);
+    for i in 0..n_noise {
+        src_l[i] = tilt_hi_l.tick(tilt_lo_l.tick(src_l[i]));
+        src_r[i] = tilt_hi_r.tick(tilt_lo_r.tick(src_r[i]));
+    }
+    let src_prof = profiler::analyze_stereo(&src_l, &src_r, SR);
+    let target_db = profiler::genre_target_curve("Funk / Disco");
+    let mae_before = profiler::spectral_error_db(&src_prof.band_db, &target_db);
+
+    let mut match_eq = DynamicEq::new(SR);
+    match_eq.match_spectral_profile(&src_prof.band_db, &target_db, 1.0);
+    let mut out_l = src_l;
+    let mut out_r = src_r;
+    match_eq.process(&mut out_l, &mut out_r);
+    let after_prof = profiler::analyze_stereo(&out_l, &out_r, SR);
+    let mae_after = profiler::spectral_error_db(&after_prof.band_db, &target_db);
+    let red_pct = ((mae_before - mae_after) / mae_before.max(1e-6)) * 100.0;
+    results.push(GateResult::new(
+        "9. Match EQ",
+        "DynamicEq (1-Click Ref)",
+        format!("MAE {mae_before:.2} -> {mae_after:.2} dB (-{red_pct:.1}%)"),
+        "> 60.0% MAE reduction",
+        all_finite(&out_l) && red_pct > 60.0,
+    ));
+}
+
+// ============================================================================
+// Signal 10: ProChannel DC, External Sidechain, Dual-IR Midpoint & LR4 Sub-Bass
+// ============================================================================
+
+fn gate_10_pro_studio_features(results: &mut Vec<GateResult>) {
+    // 1. ProChannel DC Offset (< -75 dBFS)
+    let n_dc = 48_000usize;
+    let mut pc = ProChannel::new(SR);
+    pc.set_console_drive(0.75);
+    pc.set_comp_enabled(true);
+    pc.set_comp_threshold_db(-18.0);
+    pc.set_eq_enabled(true);
+    let mut pc_l: Vec<f32> = (0..n_dc)
+        .map(|i| {
+            let t = i as f64 / SR64;
+            (0.25 * (TAU * 250.0 * t).sin() + 0.12 * (TAU * 500.0 * t).cos()) as f32
+        })
+        .collect();
+    let mut pc_r = pc_l.clone();
+    for pos in (0..n_dc).step_by(BLOCK) {
+        let end = (pos + BLOCK).min(n_dc);
+        pc.process(&mut pc_l[pos..end], &mut pc_r[pos..end]);
+    }
+    let tail = &pc_l[24_000..48_000];
+    let m = tail.len() as f64;
+    let (mut sum, mut w_sum) = (0.0_f64, 0.0_f64);
+    for (i, &v) in tail.iter().enumerate() {
+        let w = 0.5 - 0.5 * (TAU * i as f64 / m).cos();
+        sum += (v as f64) * w;
+        w_sum += w;
+    }
+    let pc_dc_db = lin_to_db((sum / w_sum).abs());
+    results.push(GateResult::new(
+        "10. ProChannel DC",
+        "ProChannel (Drive+Comp+EQ)",
+        format!("{pc_dc_db:+.1} dBFS"),
+        "< -75.0 dBFS",
+        all_finite(&pc_l) && pc_dc_db < -75.0,
+    ));
+
+    // 2. External Sidechain Ducking (> 6 dB)
+    let n_sc = 4096usize;
+    let mut sc_comp = StudioCompressor::new(SR);
+    sc_comp.set_control("mode", 0.75); // VcaGlue
+    sc_comp.set_control("threshold", 0.50); // -24 dBFS
+    sc_comp.set_control("ratio", 0.85);
+    sc_comp.set_control("attack", 0.05);
+    sc_comp.set_control("release", 0.25);
+    sc_comp.set_control("makeup", 1.0 / 3.0);
+    sc_comp.set_control("mix", 1.0);
+    sc_comp.reset();
+    let main_sig: Vec<f32> = (0..n_sc)
+        .map(|i| (0.02 * (TAU * 330.0 * i as f64 / SR64).sin()) as f32)
+        .collect();
+    let sc_zero = vec![0.0_f32; n_sc];
+    let sc_kick: Vec<f32> = (0..n_sc)
+        .map(|i| (0.90 * (TAU * 80.0 * i as f64 / SR64).sin()) as f32)
+        .collect();
+    let (mut l_dry, mut r_dry) = (main_sig.clone(), main_sig.clone());
+    sc_comp.process_with_sidechain(&mut l_dry, &mut r_dry, &sc_zero, &sc_zero);
+    let rms_dry = rms(&l_dry[n_sc / 2..]);
+    sc_comp.reset();
+    let (mut l_duck, mut r_duck) = (main_sig, vec![0.0_f32; n_sc]);
+    sc_comp.process_with_sidechain(&mut l_duck, &mut r_duck, &sc_kick, &sc_kick);
+    let duck_db = lin_to_db(rms(&l_duck[n_sc / 2..]) / rms_dry.max(1e-12));
+    results.push(GateResult::new(
+        "10. Sidechain",
+        "VM-COMP External Key Bus",
+        format!("{duck_db:+.1} dB ducking"),
+        "< -6.0 dB (>6 dB duck)",
+        all_finite(&l_duck) && duck_db < -6.0,
+    ));
+
+    // 3. Dual-IR Midpoint Blend Accuracy (< 1e-4)
+    let mut ir_b = vec![0.0_f32; 64];
+    ir_b[4] = 1.0;
+    let mut cab = CabIrProcessor::new(SR);
+    cab.set_control("room", 0.0);
+    cab.set_control("low_cut", 0.0);
+    cab.set_control("high_cut", 1.0);
+    cab.set_control("mic_pos", 0.5);
+    cab.load_secondary_ir(&ir_b, &ir_b, SR);
+
+    let run_cab = |c: &mut CabIrProcessor, blend: f32| -> Vec<f32> {
+        c.set_ir_blend(blend);
+        c.reset();
+        let mut x = vec![0.0_f32; 256];
+        x[0] = 0.5;
+        let mut r = x.clone();
+        c.process(&mut x, &mut r);
+        x
+    };
+    let y_a = run_cab(&mut cab, 0.0);
+    let y_b = run_cab(&mut cab, 1.0);
+    let y_mid = run_cab(&mut cab, 0.5);
+    let max_err = y_mid
+        .iter()
+        .zip(y_a.iter().zip(y_b.iter()))
+        .map(|(&m, (&a, &b))| (m - 0.5 * (a + b)).abs() as f64)
+        .fold(0.0_f64, f64::max);
+    results.push(GateResult::new(
+        "10. Dual-IR Blend",
+        "CabIrProcessor (50/50)",
+        format!("max err = {max_err:.2e}"),
+        "< 1.00e-4",
+        all_finite(&y_mid) && max_err < 1e-4,
+    ));
+
+    // 4. LR4 Sub-Bass Split 60 Hz THD (< 5%)
+    let mut chain = VolkerChain::new(SR);
+    for idx in 0..NUM_SLOTS {
+        chain.set_slot_bypass(idx, true);
+    }
+    chain.set_slot_bypass(SlotId::PedalDrive as usize, false);
+    chain.drive.set_control("mode", 1.0); // Heavy Fuzz
+    chain.drive.set_control("drive", 0.90);
+    chain.set_split_low_hz(180.0); // Keep <180 Hz sub-bass clean!
+    chain.reset();
+
+    let n_sub = 16384usize;
+    let mut sub_l: Vec<f32> = (0..n_sub)
+        .map(|i| (0.25 * (TAU * 60.0 * i as f64 / SR64).sin()) as f32)
+        .collect();
+    let mut sub_r = sub_l.clone();
+    for pos in (0..n_sub).step_by(BLOCK) {
+        let end = (pos + BLOCK).min(n_sub);
+        chain.process(&mut sub_l[pos..end], &mut sub_r[pos..end]);
+    }
+    let sub_ss = &sub_l[n_sub / 2..];
+    let h1 = goertzel_mag(sub_ss, 60.0, SR64);
+    let harm_sq: f64 = (2..=6)
+        .map(|k| {
+            let hk = goertzel_mag(sub_ss, 60.0 * k as f64, SR64);
+            hk * hk
+        })
+        .sum();
+    let thd_pct = 100.0 * harm_sq.sqrt() / h1.max(1e-12);
+    results.push(GateResult::new(
+        "10. LR4 Sub-Split",
+        "VolkerChain (60 Hz w/ Fuzz)",
+        format!("THD = {thd_pct:.2}%"),
+        "< 5.00%",
+        all_finite(&sub_l) && thd_pct < 5.0,
+    ));
+}
+
+// ============================================================================
 // Main Runner & Crisp Pass/Fail Table
 // ============================================================================
 
@@ -860,11 +1166,14 @@ fn main() -> ExitCode {
     gate_5_dual_tone_imd(&mut results);
     gate_6_bbd_smoothness_and_notch(&mut results);
     gate_7_dc_and_lr4(&mut results);
+    gate_8_klon_and_big_muff(&mut results);
+    gate_9_linear_phase_and_match_eq(&mut results);
+    gate_10_pro_studio_features(&mut results);
 
     let line = "=".repeat(118);
     let sep = "-".repeat(118);
     println!("{line}");
-    println!("  VRIL ORACLE — 7-SIGNAL AUTOMATED DSP QA GATE (48 kHz, zero external deps)");
+    println!("  VRIL ORACLE — 10-SIGNAL / 40-GATE AUTOMATED DSP QA SUITE (48 kHz, zero external deps)");
     println!("{line}");
     println!(
         "{:<18} | {:<32} | {:<34} | {:<22} | {}",
