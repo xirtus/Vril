@@ -2,13 +2,13 @@
 //!
 //! Exports `clap_entry` with `clap.audio-ports` (stereo in + stereo out, in-place capable),
 //! `clap.params` (preset + key chain/amp/comp/flanger/echo/reverb/wear controls),
-//! and `clap.state` (binary state save/load).
+//! `clap.state` (binary state save/load), `clap.latency`, and `clap.tail`.
 
 #![allow(non_camel_case_types)]
 
 use core::ffi::{c_char, c_void, CStr};
 use core::ptr;
-use vril::chain::{VolkerChain, PRESET_NAMES};
+use vril::chain::VolkerChain;
 
 // ============================================================================
 // Minimal CLAP 1.2 C ABI
@@ -217,6 +217,20 @@ pub struct ClapPluginState {
 }
 unsafe impl Sync for ClapPluginState {}
 
+// Latency extension (clap.latency)
+#[repr(C)]
+pub struct ClapPluginLatency {
+    pub get: extern "C" fn(*const ClapPlugin) -> u32,
+}
+unsafe impl Sync for ClapPluginLatency {}
+
+// Tail extension (clap.tail)
+#[repr(C)]
+pub struct ClapPluginTail {
+    pub get: extern "C" fn(*const ClapPlugin) -> u32,
+}
+unsafe impl Sync for ClapPluginTail {}
+
 // ============================================================================
 // Parameter Table (24 key DAW-automatable macros)
 // ============================================================================
@@ -233,7 +247,15 @@ struct ParamDef {
 
 const PARAM_COUNT: usize = 24;
 const PARAMS: [ParamDef; PARAM_COUNT] = [
-    ParamDef { name: "Preset", module: "Master", slot: 99, param_idx: 0, default: 0.0, stepped: true, max: 7.0 },
+    ParamDef {
+        name: "Preset",
+        module: "Master",
+        slot: 99,
+        param_idx: 0,
+        default: 0.0,
+        stepped: true,
+        max: (VolkerChain::preset_count() - 1) as f64,
+    },
     ParamDef { name: "Master Gain", module: "Master", slot: 11, param_idx: 1, default: 0.5, stepped: false, max: 1.0 },
     ParamDef { name: "Analog Wear", module: "Master", slot: 11, param_idx: 0, default: 0.0, stepped: false, max: 1.0 },
     ParamDef { name: "Gate Threshold", module: "Gate", slot: 0, param_idx: 0, default: 0.35, stepped: false, max: 1.0 },
@@ -529,8 +551,8 @@ extern "C" fn params_value_to_text(
         return false;
     }
     let text = if param_id == 0 {
-        let p = (value.round() as usize).min(PRESET_NAMES.len() - 1);
-        PRESET_NAMES[p].to_string()
+        let p = (value.round() as usize).min(VolkerChain::preset_count() - 1);
+        VolkerChain::preset_name(p).to_string()
     } else {
         format!("{:.1}%", value * 100.0)
     };
@@ -627,6 +649,40 @@ static STATE_EXT: ClapPluginState = ClapPluginState {
     load: state_load,
 };
 
+// Latency callback
+extern "C" fn latency_get(plugin: *const ClapPlugin) -> u32 {
+    if plugin.is_null() {
+        return 0;
+    }
+    unsafe {
+        let data = (*plugin).plugin_data;
+        if data.is_null() {
+            return 0;
+        }
+        let inst = &*(data as *const VolkerInstance);
+        inst.chain.latency_samples() as u32
+    }
+}
+
+static LATENCY_EXT: ClapPluginLatency = ClapPluginLatency { get: latency_get };
+
+// Tail callback
+extern "C" fn tail_get(plugin: *const ClapPlugin) -> u32 {
+    if plugin.is_null() {
+        return 0;
+    }
+    unsafe {
+        let data = (*plugin).plugin_data;
+        if data.is_null() {
+            return 0;
+        }
+        let inst = &*(data as *const VolkerInstance);
+        inst.chain.tail_samples() as u32
+    }
+}
+
+static TAIL_EXT: ClapPluginTail = ClapPluginTail { get: tail_get };
+
 extern "C" fn plugin_get_extension(_plugin: *const ClapPlugin, id: *const c_char) -> *const c_void {
     if id.is_null() {
         return ptr::null();
@@ -636,6 +692,8 @@ extern "C" fn plugin_get_extension(_plugin: *const ClapPlugin, id: *const c_char
         b"clap.audio-ports" => &AUDIO_PORTS_EXT as *const _ as *const c_void,
         b"clap.params" => &PARAMS_EXT as *const _ as *const c_void,
         b"clap.state" => &STATE_EXT as *const _ as *const c_void,
+        b"clap.latency" => &LATENCY_EXT as *const _ as *const c_void,
+        b"clap.tail" => &TAIL_EXT as *const _ as *const c_void,
         _ => ptr::null(),
     }
 }
@@ -817,6 +875,57 @@ mod tests {
             let mut val = -1.0;
             assert!(((*pm).get_value)(plugin, 1, &mut val));
             assert!((val - 0.5).abs() < 1e-6);
+
+            // Latency extension check (0 when non-limiter/bypassed, lookahead samples when Limiter enabled)
+            let lat_ext =
+                (p.get_extension)(plugin, c"clap.latency".as_ptr()) as *const ClapPluginLatency;
+            assert!(!lat_ext.is_null());
+            assert_eq!(((*lat_ext).get)(plugin), 0);
+
+            {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.chain.set_slot_bypass(5, false);
+                inst.apply_param(12, 1.0); // Comp Topology = Limiter
+            }
+            let lim_lat = ((*lat_ext).get)(plugin);
+            assert!(lim_lat > 0, "Limiter mode should report non-zero lookahead latency");
+            assert_eq!(lim_lat, (0.0015_f32 * 48000.0) as u32);
+
+            {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.chain.set_slot_bypass(5, true);
+            }
+            assert_eq!(((*lat_ext).get)(plugin), 0);
+
+            // Tail extension check (reverb/delay tail length when space slots are active, 0 when bypassed)
+            let tail_ext =
+                (p.get_extension)(plugin, c"clap.tail".as_ptr()) as *const ClapPluginTail;
+            assert!(!tail_ext.is_null());
+            {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.chain.set_slot_bypass(9, true);
+                inst.chain.set_slot_bypass(10, true);
+            }
+            assert_eq!(((*tail_ext).get)(plugin), 0);
+
+            {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.chain.set_slot_bypass(10, false); // Enable Reverb
+                inst.apply_param(23, 0.35); // Reverb Mix
+            }
+            let rev_tail = ((*tail_ext).get)(plugin);
+            assert!(rev_tail > 0, "Active Reverb should report non-zero tail length");
+
+            {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.chain.set_slot_bypass(9, false); // Enable Tape Echo as well
+                inst.apply_param(22, 0.40); // Tape Echo Mix
+            }
+            let combined_tail = ((*tail_ext).get)(plugin);
+            assert!(
+                combined_tail > rev_tail,
+                "Active Tape Echo + Reverb should report longer tail ({combined_tail} > {rev_tail})"
+            );
 
             (p.stop_processing)(plugin);
             (p.deactivate)(plugin);

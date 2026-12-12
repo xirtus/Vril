@@ -14,6 +14,7 @@ pub mod ir;
 pub mod moan;
 pub mod modfx;
 pub mod neural;
+pub mod presets_bank;
 pub mod profiler;
 pub mod restore;
 pub mod sexos;

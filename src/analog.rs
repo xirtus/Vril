@@ -1042,6 +1042,20 @@ impl VoicingProfile {
     }
 }
 
+/// C1-continuous (in fact C2-continuous at v = 0) asymmetric 12AX7 transfer:
+/// softer positive grid clipping (`POS_GAIN = 1.15`) vs sharper negative cutoff
+/// (`NEG_GAIN = 0.85`), with exact unity slope `1.0` from both sides at `v = 0`.
+#[inline(always)]
+fn triode_transfer(v: f32) -> f32 {
+    const POS_GAIN: f32 = 1.15;
+    const NEG_GAIN: f32 = 0.85;
+    if v >= 0.0 {
+        POS_GAIN * fast_tanh(v / POS_GAIN)
+    } else {
+        NEG_GAIN * fast_tanh(v / NEG_GAIN)
+    }
+}
+
 #[derive(Clone)]
 struct TriodeStage {
     cathode_env: f32,
@@ -1088,13 +1102,10 @@ impl TriodeStage {
         let headroom = b_plus.max(0.45);
         let v = (driven - bias) / headroom;
 
-        // Asymmetric 12AX7 transfer: softer positive grid clipping, sharper negative cutoff
-        let shaped = if v >= 0.0 {
-            fast_tanh(v * 0.85) * 1.05
-        } else {
-            fast_tanh(v * 1.15) * 0.92
-        };
-        let plate = (shaped + fast_tanh(base_bias * 0.85) * 0.45) * headroom;
+        // C1-continuous asymmetric 12AX7 transfer with exact quiescent DC cancellation
+        let shaped = triode_transfer(v);
+        let dc_offset = triode_transfer(-base_bias / headroom);
+        let plate = (shaped - dc_offset) * headroom;
         self.lp.tick(self.hp.tick(plate))
     }
 }
@@ -1542,5 +1553,61 @@ mod tests {
             assert!(l.iter().all(|x| x.is_finite() && x.abs() < 10.0));
             assert!(r.iter().all(|x| x.is_finite() && x.abs() < 10.0));
         }
+    }
+
+    #[test]
+    fn triode_stage_c1_continuous_and_clean_small_signal() {
+        // 1. Exact C1 derivative continuity at v = 0
+        let eps = 1e-4_f32;
+        let slope_pos = (triode_transfer(eps) - triode_transfer(0.0)) / eps;
+        let slope_neg = (triode_transfer(0.0) - triode_transfer(-eps)) / eps;
+        assert!(
+            (slope_pos - slope_neg).abs() < 1e-4,
+            "slope discontinuity at v=0: pos={slope_pos}, neg={slope_neg}"
+        );
+        assert!(
+            (slope_pos - 1.0).abs() < 1e-4 && (slope_neg - 1.0).abs() < 1e-4,
+            "expected unity small-signal slope at v=0, got pos={slope_pos}, neg={slope_neg}"
+        );
+
+        // 2. Exact quiescent DC cancellation for non-zero base_bias
+        let mut stage = TriodeStage::new();
+        let dc = stage.tick(0.0, 2.0, 0.18, 1.0, 0.01, 0.001);
+        assert!(
+            dc.abs() < 1e-6,
+            "expected zero quiescent DC, got {dc}"
+        );
+
+        // 3. Small-signal -30 dBFS sine crossing v = 0 has clean THD (no crossover kink)
+        let mut stage = TriodeStage::new();
+        let sr = 48000.0_f32;
+        let freq = 1000.0_f32;
+        let amp = 10.0_f32.powf(-30.0 / 20.0); // -30 dBFS (~0.03162)
+        let n = 4800usize; // exact integer number of 1 kHz cycles (100 cycles)
+        let mut out = Vec::with_capacity(n);
+        for i in 0..n {
+            let x = amp * (2.0 * core::f32::consts::PI * freq * i as f32 / sr).sin();
+            out.push(stage.tick(x, 1.0, 0.0, 1.0, 0.01, 0.001));
+        }
+        // Compute fundamental (1 kHz) amplitude and total RMS via DFT projection
+        let mut re = 0.0_f64;
+        let mut im = 0.0_f64;
+        let mut total_sq = 0.0_f64;
+        for (i, &y) in out.iter().enumerate() {
+            let ph = 2.0 * core::f64::consts::PI * freq as f64 * i as f64 / sr as f64;
+            re += y as f64 * ph.cos();
+            im += y as f64 * ph.sin();
+            total_sq += (y as f64) * (y as f64);
+        }
+        let fund_amp = 2.0 * (re * re + im * im).sqrt() / n as f64;
+        let fund_rms_sq = 0.5 * fund_amp * fund_amp;
+        let total_rms_sq = total_sq / n as f64;
+        let dist_rms = (total_rms_sq - fund_rms_sq).max(0.0).sqrt();
+        let thd = dist_rms / fund_rms_sq.sqrt();
+        assert!(
+            thd < 1e-3,
+            "expected clean small-signal THD (< 0.1%) at -30 dBFS, got {:.4}%",
+            thd * 100.0
+        );
     }
 }

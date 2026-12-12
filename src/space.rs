@@ -147,6 +147,21 @@ impl TapeEcho {
         // Exponential mapping: 20 ms .. 1200 ms
         20.0 * (60.0_f32).powf(norm.clamp(0.0, 1.0))
     }
+
+    /// Estimated delay tail length in samples until -60 dB decay (0 when bypassed or dry).
+    pub fn tail_samples(&self) -> usize {
+        if self.bypass || self.mix_norm <= 1e-4 {
+            return 0;
+        }
+        let base_sec = Self::norm_to_ms(self.time_norm) * 0.001;
+        let fb = (self.feedback_norm * 0.92).min(0.98);
+        let repeats = if fb < 0.01 {
+            1.0
+        } else {
+            (-3.0 / fb.log10()).clamp(1.0, 20.0)
+        };
+        (base_sec * repeats * self.sr).round().max(0.0) as usize
+    }
 }
 
 impl VoltEffect for TapeEcho {
@@ -611,6 +626,19 @@ impl StudioReverb {
         self.fdn_damp_state = [0.0; 8];
         self.fdn_dc_state = [0.0; 8];
         self.update_voicing_filters();
+    }
+
+    /// Estimated reverb tail length in samples until -60 dB decay (0 when bypassed or dry).
+    pub fn tail_samples(&self) -> usize {
+        if self.bypass || self.mix_norm <= 1e-4 {
+            return 0;
+        }
+        let predelay_sec = self.predelay_norm * 0.120;
+        let decay_sec = match self.mode.min(3) {
+            3 => 0.06 + self.decay_norm * 0.46 + 0.088,
+            _ => 0.35 * (32.0_f32).powf(self.decay_norm),
+        };
+        ((predelay_sec + decay_sec) * self.sr).round().max(0.0) as usize
     }
 }
 

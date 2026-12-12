@@ -38,6 +38,13 @@ impl JsonValue {
         self.as_f64().map(|n| n as f32)
     }
 
+    /// Look up a finite `f32` field by key on a JSON object (returns `None` for missing, `null`, or non-finite).
+    pub fn get_f32(&self, key: &str) -> Option<f32> {
+        self.get(key)
+            .and_then(JsonValue::as_f32)
+            .filter(|v| v.is_finite())
+    }
+
     pub fn as_usize(&self) -> Option<usize> {
         self.as_f64().and_then(|n| {
             if n >= 0.0 && n.is_finite() {

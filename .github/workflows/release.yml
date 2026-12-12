@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify (Unit Tests + 20 DSP Reality Verifiers + CLAP)
+    name: Verify (Unit Tests + 32 DSP Oracle Gates + CLAP)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -32,6 +32,11 @@ jobs:
         env:
           RUSTFLAGS: "-D warnings"
         run: cargo test --release
+
+      - name: Run VRIL DSP Oracle (32 Quantitative QA Gates)
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: cargo run --release --example vril_oracle
 
       - name: Run vril-clap tests
         env:

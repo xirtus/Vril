@@ -2,7 +2,8 @@
 //! Usage: nam_compare <model.nam> <out_dir>
 //!   writes <out_dir>/in.wav (32-bit float, 48 kHz) and <out_dir>/vril.f32 (raw output).
 //! Usage: nam_compare --diff <vril.f32> <ref.wav>   prints the null / error figures.
-use vril::neural::json::parse_json;
+use vril::neural::json::{parse_json, JsonValue};
+use vril::neural::rnn::RnnModel;
 use vril::neural::wavenet::WaveNet;
 
 fn write_wav_f32(path: &str, x: &[f32], sr: u32) {
@@ -97,6 +98,62 @@ fn main() {
         for (xi, yi) in x.chunks(256).zip(y.chunks_mut(256)) { wn.process_block(xi, yi); }
         let p = y.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / y.len() as f64;
         println!("{:.2}", 10.0 * p.log10());
+        return;
+    }
+    if a.get(1).map(|s| s.as_str()) == Some("--measure") {
+        // Verify load + inference (WaveNet or LSTM) and report loudness_db + hf_tilt_db
+        let raw = std::fs::read_to_string(&a[2]).unwrap();
+        let root = parse_json(&raw).unwrap();
+        let arch = root
+            .get("architecture")
+            .and_then(JsonValue::as_str)
+            .unwrap_or("unknown");
+        let sr = 48000.0f32;
+        let x = test_signal(sr);
+        let mut y = vec![0f32; x.len()];
+        match arch {
+            "WaveNet" => {
+                let mut wn = WaveNet::from_json(&root).unwrap();
+                wn.prewarm();
+                for (xi, yi) in x.chunks(256).zip(y.chunks_mut(256)) {
+                    wn.process_block(xi, yi);
+                }
+            }
+            "LSTM" => {
+                let mut rnn = RnnModel::from_nam_lstm_json(&root).unwrap();
+                rnn.prewarm();
+                for (xi, yi) in x.chunks(256).zip(y.chunks_mut(256)) {
+                    rnn.process_block(xi, yi);
+                }
+            }
+            other => panic!("Unsupported architecture: {}", other),
+        }
+        assert!(
+            y.iter().all(|v| v.is_finite()),
+            "Non-finite output in {}",
+            a[2]
+        );
+        let p = y.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / y.len() as f64;
+        let loudness_db = 10.0 * p.max(1e-24).log10();
+
+        // Low-level sweep (first 1.0 s, 40 Hz..12 kHz log sweep):
+        // hf_tilt_db = RMS(5-10 kHz) - RMS(0.3-1.2 kHz) in dB
+        let (f0, f1) = (40.0f64, 12000.0f64);
+        let ln_span = (f1 / f0).ln();
+        let idx_for_hz = |hz: f64| -> usize {
+            let t = (hz / f0).ln() / ln_span;
+            ((t * sr as f64).round() as usize).min(sr as usize - 1)
+        };
+        let rms_band = |i0: usize, i1: usize| -> f64 {
+            let s = &y[i0..i1];
+            let mean_sq = s.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / s.len().max(1) as f64;
+            10.0 * mean_sq.max(1e-24).log10()
+        };
+        let lo_db = rms_band(idx_for_hz(300.0), idx_for_hz(1200.0));
+        let hi_db = rms_band(idx_for_hz(5000.0), idx_for_hz(10000.0));
+        let hf_tilt_db = hi_db - lo_db;
+
+        println!("{:.2} {:.1}", loudness_db, hf_tilt_db);
         return;
     }
     let root = parse_json(&std::fs::read_to_string(&a[1]).unwrap()).unwrap();

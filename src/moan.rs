@@ -5,7 +5,7 @@
 //! native insert effect inside Moan.
 
 use crate::acoustic_stage::{AcousticStage, MicArrayKind, Radiator4, RoomGeometry, StagePose};
-use crate::chain::{VolkerChain, PRESET_NAMES};
+use crate::chain::VolkerChain;
 use crate::ir::IrInfo;
 use crate::neural::ModelInfo;
 
@@ -79,7 +79,7 @@ impl VrilMoanEffect {
 
         match index {
             0 => {
-                let max_idx = PRESET_NAMES.len().saturating_sub(1);
+                let max_idx = VolkerChain::preset_count().saturating_sub(1);
                 let preset = (v * max_idx as f32).round() as usize;
                 self.chain.load_preset(preset);
             }
@@ -261,8 +261,8 @@ impl VrilMoanEffect {
 
     /// Load one of VRIL's curated studio presets by index.
     pub fn load_preset(&mut self, idx: usize) {
-        let wrapped = idx % PRESET_NAMES.len();
-        let max_idx = PRESET_NAMES.len().saturating_sub(1).max(1);
+        let wrapped = idx % VolkerChain::preset_count();
+        let max_idx = VolkerChain::preset_count().saturating_sub(1).max(1);
         self.params[0] = wrapped as f32 / max_idx as f32;
         self.chain.load_preset(wrapped);
     }
@@ -311,7 +311,7 @@ mod tests {
         }
 
         // Verify all presets process cleanly with zero allocations on stack buffers
-        for p in 0..PRESET_NAMES.len() {
+        for p in 0..VolkerChain::preset_count() {
             fx.load_preset(p);
             fx.process(&in_l, &in_r, &mut out_l, &mut out_r);
             assert!(

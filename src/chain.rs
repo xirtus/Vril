@@ -11,6 +11,9 @@ use crate::eq::DynamicEq;
 use crate::ir::{CabIrProcessor, IrInfo};
 use crate::modfx::{BbdFlanger, ModRack};
 use crate::neural::{ModelInfo, NeuralAmpProcessor};
+pub use crate::presets_bank::{
+    NativePreset, LEGACY_PRESET_COUNT, NATIVE_PRESETS, NATIVE_PRESET_COUNT, PRESET_NAMES,
+};
 use crate::space::{StudioReverb, TapeEcho};
 use crate::telemetry::VoltTelemetry;
 use crate::wear::AnalogWear;
@@ -68,16 +71,7 @@ impl SlotId {
     }
 }
 
-pub const PRESET_NAMES: &[&str] = &[
-    "Modern Metal NAM Rig",
-    "Vintage Tweed Blues",
-    "Pulsar VM-COMP Bus Glue",
-    "Pro-Q Mastering Polish",
-    "BL-20 80s BBD Flanger Dream",
-    "RE-201 Dub Tape Echo",
-    "Boutique Clean Jazz",
-    "Full Studio Channel Strip",
-];
+// PRESET_NAMES is re-exported from `crate::presets_bank` (227 native presets).
 
 pub struct VolkerChain {
     pub gate: NoiseGate,
@@ -181,6 +175,7 @@ impl VolkerChain {
         self.mod_rack.reset();
         self.tape_echo.reset();
         self.reverb.reset();
+        self.wear.reset();
         self.limiter.reset();
     }
 
@@ -436,12 +431,38 @@ impl VolkerChain {
         Ok(info)
     }
 
+    pub fn load_cab_true_stereo_ir(
+        &mut self,
+        ll: &[f32],
+        lr: &[f32],
+        rl: &[f32],
+        rr: &[f32],
+        src_sr: f32,
+    ) -> IrInfo {
+        let info = self.cab_ir.load_true_stereo_ir(ll, lr, rl, rr, src_sr);
+        self.cab_ir.set_bypassed(false);
+        info
+    }
+
+    /// Total number of built-in native presets (legacy factory + studio rigs + artist rigs).
+    #[inline]
+    pub const fn preset_count() -> usize {
+        PRESET_NAMES.len()
+    }
+
+    /// Name of the native preset at `idx` (wraps modulo [`Self::preset_count`]).
+    #[inline]
+    pub fn preset_name(idx: usize) -> &'static str {
+        PRESET_NAMES[idx % PRESET_NAMES.len()]
+    }
+
     pub fn refresh_curves(&mut self) {
         self.eq.fill_response_curve(&mut self.telemetry.eq_curve_db);
         self.comp.fill_sidechain_curve(&mut self.telemetry.sc_curve_db);
     }
 
-    /// Load one of the 8 curated studio presets.
+    /// Load any built-in native preset (`0..VolkerChain::preset_count()`).
+    /// Zero heap allocations — safe to call on the audio thread.
     pub fn load_preset(&mut self, idx: usize) {
         // Bypass everything first for clean preset recall
         for s in 0..NUM_SLOTS {
@@ -450,7 +471,24 @@ impl VolkerChain {
         self.wear.set_global(0.0);
         self.master_gain_norm = 0.5;
 
-        match idx % PRESET_NAMES.len() {
+        let p_idx = idx % Self::preset_count();
+        if p_idx >= LEGACY_PRESET_COUNT {
+            let preset = &NATIVE_PRESETS[p_idx - LEGACY_PRESET_COUNT];
+            for s in 0..NUM_SLOTS {
+                if (preset.active_slots_mask & (1u16 << s)) != 0 {
+                    self.set_slot_bypass(s, false);
+                }
+            }
+            for &(slot, param_idx, val) in preset.params() {
+                self.set_slot_param(slot as usize, param_idx as usize, val);
+            }
+            self.wear.set_global(preset.wear);
+            self.master_gain_norm = preset.master;
+            self.refresh_curves();
+            return;
+        }
+
+        match p_idx {
             0 => {
                 // Modern Metal NAM Rig: Gate -> WDF OD -> Neural High-Gain -> 4x12 V30 Cab -> Pro-Q -> Reverb
                 self.gate.set_bypassed(false);
@@ -668,6 +706,53 @@ impl VolkerChain {
     pub fn sample_rate(&self) -> f32 {
         self.sample_rate
     }
+
+    /// Total processing latency in samples across active slots (e.g. Dynamics Limiter lookahead).
+    pub fn latency_samples(&self) -> usize {
+        let mut lat = 0usize;
+        if !self.gate.bypassed() {
+            lat += self.gate.latency_samples();
+        }
+        if !self.drive.bypassed() {
+            lat += self.drive.latency_samples();
+        }
+        if !self.tube_amp.bypassed() {
+            lat += self.tube_amp.latency_samples();
+        }
+        if !self.neural_amp.bypassed() {
+            lat += self.neural_amp.latency_samples();
+        }
+        if !self.cab_ir.bypassed() {
+            lat += self.cab_ir.latency_samples();
+        }
+        if !self.comp.bypassed() {
+            lat += self.comp.latency_samples();
+        }
+        if !self.eq.bypassed() {
+            lat += self.eq.latency_samples();
+        }
+        if !self.flanger.bypassed() {
+            lat += self.flanger.latency_samples();
+        }
+        if !self.mod_rack.bypassed() {
+            lat += self.mod_rack.latency_samples();
+        }
+        if !self.tape_echo.bypassed() {
+            lat += self.tape_echo.latency_samples();
+        }
+        if !self.reverb.bypassed() {
+            lat += self.reverb.latency_samples();
+        }
+        lat
+    }
+
+    /// Estimated reverb/delay tail length in samples when space slots are active.
+    pub fn tail_samples(&self) -> usize {
+        self.tape_echo
+            .tail_samples()
+            .saturating_add(self.reverb.tail_samples())
+            .min(i32::MAX as usize - 1)
+    }
 }
 
 #[cfg(test)]
@@ -676,10 +761,13 @@ mod tests {
 
     #[test]
     fn all_presets_process_cleanly() {
+        assert!(VolkerChain::preset_count() >= 213);
+        assert_eq!(VolkerChain::preset_count(), PRESET_NAMES.len());
+        assert_eq!(VolkerChain::preset_name(0), "Modern Metal NAM Rig");
         let mut chain = VolkerChain::new(48000.0);
         let mut l = vec![0.0_f32; 256];
         let mut r = vec![0.0_f32; 256];
-        for p in 0..PRESET_NAMES.len() {
+        for p in 0..VolkerChain::preset_count() {
             chain.load_preset(p);
             for i in 0..256 {
                 let s = (i as f32 * 0.09).sin() * 0.4;
@@ -687,8 +775,16 @@ mod tests {
                 r[i] = s;
             }
             chain.process(&mut l, &mut r);
-            assert!(l.iter().all(|x| x.is_finite()), "preset {p} produced NaN/Inf");
-            assert!(r.iter().all(|x| x.is_finite()), "preset {p} produced NaN/Inf");
+            assert!(
+                l.iter().all(|x| x.is_finite()),
+                "preset {p} ({}) produced NaN/Inf",
+                VolkerChain::preset_name(p)
+            );
+            assert!(
+                r.iter().all(|x| x.is_finite()),
+                "preset {p} ({}) produced NaN/Inf",
+                VolkerChain::preset_name(p)
+            );
         }
     }
 

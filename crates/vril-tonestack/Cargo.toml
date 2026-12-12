@@ -1,0 +1,10 @@
+[package]
+name = "vril-tonestack"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Passive guitar-amp tone stacks (Yeh's 3rd-order model) with 25 amp component sets, ported from Guitarix"
+
+[workspace]
+
+[dependencies]

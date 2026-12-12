@@ -491,11 +491,47 @@ impl TrueStereoConvolver {
     }
 }
 
-/// Stereo cabinet slot holding pre-partitioned L/R convolvers and metadata.
+/// Stereo cabinet slot holding either dual-mono or 4-channel True-Stereo convolvers.
+#[derive(Debug, Clone)]
+enum CabConvolver {
+    DualMono {
+        left: PartitionedConvolver,
+        right: PartitionedConvolver,
+    },
+    TrueStereo(Box<TrueStereoConvolver>),
+}
+
+impl CabConvolver {
+    #[inline]
+    fn process_sample(&mut self, in_l: f32, in_r: f32) -> (f32, f32) {
+        match self {
+            Self::DualMono { left, right } => {
+                (left.process_sample(in_l), right.process_sample(in_r))
+            }
+            Self::TrueStereo(ts) => ts.process_sample(in_l, in_r),
+        }
+    }
+
+    fn reset(&mut self) {
+        match self {
+            Self::DualMono { left, right } => {
+                left.reset();
+                right.reset();
+            }
+            Self::TrueStereo(ts) => ts.reset(),
+        }
+    }
+
+    #[inline]
+    fn is_true_stereo(&self) -> bool {
+        matches!(self, Self::TrueStereo(_))
+    }
+}
+
+/// Stereo cabinet slot holding pre-partitioned convolvers and metadata.
 #[derive(Debug, Clone)]
 struct CabSlot {
-    conv_l: PartitionedConvolver,
-    conv_r: PartitionedConvolver,
+    conv: CabConvolver,
     info: IrInfo,
 }
 
@@ -593,13 +629,70 @@ impl CabIrProcessor {
 
         let info = parsed.info;
         self.custom = Some(CabSlot {
-            conv_l,
-            conv_r,
+            conv: CabConvolver::DualMono {
+                left: conv_l,
+                right: conv_r,
+            },
             info: info.clone(),
         });
         self.active_slot = NUM_BUILTIN_CABS;
         self.cab_select_norm = 1.0;
         Ok(info)
+    }
+
+    /// Load a 4-channel True-Stereo (`L->L`, `L->R`, `R->L`, `R->R`) impulse response
+    /// into slot 5 and activate it. Performs resampling on load; `process()` remains
+    /// strictly zero-allocation.
+    pub fn load_true_stereo_ir(
+        &mut self,
+        ll: &[f32],
+        lr: &[f32],
+        rl: &[f32],
+        rr: &[f32],
+        src_sr: f32,
+    ) -> IrInfo {
+        let src_sr = src_sr.max(8000.0);
+        let ll_rs = resample_linear(ll, src_sr, self.sr);
+        let lr_rs = resample_linear(lr, src_sr, self.sr);
+        let rl_rs = resample_linear(rl, src_sr, self.sr);
+        let rr_rs = resample_linear(rr, src_sr, self.sr);
+
+        let max_len = ll_rs
+            .len()
+            .max(lr_rs.len())
+            .max(rl_rs.len())
+            .max(rr_rs.len());
+
+        let mut ts = Box::new(TrueStereoConvolver::new());
+        ts.load_quad_ir(&ll_rs, &lr_rs, &rl_rs, &rr_rs);
+
+        let info = IrInfo {
+            name: "Custom True-Stereo IR".to_string(),
+            sample_rate: self.sr as u32,
+            channels: 4,
+            length_samples: max_len,
+            bit_depth: 32,
+        };
+        self.custom = Some(CabSlot {
+            conv: CabConvolver::TrueStereo(ts),
+            info: info.clone(),
+        });
+        self.active_slot = NUM_BUILTIN_CABS;
+        self.cab_select_norm = 1.0;
+        info
+    }
+
+    /// Returns `true` if the currently active cabinet slot uses 4-channel True-Stereo convolution.
+    #[inline]
+    pub fn is_true_stereo_active(&self) -> bool {
+        if self.active_slot >= NUM_BUILTIN_CABS {
+            if let Some(c) = &self.custom {
+                return c.conv.is_true_stereo();
+            }
+        }
+        self.builtins[self.active_slot.min(NUM_BUILTIN_CABS - 1)]
+            .conv
+            .is_true_stereo()
     }
 
     /// Metadata for the active cabinet IR slot.
@@ -723,12 +816,10 @@ impl VoltEffect for CabIrProcessor {
 
     fn reset(&mut self) {
         for slot in &mut self.builtins {
-            slot.conv_l.reset();
-            slot.conv_r.reset();
+            slot.conv.reset();
         }
         if let Some(c) = &mut self.custom {
-            c.conv_l.reset();
-            c.conv_r.reset();
+            c.conv.reset();
         }
         self.hpf_l.reset();
         self.hpf_r.reset();
@@ -763,10 +854,7 @@ impl VoltEffect for CabIrProcessor {
                     let idx = self.active_slot.min(NUM_BUILTIN_CABS - 1);
                     &mut self.builtins[idx]
                 };
-                (
-                    slot.conv_l.process_sample(dry_l),
-                    slot.conv_r.process_sample(dry_r),
-                )
+                slot.conv.process_sample(dry_l, dry_r)
             };
 
             wet_l = self.lpf_l.tick(self.hpf_l.tick(self.mic_shelf_l.tick(wet_l)));
@@ -892,8 +980,10 @@ fn build_builtin_cabs(sr: f32) -> Vec<CabSlot> {
             conv_l.load_ir(&ir_l);
             conv_r.load_ir(&ir_r);
             CabSlot {
-                conv_l,
-                conv_r,
+                conv: CabConvolver::DualMono {
+                    left: conv_l,
+                    right: conv_r,
+                },
                 info: IrInfo {
                     name: r.name.to_string(),
                     sample_rate: sr as u32,
@@ -1154,5 +1244,116 @@ mod tests {
         let info = cab.load_wav_bytes(&wav).unwrap();
         assert_eq!(info.length_samples, 2);
         assert_eq!(cab.ir_info().name, "Custom Loaded WAV");
+        assert!(!cab.is_true_stereo_active());
+    }
+
+    #[test]
+    fn true_stereo_convolver_exact_cross_bleed() {
+        // Quad IR spanning both partition 0 (direct FIR) and partition 1 (FFT FDL tail):
+        //   LL: tap 0 = 0.8, tap 140 = 0.2
+        //   LR (L -> R cross-bleed): tap 3 = 0.5, tap 145 = 0.25
+        //   RL (R -> L cross-bleed): tap 5 = 0.4, tap 150 = 0.15
+        //   RR: tap 0 = 0.7, tap 142 = 0.1
+        let mut ll = vec![0.0_f32; 160];
+        let mut lr = vec![0.0_f32; 160];
+        let mut rl = vec![0.0_f32; 160];
+        let mut rr = vec![0.0_f32; 160];
+        ll[0] = 0.8;
+        ll[140] = 0.2;
+        lr[3] = 0.5;
+        lr[145] = 0.25;
+        rl[5] = 0.4;
+        rl[150] = 0.15;
+        rr[0] = 0.7;
+        rr[142] = 0.1;
+
+        let mut conv = TrueStereoConvolver::new();
+        conv.load_quad_ir(&ll, &lr, &rl, &rr);
+
+        // Feed a mono-left Dirac impulse: L[0] = 1.0, R = 0.0
+        let mut l = vec![0.0_f32; 200];
+        let mut r = vec![0.0_f32; 200];
+        l[0] = 1.0;
+        conv.process_stereo_block(&mut l, &mut r);
+
+        for i in 0..160 {
+            assert!(
+                (l[i] - ll[i]).abs() < 1e-4,
+                "Mono-L impulse LL mismatch at {i}: got {}, expected {}",
+                l[i],
+                ll[i]
+            );
+            assert!(
+                (r[i] - lr[i]).abs() < 1e-4,
+                "Mono-L impulse LR cross-bleed mismatch at {i}: got {}, expected {}",
+                r[i],
+                lr[i]
+            );
+        }
+
+        // Now reset and feed a mono-right Dirac impulse: L = 0.0, R[0] = 1.0
+        conv.reset();
+        let mut l2 = vec![0.0_f32; 200];
+        let mut r2 = vec![0.0_f32; 200];
+        r2[0] = 1.0;
+        conv.process_stereo_block(&mut l2, &mut r2);
+
+        for i in 0..160 {
+            assert!(
+                (l2[i] - rl[i]).abs() < 1e-4,
+                "Mono-R impulse RL cross-bleed mismatch at {i}: got {}, expected {}",
+                l2[i],
+                rl[i]
+            );
+            assert!(
+                (r2[i] - rr[i]).abs() < 1e-4,
+                "Mono-R impulse RR mismatch at {i}: got {}, expected {}",
+                r2[i],
+                rr[i]
+            );
+        }
+    }
+
+    #[test]
+    fn cab_ir_processor_true_stereo_cross_bleed() {
+        let mut cab = CabIrProcessor::new(48_000.0);
+        // Disable room ambience so right-channel output comes strictly from LR cross-bleed
+        cab.set_control("room", 0.0);
+        cab.set_control("mix", 1.0);
+        cab.set_control("mic_pos", 0.45);
+        cab.set_control("low_cut", 0.0);
+        cab.set_control("high_cut", 1.0);
+        // Settle smoothers
+        let mut warm_l = vec![0.0_f32; 2048];
+        let mut warm_r = vec![0.0_f32; 2048];
+        cab.process(&mut warm_l, &mut warm_r);
+
+        // Quad IR: LL = [1.0], LR = [0.0, 0.0, 0.5], RL = [0.0], RR = [0.0]
+        let info = cab.load_true_stereo_ir(&[1.0], &[0.0, 0.0, 0.5], &[0.0], &[0.0], 48_000.0);
+        assert_eq!(info.channels, 4);
+        assert!(cab.is_true_stereo_active());
+
+        // Feed mono-left impulse
+        let mut l = vec![0.0_f32; 64];
+        let mut r = vec![0.0_f32; 64];
+        l[0] = 1.0;
+        cab.process(&mut l, &mut r);
+
+        // Because L and R pass through identical LTI filter chains (mic_shelf -> hpf -> lpf),
+        // R[n] must equal 0.5 * L[n - 2] for n >= 2, and 0.0 for n < 2!
+        assert!(r[0].abs() < 1e-6 && r[1].abs() < 1e-6);
+        let energy_l: f32 = l.iter().map(|v| v * v).sum();
+        let energy_r: f32 = r.iter().map(|v| v * v).sum();
+        assert!(energy_l > 0.1, "expected non-trivial left impulse energy");
+        assert!(energy_r > 0.02, "expected non-trivial right cross-bleed energy");
+        for n in 2..64 {
+            let err = (r[n] - 0.5 * l[n - 2]).abs();
+            assert!(
+                err < 1e-4,
+                "CabIrProcessor True-Stereo LR cross-bleed mismatch at {n}: r={} expected={}",
+                r[n],
+                0.5 * l[n - 2]
+            );
+        }
     }
 }

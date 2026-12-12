@@ -232,14 +232,16 @@ pub struct StudioCompressor {
     sc_mid_l: Biquad,
     sc_mid_r: Biquad,
 
-    // DC blockers for asymmetric tube saturation
+    // DC blockers for asymmetric tube saturation & bipolar Vari-Mu output transformer
     dc_l: DcBlocker,
+    out_dc_l: DcBlocker,
     /// Sidechain level detectors (topology-specific ballistics ahead of the gain computer).
     lvl: [f32; 2],
     lvl_pos: [f32; 2],
     lvl_neg: [f32; 2],
     hold: [usize; 2],
     dc_r: DcBlocker,
+    out_dc_r: DcBlocker,
 
     // Detector states (L & R)
     det_l: DetectorState,
@@ -296,11 +298,13 @@ impl StudioCompressor {
             sc_mid_l: Biquad::bypass(),
             sc_mid_r: Biquad::bypass(),
             dc_l: DcBlocker::new(sr),
+            out_dc_l: DcBlocker::new(sr),
             lvl: [0.0; 2],
             lvl_pos: [0.0; 2],
             lvl_neg: [0.0; 2],
             hold: [0; 2],
             dc_r: DcBlocker::new(sr),
+            out_dc_r: DcBlocker::new(sr),
             det_l: DetectorState::default(),
             det_r: DetectorState::default(),
             la_l: LookaheadBuf::new(),
@@ -805,6 +809,8 @@ impl VoltEffect for StudioCompressor {
         self.mix_sm.set_time(12.0, self.sr);
         self.dc_l.set_sample_rate(self.sr);
         self.dc_r.set_sample_rate(self.sr);
+        self.out_dc_l.set_sample_rate(self.sr);
+        self.out_dc_r.set_sample_rate(self.sr);
         self.lookahead_samples = ((0.0015 * self.sr) as usize).clamp(1, MAX_LOOKAHEAD_SAMPLES - 1);
         self.update_sidechain_filters();
     }
@@ -815,11 +821,13 @@ impl VoltEffect for StudioCompressor {
         self.sc_mid_l.reset();
         self.sc_mid_r.reset();
         self.dc_l.reset();
+        self.out_dc_l.reset();
         self.lvl = [0.0; 2];
         self.lvl_pos = [0.0; 2];
         self.lvl_neg = [0.0; 2];
         self.hold = [0; 2];
         self.dc_r.reset();
+        self.out_dc_r.reset();
         self.det_l.reset();
         self.det_r.reset();
         self.la_l.reset();
@@ -1023,10 +1031,15 @@ impl VoltEffect for StudioCompressor {
                 }
             };
 
-            // Subtle output transformer polish on analog topologies
+            // Subtle output transformer polish on analog topologies (transformer also blocks
+            // any residual DC from bipolar Vari-Mu half-wave compression)
             if matches!(self.topology, CompTopology::VariMu | CompTopology::OptoLa2a) {
                 wet_l = 3.0 * fast_tanh(wet_l * (1.0 / 3.0));
                 wet_r = 3.0 * fast_tanh(wet_r * (1.0 / 3.0));
+                if is_varimu {
+                    wet_l = self.out_dc_l.tick(wet_l);
+                    wet_r = self.out_dc_r.tick(wet_r);
+                }
             }
 
             // 6. Parallel NY compression mix

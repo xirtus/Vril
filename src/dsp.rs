@@ -320,10 +320,10 @@ impl DelayLine {
         let d_int = d as usize;
         let frac = d - d_int as f32;
 
-        let idx0 = self.write.wrapping_sub(d_int + 2) & self.mask;
+        let idx0 = self.write.wrapping_sub(d_int) & self.mask;
         let idx1 = self.write.wrapping_sub(d_int + 1) & self.mask;
-        let idx2 = self.write.wrapping_sub(d_int) & self.mask;
-        let idx3 = self.write.wrapping_sub(d_int.saturating_sub(1)) & self.mask;
+        let idx2 = self.write.wrapping_sub(d_int + 2) & self.mask;
+        let idx3 = self.write.wrapping_sub(d_int + 3) & self.mask;
 
         let y0 = self.buf[idx0];
         let y1 = self.buf[idx1];
@@ -659,6 +659,30 @@ mod tests {
                 .collect();
             let rms = (y[n / 2..].iter().map(|v| v * v).sum::<f32>() / (n / 2) as f32).sqrt();
             assert!(rms < 1e-4, "{k}x passes 30 kHz at {rms}");
+        }
+    }
+
+    #[test]
+    fn delay_line_read_cubic_linear_ramp_monotonic() {
+        let mut dl = DelayLine::new(64);
+        let n = 40usize;
+        for i in 0..=n {
+            dl.push(i as f32);
+        }
+        let delays = [10.0_f32, 10.25, 10.5, 10.75, 11.0, 11.25];
+        let mut prev = f32::INFINITY;
+        for &d in &delays {
+            let y = dl.read_cubic(d);
+            let expected = n as f32 - d;
+            assert!(
+                (y - expected).abs() < 1e-4,
+                "delay {d}: expected {expected}, got {y}"
+            );
+            assert!(
+                y < prev,
+                "delay {d}: expected strictly decreasing ({y} < {prev})"
+            );
+            prev = y;
         }
     }
 }

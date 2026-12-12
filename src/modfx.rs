@@ -56,6 +56,7 @@ struct FlangerChannel {
     aa_filter: Biquad,
     recon_filter: Biquad,
     dc: DcBlocker,
+    out_dc: DcBlocker,
     fb_state: f32,
     fb_damp: f32,
     /// NE570-style BBD compander fast RMS^2 states (pre-delay compressor & post-delay expander).
@@ -75,6 +76,7 @@ impl FlangerChannel {
             aa_filter: Biquad::bypass(),
             recon_filter: Biquad::bypass(),
             dc: DcBlocker::new(sr),
+            out_dc: DcBlocker::new(sr),
             fb_state: 0.0,
             fb_damp: 0.0,
             comp_in_sq: 0.0,
@@ -119,6 +121,7 @@ impl FlangerChannel {
         self.bw_hz = 0.0;
         self.set_bandwidth(bw);
         self.dc.set_sample_rate(sr);
+        self.out_dc.set_sample_rate(sr);
         self.fb_state = 0.0;
         self.fb_damp = 0.0;
         self.comp_in_sq = 0.0;
@@ -131,6 +134,7 @@ impl FlangerChannel {
         self.aa_filter.reset();
         self.recon_filter.reset();
         self.dc.reset();
+        self.out_dc.reset();
         self.fb_state = 0.0;
         self.fb_damp = 0.0;
         self.comp_in_sq = 0.0;
@@ -439,7 +443,7 @@ impl VoltEffect for BbdFlanger {
                     // Saturating regeneration loop: growls instead of ringing glassy when gritty
                     c.fb_state =
                         flush_denormal(1.8 * bbd_sat(c.fb_damp * (1.0 / 1.8), loop_drive, 0.6 * bbd_bias));
-                    expanded / in_drive
+                    c.out_dc.tick(expanded / in_drive)
                 };
 
                 let out = if tzf_mode {
@@ -551,9 +555,9 @@ struct ModChannel {
     phaser_fb: f32,
     // Mode 2: Envelope Auto-Wah
     wah_svf: SvfFilter,
-    // Mode 3: Optical Harmonic Tremolo
-    trem_lp: Biquad,
-    trem_hp: Biquad,
+    // Mode 3: Optical Harmonic Tremolo (4th-order Linkwitz-Riley crossover)
+    trem_lp: [Biquad; 2],
+    trem_hp: [Biquad; 2],
     trem_opt_lo: f32,
     trem_opt_hi: f32,
     // Shared output tone/DC
@@ -570,8 +574,8 @@ impl ModChannel {
             phaser_stages: [FirstOrderAllpass::new(); 24],
             phaser_fb: 0.0,
             wah_svf: SvfFilter::new(),
-            trem_lp: Biquad::bypass(),
-            trem_hp: Biquad::bypass(),
+            trem_lp: [Biquad::bypass(); 2],
+            trem_hp: [Biquad::bypass(); 2],
             trem_opt_lo: 0.5,
             trem_opt_hi: 0.5,
             dc: DcBlocker::new(sr),
@@ -595,11 +599,16 @@ impl ModChannel {
         self.chorus_lp
             .set_params(BiquadKind::LowPass, chorus_cut, 0.707, 0.0, sr);
         // Harmonic tremolo crossover frequency (350 Hz .. 1400 Hz)
+        // 4th-order Linkwitz-Riley (2x cascaded Butterworth Q = 1/sqrt(2)):
+        // sums in-phase to exact 0 dB flat magnitude + allpass phase.
         let xover = 350.0 * (4.0_f32).powf(tone);
-        self.trem_lp
-            .set_params(BiquadKind::LowPass, xover, 0.707, 0.0, sr);
-        self.trem_hp
-            .set_params(BiquadKind::HighPass, xover, 0.707, 0.0, sr);
+        let q_lr4 = core::f32::consts::FRAC_1_SQRT_2;
+        for b in &mut self.trem_lp {
+            b.set_params(BiquadKind::LowPass, xover, q_lr4, 0.0, sr);
+        }
+        for b in &mut self.trem_hp {
+            b.set_params(BiquadKind::HighPass, xover, q_lr4, 0.0, sr);
+        }
     }
 
     fn reset(&mut self) {
@@ -611,8 +620,12 @@ impl ModChannel {
         }
         self.phaser_fb = 0.0;
         self.wah_svf.reset();
-        self.trem_lp.reset();
-        self.trem_hp.reset();
+        for b in &mut self.trem_lp {
+            b.reset();
+        }
+        for b in &mut self.trem_hp {
+            b.reset();
+        }
         self.trem_opt_lo = 0.5;
         self.trem_opt_hi = 0.5;
         self.dc.reset();
@@ -936,8 +949,10 @@ impl VoltEffect for ModRack {
                         c.trem_opt_hi =
                             flush_denormal(c.trem_opt_hi + (lamp_hi - c.trem_opt_hi) * c_hi);
 
-                        let lo_band = c.trem_lp.tick(dry);
-                        let hi_band = c.trem_hp.tick(dry);
+                        let lo1 = c.trem_lp[0].tick(dry);
+                        let lo_band = c.trem_lp[1].tick(lo1);
+                        let hi1 = c.trem_hp[0].tick(dry);
+                        let hi_band = c.trem_hp[1].tick(hi1);
 
                         let gain_lo = 1.0 - depth * (1.0 - c.trem_opt_lo);
                         let gain_hi = 1.0 - depth * (1.0 - c.trem_opt_hi);
@@ -1048,6 +1063,37 @@ mod tests {
             rack.process(&mut l, &mut r);
             assert!(l.iter().all(|x| x.is_finite() && x.abs() < 8.0));
             assert!(r.iter().all(|x| x.is_finite() && x.abs() < 8.0));
+        }
+    }
+
+    #[test]
+    fn mod_rack_harmonic_tremolo_flat_crossover() {
+        let sr = 48000.0_f32;
+        let mut rack = ModRack::new(sr);
+        rack.set_control("mode", 1.0); // Mode 3: Optical Harmonic Tremolo
+        rack.set_control("depth", 0.0); // gain_lo == gain_hi == 1.0
+        rack.set_control("mix", 1.0); // 100% wet
+
+        for &tone in &[0.0_f32, 0.5, 1.0] {
+            rack.set_control("tone", tone);
+            rack.reset();
+            let xover = 350.0 * (4.0_f32).powf(tone);
+
+            let n = 8192usize;
+            let amp = 0.5_f32;
+            let mut l: Vec<f32> = (0..n)
+                .map(|i| amp * (TAU * xover * i as f32 / sr).sin())
+                .collect();
+            let mut r = l.clone();
+            rack.process(&mut l, &mut r);
+
+            let in_rms = amp * core::f32::consts::FRAC_1_SQRT_2;
+            let out_rms = (l[n / 2..].iter().map(|x| x * x).sum::<f32>() / (n / 2) as f32).sqrt();
+            let gain_db = 20.0 * (out_rms / in_rms).log10();
+            assert!(
+                gain_db.abs() < 0.25,
+                "tone={tone} (xover={xover:.1} Hz): expected flat magnitude (±0.25 dB), got {gain_db:.3} dB"
+            );
         }
     }
 }

@@ -1141,3 +1141,13 @@ body:not(.ctrl-faders) .volt-stage:not(.deck-grid-all) .dg-amp-sec .v-knob svg {
 .dg-grille-bar, .vm-brand-plate, .dg-brand, .pedal-head, .panel-head, .rk-head, .glass-card-head, .master-head, .dg-monitor-label, .dg-sec-lbl, .repair-head { cursor: zoom-in; }
 .dg-grille-bar:hover b, .vm-brand-plate:hover .vm-model, .dg-brand:hover b, .rk-head:hover .rk-name { color: #fff !important; text-shadow: 0 0 10px rgba(125, 211, 252, 0.6) !important; }
 .deck-grid-all .studio-view:hover::before { color: #fff; }
+
+/* ==================== FADERS mode also on the front deck (comp + amp + EQ band) ==================== */
+body.ctrl-faders .deck-grid-all .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) > svg:first-child { display: none !important; }
+body.ctrl-faders .deck-grid-all .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) > svg.k-fader {
+  display: block !important; width: 44px !important; height: 132px !important; max-width: none !important; overflow: visible;
+}
+body.ctrl-faders .deck-grid-all .v-knob:not(.stompbox .v-knob):not(.rk-mod .v-knob) { cursor: ns-resize; }
+body.ctrl-faders .deck-grid-all #view-comp .vm-knobs-row { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+body.ctrl-faders .deck-grid-all .dg-amp-sec .knob-row { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)) !important; gap: 4px 0 !important; }
+body.ctrl-faders .deck-grid-all .dg-amp-sec { justify-content: flex-start !important; }

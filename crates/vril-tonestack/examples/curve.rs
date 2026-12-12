@@ -1,0 +1,2 @@
+use vril_tonestack::*;
+fn main(){ let p=find("bassman").unwrap().parts; for (n,k) in [("noon",Knobs::default()),("bass1",Knobs{bass:1.0,..Default::default()}),("bass0",Knobs{bass:0.0,..Default::default()}),("treb1",Knobs{treble:1.0,..Default::default()}),("mid1",Knobs{middle:1.0,..Default::default()})] { let c=Coeffs::design(&p,&k,48000.0); print!("{n:6}"); for f in [40.,80.,200.,500.,1000.,3000.,6000.] { print!(" {:6.1}", 20.*c.magnitude(f,48000.).log10()); } println!(); } }
