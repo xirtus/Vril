@@ -9,6 +9,8 @@
 use core::ffi::{c_char, c_void, CStr};
 use core::ptr;
 use vril::chain::VolkerChain;
+use vril::moan::VoicePreset;
+use vril::restore::VoiceRack;
 
 // ============================================================================
 // Minimal CLAP 1.2 C ABI
@@ -264,7 +266,7 @@ struct ParamDef {
     max: f64,
 }
 
-const PARAM_COUNT: usize = 24;
+const PARAM_COUNT: usize = 26;
 const PARAMS: [ParamDef; PARAM_COUNT] = [
     ParamDef {
         name: "Preset",
@@ -298,6 +300,16 @@ const PARAMS: [ParamDef; PARAM_COUNT] = [
     ParamDef { name: "Tape Echo Time", module: "Tape Echo", slot: 9, param_idx: 1, default: 0.40, stepped: false, max: 1.0 },
     ParamDef { name: "Tape Echo Mix", module: "Tape Echo", slot: 9, param_idx: 7, default: 0.30, stepped: false, max: 1.0 },
     ParamDef { name: "Reverb Mix", module: "Reverb", slot: 10, param_idx: 6, default: 0.20, stepped: false, max: 1.0 },
+    ParamDef { name: "Voice Rack Enable", module: "Voice Rack", slot: 98, param_idx: 0, default: 0.0, stepped: true, max: 1.0 },
+    ParamDef {
+        name: "Voice Preset",
+        module: "Voice Rack",
+        slot: 98,
+        param_idx: 1,
+        default: 1.0,
+        stepped: true,
+        max: (VoicePreset::COUNT - 1) as f64,
+    },
 ];
 
 // ============================================================================
@@ -306,6 +318,9 @@ const PARAMS: [ParamDef; PARAM_COUNT] = [
 
 struct VolkerInstance {
     chain: VolkerChain,
+    voice_rack: VoiceRack,
+    voice_rack_enabled: bool,
+    voice_preset: VoicePreset,
     params: [f64; PARAM_COUNT],
     buf_l: Vec<f32>,
     buf_r: Vec<f32>,
@@ -317,8 +332,14 @@ impl VolkerInstance {
         for (i, p) in PARAMS.iter().enumerate() {
             params[i] = p.default;
         }
+        let voice_preset = VoicePreset::BroadcastPodcast;
+        let mut voice_rack = VoiceRack::new(48000.0);
+        voice_preset.apply_to(&mut voice_rack);
         Self {
             chain: VolkerChain::new(48000.0),
+            voice_rack,
+            voice_rack_enabled: false,
+            voice_preset,
             params,
             buf_l: vec![0.0; 2048],
             buf_r: vec![0.0; 2048],
@@ -335,6 +356,15 @@ impl VolkerInstance {
         self.params[idx] = clamped;
         if def.slot == 99 {
             self.chain.load_preset(clamped.round() as usize);
+        } else if def.slot == 98 {
+            match def.param_idx {
+                0 => self.voice_rack_enabled = clamped >= 0.5,
+                1 => {
+                    self.voice_preset = VoicePreset::from_index(clamped.round() as usize);
+                    self.voice_preset.apply_to(&mut self.voice_rack);
+                }
+                _ => {}
+            }
         } else {
             self.chain.set_slot_param(def.slot, def.param_idx, clamped as f32);
         }
@@ -401,6 +431,8 @@ extern "C" fn plugin_activate(
     unsafe {
         let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
         inst.chain.set_sample_rate(sample_rate as f32);
+        inst.voice_rack = VoiceRack::new(sample_rate as f32);
+        inst.voice_preset.apply_to(&mut inst.voice_rack);
         let cap = (max_frames as usize).max(256);
         if inst.buf_l.len() < cap {
             inst.buf_l.resize(cap, 0.0);
@@ -419,6 +451,7 @@ extern "C" fn plugin_reset(plugin: *const ClapPlugin) {
     unsafe {
         let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
         inst.chain.reset();
+        inst.voice_rack.reset();
     }
 }
 extern "C" fn plugin_on_main_thread(_plugin: *const ClapPlugin) {}
@@ -473,7 +506,15 @@ extern "C" fn plugin_process(plugin: *const ClapPlugin, process: *const ClapProc
             inst.buf_r[..n].fill(0.0);
         }
 
+        if inst.voice_rack_enabled {
+            inst.voice_rack
+                .process_pre(&mut inst.buf_l[..n], &mut inst.buf_r[..n]);
+        }
         inst.chain.process(&mut inst.buf_l[..n], &mut inst.buf_r[..n]);
+        if inst.voice_rack_enabled {
+            inst.voice_rack
+                .process_post(&mut inst.buf_l[..n], &mut inst.buf_r[..n]);
+        }
 
         let out_bus = &*proc.audio_outputs;
         if !out_bus.data32.is_null() && out_bus.channel_count >= 1 {
@@ -581,6 +622,10 @@ extern "C" fn params_value_to_text(
     let text = if param_id == 0 {
         let p = (value.round() as usize).min(VolkerChain::preset_count() - 1);
         VolkerChain::preset_name(p).to_string()
+    } else if param_id == 24 {
+        if value >= 0.5 { "On".to_string() } else { "Off".to_string() }
+    } else if param_id == 25 {
+        VoicePreset::from_index(value.round() as usize).name().to_string()
     } else {
         format!("{:.1}%", value * 100.0)
     };
@@ -688,7 +733,11 @@ extern "C" fn latency_get(plugin: *const ClapPlugin) -> u32 {
             return 0;
         }
         let inst = &*(data as *const VolkerInstance);
-        inst.chain.latency_samples() as u32
+        let mut lat = inst.chain.latency_samples();
+        if inst.voice_rack_enabled {
+            lat += inst.voice_rack.latency_samples();
+        }
+        lat as u32
     }
 }
 
@@ -982,6 +1031,105 @@ mod tests {
                 combined_tail > rev_tail,
                 "Active Tape Echo + Reverb should report longer tail ({combined_tail} > {rev_tail})"
             );
+
+            (p.stop_processing)(plugin);
+            (p.deactivate)(plugin);
+            (p.destroy)(plugin);
+        }
+        (clap_entry.deinit)();
+    }
+
+    #[test]
+    fn clap_voice_rack_audio_and_latency_reporting() {
+        assert!((clap_entry.init)(c"/tmp/VRIL.clap".as_ptr()));
+        let factory = (clap_entry.get_factory)(c"clap.plugin-factory".as_ptr()) as *const ClapPluginFactory;
+        assert!(!factory.is_null());
+
+        unsafe {
+            let f = &*factory;
+            let desc = (f.get_plugin_descriptor)(factory, 0);
+            let plugin = (f.create_plugin)(factory, ptr::null(), (*desc).id);
+            let p = &*plugin;
+            assert!((p.init)(plugin));
+            assert!((p.activate)(plugin, 48000.0, 64, 512));
+            assert!((p.start_processing)(plugin));
+
+            let lat_ext =
+                (p.get_extension)(plugin, c"clap.latency".as_ptr()) as *const ClapPluginLatency;
+            assert!(!lat_ext.is_null());
+            assert_eq!(((*lat_ext).get)(plugin), 0);
+
+            // Enable VoiceRack with BroadcastPodcast (De-Click + STFT Denoise + EBU R128)
+            let expected_lat = {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.apply_param(25, 1.0); // BroadcastPodcast
+                inst.apply_param(24, 1.0); // Enable VoiceRack
+                inst.voice_rack.latency_samples() as u32
+            };
+            assert!(expected_lat >= 1024, "expected VoiceRack STFT/declick latency, got {expected_lat}");
+            assert_eq!(((*lat_ext).get)(plugin), expected_lat);
+
+            // Process multiple 128-frame stereo blocks with VoiceRack active
+            let mut in_l = [0.0_f32; 128];
+            let mut in_r = [0.0_f32; 128];
+            let mut out_l = [0.0_f32; 128];
+            let mut out_r = [0.0_f32; 128];
+            for i in 0..128 {
+                let s = 0.25 * (2.0 * core::f32::consts::PI * 300.0 * i as f32 / 48000.0).sin();
+                in_l[i] = s;
+                in_r[i] = s;
+            }
+            let mut in_ptrs = [in_l.as_mut_ptr(), in_r.as_mut_ptr()];
+            let mut out_ptrs = [out_l.as_mut_ptr(), out_r.as_mut_ptr()];
+            let in_bus = ClapAudioBuffer {
+                data32: in_ptrs.as_mut_ptr(),
+                data64: ptr::null_mut(),
+                channel_count: 2,
+                latency: 0,
+                constant_mask: 0,
+            };
+            let mut out_bus = ClapAudioBuffer {
+                data32: out_ptrs.as_mut_ptr(),
+                data64: ptr::null_mut(),
+                channel_count: 2,
+                latency: 0,
+                constant_mask: 0,
+            };
+            let proc = ClapProcess {
+                steady_time: 0,
+                frames_count: 128,
+                transport: ptr::null(),
+                audio_inputs: &in_bus,
+                audio_outputs: &mut out_bus,
+                audio_inputs_count: 1,
+                audio_outputs_count: 1,
+                in_events: ptr::null(),
+                out_events: ptr::null(),
+            };
+            for _ in 0..8 {
+                assert_eq!((p.process)(plugin, &proc), CLAP_PROCESS_CONTINUE);
+                assert!(out_l.iter().all(|x| x.is_finite() && x.abs() < 4.0));
+                assert!(out_r.iter().all(|x| x.is_finite() && x.abs() < 4.0));
+            }
+
+            // Switch to CleanDialogue (0 latency) and verify clap.latency drops to 0
+            {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.apply_param(25, 0.0); // CleanDialogue
+            }
+            assert_eq!(((*lat_ext).get)(plugin), 0);
+
+            // Re-select StudioRestore (>0 latency), then disable VoiceRack -> 0 latency
+            {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.apply_param(25, 2.0); // StudioRestore
+            }
+            assert!(((*lat_ext).get)(plugin) >= 1024);
+            {
+                let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
+                inst.apply_param(24, 0.0); // Disable VoiceRack
+            }
+            assert_eq!(((*lat_ext).get)(plugin), 0);
 
             (p.stop_processing)(plugin);
             (p.deactivate)(plugin);
