@@ -104,6 +104,24 @@ pub struct ClapEventParamValue {
 }
 
 #[repr(C)]
+pub struct ClapEventTransport {
+    pub header: ClapEventHeader,
+    pub flags: u32,
+    pub song_pos_beats: i64,
+    pub song_pos_seconds: i64,
+    pub tempo: f64,
+    pub tempo_inc: f64,
+    pub loop_start_beats: i64,
+    pub loop_end_beats: i64,
+    pub loop_start_seconds: i64,
+    pub loop_end_seconds: i64,
+    pub bar_start: i64,
+    pub bar_number: i32,
+    pub tsig_num: u16,
+    pub tsig_denom: u16,
+}
+
+#[repr(C)]
 pub struct ClapInputEvents {
     pub ctx: *mut c_void,
     pub size: extern "C" fn(*const ClapInputEvents) -> u32,
@@ -120,7 +138,7 @@ pub struct ClapOutputEvents {
 pub struct ClapProcess {
     pub steady_time: i64,
     pub frames_count: u32,
-    pub transport: *const c_void,
+    pub transport: *const ClapEventTransport,
     pub audio_inputs: *const ClapAudioBuffer,
     pub audio_outputs: *mut ClapAudioBuffer,
     pub audio_inputs_count: u32,
@@ -145,10 +163,11 @@ pub struct ClapPlugin {
     pub on_main_thread: extern "C" fn(*const ClapPlugin),
 }
 
-// CLAP process status
+// CLAP process status & transport flags
 const CLAP_PROCESS_CONTINUE: i32 = 1;
 const CLAP_CORE_EVENT_SPACE_ID: u16 = 0;
 const CLAP_EVENT_PARAM_VALUE: u16 = 5;
+pub const CLAP_TRANSPORT_HAS_TEMPO: u32 = 1 << 0;
 
 // Audio Ports extension
 const CLAP_AUDIO_PORT_IS_MAIN: u32 = 1 << 0;
@@ -408,6 +427,15 @@ extern "C" fn plugin_process(plugin: *const ClapPlugin, process: *const ClapProc
     unsafe {
         let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
         let proc = &*process;
+        if !proc.transport.is_null() {
+            let transport = &*proc.transport;
+            if (transport.flags & CLAP_TRANSPORT_HAS_TEMPO) != 0
+                && transport.tempo.is_finite()
+                && transport.tempo > 0.0
+            {
+                inst.chain.set_host_bpm(transport.tempo as f32);
+            }
+        }
         inst.handle_events(proc.in_events);
 
         let frames = proc.frames_count as usize;
@@ -853,10 +881,32 @@ mod tests {
                 latency: 0,
                 constant_mask: 0,
             };
+            let transport = ClapEventTransport {
+                header: ClapEventHeader {
+                    size: core::mem::size_of::<ClapEventTransport>() as u32,
+                    time: 0,
+                    space_id: CLAP_CORE_EVENT_SPACE_ID,
+                    event_type: 9, // CLAP_EVENT_TRANSPORT
+                    flags: 0,
+                },
+                flags: CLAP_TRANSPORT_HAS_TEMPO,
+                song_pos_beats: 0,
+                song_pos_seconds: 0,
+                tempo: 140.0,
+                tempo_inc: 0.0,
+                loop_start_beats: 0,
+                loop_end_beats: 0,
+                loop_start_seconds: 0,
+                loop_end_seconds: 0,
+                bar_start: 0,
+                bar_number: 0,
+                tsig_num: 4,
+                tsig_denom: 4,
+            };
             let proc = ClapProcess {
                 steady_time: 0,
                 frames_count: 128,
-                transport: ptr::null(),
+                transport: &transport,
                 audio_inputs: &in_bus,
                 audio_outputs: &mut out_bus,
                 audio_inputs_count: 1,
@@ -867,6 +917,12 @@ mod tests {
             assert_eq!((p.process)(plugin, &proc), CLAP_PROCESS_CONTINUE);
             assert!(out_l.iter().all(|x| x.is_finite()));
             assert!(out_r.iter().all(|x| x.is_finite()));
+
+            // Verify host tempo sync from ClapEventTransport
+            {
+                let inst = &*((*plugin).plugin_data as *const VolkerInstance);
+                assert_eq!(inst.chain.host_bpm(), 140.0);
+            }
 
             // Params check
             let pm = (p.get_extension)(plugin, c"clap.params".as_ptr()) as *const ClapPluginParams;
