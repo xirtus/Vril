@@ -15,6 +15,7 @@ pub mod moan;
 pub mod modfx;
 pub mod neural;
 pub mod presets_bank;
+pub mod prochannel;
 pub mod profiler;
 pub mod restore;
 pub mod sexos;
@@ -30,4 +31,5 @@ pub use acoustic_stage::{AcousticStage, MicArrayKind, Radiator4, RoomGeometry, R
 pub use chain::{SlotId, VolkerChain, NUM_SLOTS, PRESET_NAMES};
 pub use dsp::SyncDivision;
 pub use effect::{ControlGroup, ControlSpec, VoltEffect};
+pub use prochannel::{ProChannel, ProChannelCompMode};
 pub use telemetry::VoltTelemetry;
