@@ -88,6 +88,10 @@ pub struct VrilParams {
     pub middle: FloatParam,
     #[id = "ts_treble"]
     pub treble: FloatParam,
+    #[id = "eq_lp"]
+    pub eq_linear_phase: BoolParam,
+    #[id = "split_lo"]
+    pub split_low_hz: FloatParam,
 }
 
 impl Default for VrilParams {
@@ -144,6 +148,20 @@ impl Default for VrilParams {
             bass: knob("Bass"),
             middle: knob("Middle"),
             treble: knob("Treble"),
+            eq_linear_phase: BoolParam::new("EQ Linear Phase", false),
+            split_low_hz: FloatParam::new(
+                "Split Low Hz",
+                0.0,
+                FloatRange::Linear { min: 0.0, max: 300.0 },
+            )
+            .with_unit(" Hz")
+            .with_value_to_string(Arc::new(|v| {
+                if v < 1.0 {
+                    "Off".to_string()
+                } else {
+                    format!("{v:.0}")
+                }
+            })),
         }
     }
 }
@@ -155,6 +173,8 @@ pub struct Vril {
     applied_preset: i32,
     applied_capture: i32,
     applied_chain: [f32; CHAIN.len()],
+    applied_eq_lp: bool,
+    applied_split_low_hz: f32,
 }
 
 impl Default for Vril {
@@ -166,6 +186,8 @@ impl Default for Vril {
             applied_preset: -1,
             applied_capture: -1,
             applied_chain: [f32::NAN; CHAIN.len()],
+            applied_eq_lp: false,
+            applied_split_low_hz: -1.0,
         }
     }
 }
@@ -277,6 +299,16 @@ impl Vril {
             }
             s.set_knobs(knobs);
         }
+        let eq_lp = self.params.eq_linear_phase.value();
+        if eq_lp != self.applied_eq_lp {
+            self.applied_eq_lp = eq_lp;
+            self.chain.set_eq_linear_phase(eq_lp);
+        }
+        let split_hz = self.params.split_low_hz.value();
+        if (split_hz - self.applied_split_low_hz).abs() > 1e-3 {
+            self.applied_split_low_hz = split_hz;
+            self.chain.set_split_low_hz(split_hz);
+        }
     }
 }
 
@@ -317,7 +349,10 @@ impl Plugin for Vril {
         self.applied_preset = -1;
         self.applied_capture = -1;
         self.applied_chain = [f32::NAN; CHAIN.len()];
+        self.applied_eq_lp = !self.params.eq_linear_phase.value();
+        self.applied_split_low_hz = -1.0;
         self.sync();
+        _context.set_latency_samples(self.chain.latency_samples() as u32);
         // If the host launched with VRIL_NAM_PATH set and no bundled capture selected,
         // automatically load that external .nam file at init time.
         if self.params.neural_capture.value() == 0 {
@@ -340,6 +375,7 @@ impl Plugin for Vril {
         _context: &mut impl ProcessContext<Self>,
     ) -> ProcessStatus {
         self.sync();
+        _context.set_latency_samples(self.chain.latency_samples() as u32);
         let chans = buffer.as_slice();
         let (l, r) = chans.split_at_mut(1);
         let (l, r) = (&mut *l[0], &mut *r[0]);
@@ -446,5 +482,35 @@ mod tests {
         assert!(r.iter().all(|v| v.is_finite()));
         let rms_l = (l[256..].iter().map(|&v| v * v).sum::<f32>() / (n - 256) as f32).sqrt();
         assert!(rms_l > 1e-3, "external .nam output was silent (rms={rms_l})");
+    }
+
+    #[test]
+    fn linear_phase_eq_and_split_low_params_sync_to_chain() {
+        let mut plugin = Vril::default();
+        plugin.sync();
+        assert!(!plugin.chain.eq_linear_phase());
+        assert_eq!(plugin.chain.split_low_hz(), 0.0);
+
+        // Verify both new parameters are registered in the NIH-plug CLAP/VST3 schema
+        let map = plugin.params.param_map();
+        assert!(map.iter().any(|(id, _, _)| id == "eq_lp"), "missing eq_lp param");
+        assert!(map.iter().any(|(id, _, _)| id == "split_lo"), "missing split_lo param");
+        assert_eq!(plugin.params.eq_linear_phase.name(), "EQ Linear Phase");
+        assert_eq!(plugin.params.split_low_hz.name(), "Split Low Hz");
+        assert_eq!(plugin.params.split_low_hz.to_string(), "Off Hz");
+
+        // Verify chain wiring for linear-phase EQ latency and split-low sub-bass routing
+        plugin.chain.set_eq_linear_phase(true);
+        plugin.chain.set_split_low_hz(140.0);
+        assert!(plugin.chain.eq_linear_phase());
+        assert!((plugin.chain.split_low_hz() - 140.0).abs() < 1e-3);
+        plugin.chain.set_slot_bypass(6, false); // DynamicEq active
+        assert!(plugin.chain.latency_samples() >= 127);
+
+        let mut l = [0.2_f32; 128];
+        let mut r = [0.2_f32; 128];
+        plugin.process_stereo(&mut l, &mut r);
+        assert!(l.iter().all(|v| v.is_finite()));
+        assert!(r.iter().all(|v| v.is_finite()));
     }
 }
