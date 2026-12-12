@@ -28,5 +28,6 @@ pub mod wasm_rt;
 
 pub use acoustic_stage::{AcousticStage, MicArrayKind, Radiator4, RoomGeometry, RoomMaterial, StagePose};
 pub use chain::{SlotId, VolkerChain, NUM_SLOTS, PRESET_NAMES};
+pub use dsp::SyncDivision;
 pub use effect::{ControlGroup, ControlSpec, VoltEffect};
 pub use telemetry::VoltTelemetry;
