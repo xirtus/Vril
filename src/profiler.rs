@@ -1,6 +1,6 @@
 //! Zero-dependency pure-Rust Spectral & Loudness Profiler + Auto-Tune Solver.
 //!
-//! Analyzes stereo audio using 2048-point Hann-windowed Radix-2 FFT frames,
+//! Analyzes stereo audio using 2048-point power-complementary Hann Radix-2 FFT frames,
 //! computes RMS/Peak/Crest loudness metrics, 8-band Pro-Q spectral energy,
 //! comb-notch depth (500 Hz–8 kHz), genre target curves, and a 2-pass
 //! calibration solver that auto-tunes [`VolkerChain`]'s 8-band `DynamicEq`
@@ -103,14 +103,15 @@ pub fn analyze_stereo(left: &[f32], right: &[f32], sr: f32) -> AudioProfile {
         0.0
     };
 
-    // 2. Averaged 2048-point Hann-windowed FFT power spectrum (L + R power averaged)
+    // 2. Normalize overlapping Hann pairs so every sample contributes unit
+    // total power, including transients at the edges of a short recording.
     let mut window = [0.0_f32; PROFILE_FFT_SIZE];
-    let mut win_pow = 0.0_f64;
-    let inv_n_minus_1 = 1.0 / ((PROFILE_FFT_SIZE - 1) as f32);
-    for (k, w) in window.iter_mut().enumerate() {
-        let v = 0.5 * (1.0 - (2.0 * PI * (k as f32) * inv_n_minus_1).cos());
-        *w = v;
-        win_pow += (v as f64) * (v as f64);
+    for k in 0..PROFILE_HOP_SIZE {
+        let a = 0.5 * (1.0 - (PI * k as f32 / PROFILE_HOP_SIZE as f32).cos());
+        let b = 1.0 - a;
+        let norm = (a * a + b * b).sqrt();
+        window[k] = a / norm;
+        window[k + PROFILE_HOP_SIZE] = b / norm;
     }
 
     let half_bins = PROFILE_FFT_SIZE / 2 + 1;
@@ -118,19 +119,16 @@ pub fn analyze_stereo(left: &[f32], right: &[f32], sr: f32) -> AudioProfile {
     let mut fft_l = vec![Complex::default(); PROFILE_FFT_SIZE];
     let mut fft_r = vec![Complex::default(); PROFILE_FFT_SIZE];
 
-    let mut num_frames = 0usize;
-    let mut start = 0usize;
-    loop {
-        for k in 0..PROFILE_FFT_SIZE {
-            let idx = start + k;
-            let w = window[k];
-            if idx < n {
-                fft_l[k] = Complex::new(left[idx] * w, 0.0);
-                fft_r[k] = Complex::new(right[idx] * w, 0.0);
-            } else {
-                fft_l[k] = Complex::default();
-                fft_r[k] = Complex::default();
-            }
+    // Zero-pad on both sides. The first frame is centered at sample 0.
+    for center in (0..n + PROFILE_HOP_SIZE).step_by(PROFILE_HOP_SIZE) {
+        fft_l.fill(Complex::default());
+        fft_r.fill(Complex::default());
+        let start = center.saturating_sub(PROFILE_HOP_SIZE);
+        let end = (center + PROFILE_HOP_SIZE).min(n);
+        for idx in start..end {
+            let k = idx + PROFILE_HOP_SIZE - center;
+            fft_l[k] = Complex::new(left[idx] * window[k], 0.0);
+            fft_r[k] = Complex::new(right[idx] * window[k], 0.0);
         }
         fft_inplace(&mut fft_l, false);
         fft_inplace(&mut fft_r, false);
@@ -142,20 +140,10 @@ pub fn analyze_stereo(left: &[f32], right: &[f32], sr: f32) -> AudioProfile {
                 + (fft_r[k].im as f64) * (fft_r[k].im as f64);
             avg_power[k] += 0.5 * (pl + pr);
         }
-        num_frames += 1;
-
-        if start + PROFILE_FFT_SIZE >= n {
-            break;
-        }
-        start += PROFILE_HOP_SIZE;
-        if start + PROFILE_FFT_SIZE > n {
-            // Avoid trailing mostly-empty frame when we already covered the buffer
-            break;
-        }
     }
 
-    // Parseval single-sided power normalization
-    let scale = 1.0 / ((num_frames as f64) * (PROFILE_FFT_SIZE as f64) * win_pow);
+    // Parseval single-sided mean square over the actual audio duration.
+    let scale = 1.0 / (n as f64 * PROFILE_FFT_SIZE as f64);
     for (k, p) in avg_power.iter_mut().enumerate() {
         let two_sided = if k == 0 || k == half_bins - 1 { 1.0 } else { 2.0 };
         *p *= scale * two_sided;
@@ -177,15 +165,22 @@ pub fn analyze_stereo(left: &[f32], right: &[f32], sr: f32) -> AudioProfile {
         } else {
             (BAND_FREQS[b] * BAND_FREQS[b + 1]).sqrt().min(nyquist)
         };
-        let f_lo = f_lo.min(nyquist);
-        let f_hi = f_hi.max(f_lo + bin_hz);
+        if f_hi <= f_lo {
+            continue;
+        }
 
-        let k_lo = ((f_lo / bin_hz).round() as usize).clamp(1, half_bins - 1);
-        let k_hi = ((f_hi / bin_hz).round() as usize).clamp(k_lo, half_bins - 1);
-
+        // Split each boundary bin by its overlap with the band. Counting
+        // whole bins at both ends used to duplicate power in adjacent bands.
+        let lo = f_lo / bin_hz;
+        let hi = f_hi / bin_hz;
+        let k_lo = (lo + 0.5).floor() as usize;
+        let k_hi = (hi + 0.5).floor() as usize;
         let mut band_pow = 0.0_f64;
-        for &p in &avg_power[k_lo..=k_hi] {
-            band_pow += p;
+        for k in k_lo..=k_hi {
+            let left_edge = (k as f32 - 0.5).max(0.0);
+            let right_edge = k as f32 + 0.5;
+            let overlap = right_edge.min(hi) - left_edge.max(lo);
+            band_pow += avg_power[k] * (overlap / (right_edge - left_edge)) as f64;
         }
         let octaves = ((f_hi / f_lo.max(1.0)).log2() as f64).max(0.25);
         let norm_pow = band_pow / octaves;
@@ -373,11 +368,19 @@ pub fn auto_tune_to_profile(
     let p1 = analyze_stereo(&wet_l1, &wet_r1, sr);
 
     // Compute per-band relative error and apply 75% match strength clamped to [-9, +9] dB
-    let m_mean = p1.band_db.iter().sum::<f32>() / 8.0;
-    let t_mean = target_rel_db.iter().sum::<f32>() / 8.0;
+    // A low-rate recording cannot inform EQ corrections above Nyquist.
+    // Exclude those centers from both means to avoid biasing audible bands.
+    let usable = BAND_FREQS.partition_point(|&hz| hz < 0.49 * sr);
+    let m_mean = p1.band_db[..usable].iter().sum::<f32>() / usable as f32;
+    let t_mean = target_rel_db[..usable].iter().sum::<f32>() / usable as f32;
 
     chain.set_slot_bypass(SlotId::DynamicEq as usize, false);
     for b in 0..8 {
+        let base_idx = 3 + b * 8;
+        if b >= usable {
+            chain.set_slot_param(SlotId::DynamicEq as usize, base_idx, 0.0);
+            continue;
+        }
         let measured_rel = p1.band_db[b] - m_mean;
         let target_rel = target_rel_db[b] - t_mean;
         let err_db = target_rel - measured_rel;
@@ -402,7 +405,6 @@ pub fn auto_tune_to_profile(
             7 => BandKind::HighShelf,
             _ => BandKind::Bell,
         };
-        let base_idx = 3 + b * 8;
         chain.set_slot_param(SlotId::DynamicEq as usize, base_idx, 1.0); // "on"
         chain.set_slot_param(SlotId::DynamicEq as usize, base_idx + 1, band_kind.to_norm()); // "type"
         chain.set_slot_param(
@@ -493,6 +495,73 @@ pub fn generate_test_signal(num_samples: usize, sr: f32) -> (Vec<f32>, Vec<f32>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn impulse_spectrum_includes_attack_and_unaligned_tail() {
+        let n = 2765;
+        let mut signal = vec![0.0; n];
+        let measure = |pos: usize, x: &mut [f32]| {
+            x[pos] = 1.0;
+            let profile = analyze_stereo(x, x, 48000.0);
+            x[pos] = 0.0;
+            profile.band_db
+        };
+        let center = measure(1024, &mut signal);
+        for pos in [0, 512, 2047, n - 1] {
+            let measured = measure(pos, &mut signal);
+            for b in 0..8 {
+                assert!(
+                    (center[b] - measured[b]).abs() < 0.001,
+                    "sample {pos}, band {b}: {} vs {} dB", measured[b], center[b]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn octave_normalized_bands_conserve_impulse_power() {
+        // A unit impulse spreads its mean square uniformly from DC to Nyquist.
+        for sr in [44100.0, 48000.0] {
+            for n in [1, 128, 2048, 2765, 3517] {
+                let mut x = vec![0.0; n];
+                x[n / 2] = 1.0;
+                let profile = analyze_stereo(&x, &x, sr);
+                let mut lo = 20.0_f32;
+                for b in 0..8 {
+                    let hi = if b == 7 {
+                        20000.0
+                    } else {
+                        (BAND_FREQS[b] * BAND_FREQS[b + 1]).sqrt()
+                    };
+                    let power = (hi - lo) / (0.5 * sr * n as f32);
+                    let expected = 10.0 * (power / (hi / lo).log2()).log10();
+                    assert!(
+                        (profile.band_db[b] - expected).abs() < 0.001,
+                        "{sr} Hz, n={n}, band {b}: {} vs {expected} dB", profile.band_db[b]
+                    );
+                    lo = hi;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn low_rate_auto_tune_ignores_unavailable_bands() {
+        let sr = 16000.0;
+        let (l, r) = generate_test_signal(4096, sr);
+        let tune = |target: &[f32; 8]| {
+            let mut chain = VolkerChain::new(sr);
+            let profile = auto_tune_to_profile(&mut chain, &l, &r, target, -18.0);
+            assert_eq!(profile.band_db[7], SILENCE_DB);
+            assert_eq!(chain.eq.get_control("b6_on"), Some(0.0));
+            assert_eq!(chain.eq.get_control("b7_on"), Some(0.0));
+            profile
+        };
+        let mut target = [0.0; 8];
+        let flat = tune(&target);
+        target[6..].fill(12.0);
+        assert_eq!(flat, tune(&target));
+    }
 
     #[test]
     fn analyze_sine_rms_peak_crest() {

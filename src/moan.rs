@@ -126,7 +126,7 @@ impl VoicePreset {
 pub const MOAN_PLUGIN_BLOCK: usize = 128;
 
 /// Number of normalized `[0.0, 1.0]` macro parameters exposed to Moan.
-pub const MOAN_NUM_PARAMS: usize = 24;
+pub const MOAN_NUM_PARAMS: usize = 45;
 
 /// Drop-in `prowave_engine::BlockEffect` adapter wrapping [`VolkerChain`]
 /// plus an optional physical 3D [`AcousticStage`] for PMS/SYMP multipole strings.
@@ -144,6 +144,10 @@ impl VrilMoanEffect {
     /// Construct a new VRIL Moan effect at sample rate `sr`.
     pub fn new(sr: f32) -> Self {
         let mut params = [0.5_f32; MOAN_NUM_PARAMS];
+        params[31] = 0.0; // Full rig
+        params[32..].copy_from_slice(&crate::studio_strip::DEFAULTS);
+        params[24] = 0.0; // Colour bypass
+        params[25..31].copy_from_slice(&crate::colour::DEFAULTS);
         params[0] = 0.0; // Preset 0
         params[1] = 0.5; // Master gain 0 dB
         params[2] = 0.0; // Analog wear off
@@ -161,7 +165,7 @@ impl VrilMoanEffect {
         }
     }
 
-    /// Set a normalized `[0.0, 1.0]` Moan parameter by index (`0..24`).
+    /// Set a normalized `[0.0, 1.0]` Moan parameter by index (`0..45`).
     ///
     /// Parameter map:
     /// - `0`: Preset select (`0..PRESET_NAMES.len()`)
@@ -188,6 +192,10 @@ impl VrilMoanEffect {
     /// - `21`: BBD Flanger mix
     /// - `22`: Tape Echo feedback
     /// - `23`: Studio Reverb mix
+    /// - `24`: Post-rack Colour (0 bypass, modes 1–16 divided by 16)
+    /// - `25..=30`: Six normalized Colour controls in panel order
+    /// - 31: Insert only, skipping the guitar rig and master section
+    /// - 32..=44: Studio strip in panel order, all normalized
     pub fn set_param(&mut self, index: usize, norm: f32) {
         if index >= MOAN_NUM_PARAMS {
             return;
@@ -271,6 +279,10 @@ impl VrilMoanEffect {
             22 => {
                 self.chain.set_slot_param(9, 2, v);
             }
+            32..=44 => { self.chain.strip.set(index - 32, v); }
+            24..=30 => {
+                self.chain.colour.set(index - 24, v);
+            }
             23 => {
                 self.chain.set_slot_param(10, 6, v);
             }
@@ -301,7 +313,7 @@ impl VrilMoanEffect {
             if self.voice_rack_enabled {
                 self.voice_rack.process_pre(seg_l, seg_r);
             }
-            self.chain.process(seg_l, seg_r);
+            self.process_rig(seg_l, seg_r);
             if self.voice_rack_enabled {
                 self.voice_rack.process_post(seg_l, seg_r);
             }
@@ -309,10 +321,15 @@ impl VrilMoanEffect {
         }
     }
 
+    fn process_rig(&mut self, l: &mut [f32], r: &mut [f32]) {
+        if self.params[31] >= 0.5 { self.chain.process_insert(l, r); }
+        else { self.chain.process(l, r); }
+    }
+
     /// Reported processing latency in samples (includes active chain latency + `VoiceRack` STFT/de-click/loudness latency when enabled).
     #[inline]
     pub fn latency_samples(&self) -> usize {
-        let mut lat = self.chain.latency_samples();
+        let mut lat = if self.params[31] >= 0.5 { 0 } else { self.chain.latency_samples() };
         if self.voice_rack_enabled {
             lat += self.voice_rack.latency_samples();
         }
@@ -411,7 +428,7 @@ impl VrilMoanEffect {
             let mut offset = 0;
             while offset < n {
                 let chunk = (n - offset).min(MOAN_PLUGIN_BLOCK);
-                self.chain.process(
+                self.process_rig(
                     &mut out_l[offset..offset + chunk],
                     &mut out_r[offset..offset + chunk],
                 );
@@ -579,7 +596,7 @@ mod tests {
         // Out-of-bounds parameter index is safely ignored
         fx.set_param(99, 0.5);
 
-        // Sweeping all 24 parameters stays finite
+        // Sweeping all parameters stays finite
         for idx in 0..MOAN_NUM_PARAMS {
             fx.set_param(idx, 0.6);
         }
@@ -588,6 +605,19 @@ mod tests {
         assert!(out_r.iter().all(|x| x.is_finite()));
 
         fx.reset();
+    }
+
+    #[test]
+    fn colour_appends_to_the_legacy_macro_bank() {
+        let mut fx = VrilMoanEffect::new(48000.);
+        assert_eq!(fx.param(24), 0.);
+        for (i, default) in crate::colour::DEFAULTS.iter().enumerate() {
+            assert_eq!(fx.param(25+i), *default);
+        }
+        fx.set_param(24, 9./16.);
+        assert!(fx.chain().colour.tail_samples() >= 48000);
+        fx.set_param(30, 0.87);
+        assert_eq!(fx.param(30), 0.87);
     }
 
     #[test]

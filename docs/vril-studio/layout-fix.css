@@ -1,0 +1,179 @@
+/* ==========================================================================
+ * VRIL Studio — layout repair (loaded last)
+ *  - Restores natural page scrolling (body was a nested scroll container)
+ *  - Rebuilds the All-in-One deck into a 12-column responsive grid with
+ *    sensible spans so modules are never squeezed into a 90px column
+ *  - Makes the 3D Stage container-responsive (stacks only when its card is
+ *    genuinely narrow) and keeps the WebGL canvas at its real aspect ratio
+ *  - Spreads the pedalboard across the full deck width instead of a 2-col strip
+ * ========================================================================== */
+
+html {
+  height: auto !important;
+  min-height: 100% !important;
+}
+body {
+  height: auto !important;
+  min-height: 100% !important;
+  overflow-y: visible !important;
+}
+
+/* ---------- All-in-One deck: responsive 12-column grid ---------- */
+#voltStage.deck-grid-all {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  align-items: start !important;
+  padding: 12px 0 18px !important;
+  min-height: 0 !important;
+}
+#voltStage.deck-grid-all .studio-view {
+  grid-column: span 12 !important;
+  min-width: 0 !important;
+  align-self: start !important;
+  height: auto !important;
+}
+#voltStage.deck-grid-all #view-proq,
+#voltStage.deck-grid-all #view-analyzer,
+#voltStage.deck-grid-all #view-comp,
+#voltStage.deck-grid-all #view-hive {
+  grid-column: span 6 !important;
+}
+#voltStage.deck-grid-all #view-stage3d { order: 1 !important; }
+#voltStage.deck-grid-all #view-proq { order: 2 !important; }
+#voltStage.deck-grid-all #view-analyzer { order: 3 !important; }
+#voltStage.deck-grid-all #view-comp { order: 4 !important; }
+#voltStage.deck-grid-all #view-hive { order: 5 !important; }
+#voltStage.deck-grid-all #view-amp { order: 6 !important; }
+#voltStage.deck-grid-all #view-pedals { order: 7 !important; }
+#voltStage.deck-grid-all #view-repair { order: 8 !important; }
+
+/* The node workflow is a dedicated view; keep it out of the summary deck. */
+#voltStage.deck-grid-all #view-nodes { display: none !important; }
+
+@media (max-width: 1120px) {
+  #voltStage.deck-grid-all #view-proq,
+  #voltStage.deck-grid-all #view-analyzer,
+  #voltStage.deck-grid-all #view-comp,
+  #voltStage.deck-grid-all #view-hive {
+    grid-column: span 12 !important;
+  }
+}
+
+/* ---------- Pro-Q card: the flex frame ignored its height in the deck ---------- */
+#voltStage.deck-grid-all #view-proq .proq-canvas-frame {
+  flex: 0 0 auto !important;
+  height: clamp(380px, 34vw, 460px) !important;
+  min-height: 0 !important;
+  max-height: 460px !important;
+}
+
+/* ---------- Hive card: use the paired row height instead of leaving a gap ---------- */
+#voltStage.deck-grid-all #view-hive .hive-hex-bezel {
+  height: 500px !important;
+  max-height: 500px !important;
+}
+
+/* ---------- 3D Stage: container-responsive sizing ---------- */
+#view-stage3d { container-type: inline-size; }
+.stage3d-shell {
+  grid-template-columns: minmax(0, 1fr) 330px !important;
+  height: clamp(500px, calc(100vh - 340px), 760px) !important;
+  min-height: 0 !important;
+  max-height: 820px !important;
+}
+.stage3d-stage-col {
+  min-width: 0;
+  min-height: 0;
+}
+.stage3d-viewport-card {
+  min-height: 0 !important;
+  height: auto !important;
+  flex: 1 1 auto;
+}
+.stage3d-dock {
+  min-height: 0;
+  max-height: 100%;
+}
+@container (max-width: 760px) {
+  .stage3d-shell {
+    grid-template-columns: 1fr !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  .stage3d-viewport-card {
+    height: clamp(320px, 52vw, 480px) !important;
+    min-height: 0 !important;
+    flex: 0 0 auto;
+  }
+  .stage3d-dock { max-height: 560px; }
+}
+
+/* ---------- Pedalboard across the full deck width ---------- */
+#view-pedals { container-type: inline-size; }
+#voltStage.deck-grid-all #view-pedals .pedalboard-deck {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  padding: 8px !important;
+  zoom: 1 !important;
+  align-items: stretch !important;
+}
+#voltStage.deck-grid-all #view-pedals .pedalboard-deck > * { min-width: 0 !important; }
+#voltStage.deck-grid-all #view-pedals .colour-insert { grid-column: span 2 !important; }
+#voltStage.deck-grid-all #view-pedals .colour-insert.studio-strip { grid-column: span 4 !important; }
+#voltStage.deck-grid-all #view-pedals .stompbox {
+  max-width: none !important;
+  height: auto !important;
+}
+@container (max-width: 1040px) {
+  #voltStage.deck-grid-all #view-pedals .pedalboard-deck {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  #voltStage.deck-grid-all #view-pedals .colour-insert { grid-column: span 2 !important; }
+  #voltStage.deck-grid-all #view-pedals .colour-insert.studio-strip { grid-column: span 2 !important; }
+}
+@container (max-width: 700px) {
+  #voltStage.deck-grid-all #view-pedals .pedalboard-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  #voltStage.deck-grid-all #view-pedals .colour-insert,
+  #voltStage.deck-grid-all #view-pedals .colour-insert.studio-strip { grid-column: span 2 !important; }
+}
+
+/* ---------- Amp card: spread the three control sections across the full deck width ---------- */
+#view-amp { container-type: inline-size; }
+#voltStage.deck-grid-all #view-amp .dg-amp-panel {
+  grid-template-columns: 1.4fr 1.2fr 1fr !important;
+  align-items: stretch !important;
+}
+#voltStage.deck-grid-all #view-amp .dg-amp-sec {
+  border-right: 1px solid rgba(0, 0, 0, 0.6) !important;
+  border-bottom: 0 !important;
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.04) !important;
+  padding: 18px 6px 4px !important;
+  min-width: 0;
+}
+#voltStage.deck-grid-all #view-amp .dg-amp-sec:last-child {
+  border-right: 0 !important;
+  box-shadow: none !important;
+}
+#voltStage.deck-grid-all #view-amp .dg-amp-sec .knob-row {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 2px !important;
+  justify-items: center !important;
+  align-items: end !important;
+  padding: 0 !important;
+}
+#voltStage.deck-grid-all #view-amp .dg-amp-sec:nth-child(3) .knob-row {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+@container (max-width: 780px) {
+  #voltStage.deck-grid-all #view-amp .dg-amp-panel { grid-template-columns: 1fr !important; }
+  #voltStage.deck-grid-all #view-amp .dg-amp-sec {
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.6) !important;
+  }
+  #voltStage.deck-grid-all #view-amp .dg-amp-sec:last-child { border-bottom: 0 !important; }
+}

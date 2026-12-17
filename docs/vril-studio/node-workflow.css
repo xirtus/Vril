@@ -1,0 +1,337 @@
+/* ==========================================================================
+ * VRIL Studio — Node Workflow view (optional routing graph mode)
+ * ========================================================================== */
+
+#view-nodes {
+  padding: 0 !important;
+  min-height: 0;
+}
+#view-nodes.active { display: flex; }
+
+.node-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 0 14px;
+}
+
+.node-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(160, 185, 225, 0.18);
+  background: linear-gradient(180deg, #141a25 0%, #0d121b 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.node-toolbar-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.node-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font: 700 10px var(--font-mono);
+  letter-spacing: 0.12em;
+  color: #f9a8d4;
+  background: rgba(244, 114, 182, 0.14);
+  border: 1px solid rgba(244, 114, 182, 0.4);
+  white-space: nowrap;
+}
+.node-sub {
+  color: #8a9bb8;
+  font: 500 10.5px var(--font-sans);
+  letter-spacing: 0.01em;
+}
+.node-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.node-flow {
+  font: 600 10px var(--font-mono);
+  letter-spacing: 0.08em;
+  color: #9db4d4;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.node-tool-btn {
+  min-height: 28px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(160, 185, 225, 0.22);
+  background: linear-gradient(180deg, #1a2232, #101621);
+  color: #cbd5e1;
+  font: 650 10px var(--font-sans);
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.node-tool-btn:hover {
+  color: #fff;
+  border-color: rgba(244, 114, 182, 0.65);
+  background: rgba(244, 114, 182, 0.12);
+}
+
+.node-stage-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  height: clamp(440px, 60vh, 660px);
+  min-height: 360px;
+  border-radius: 14px;
+  border: 1px solid rgba(160, 185, 225, 0.18);
+  background:
+    radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.16) 1px, transparent 1.4px) 0 0 / 24px 24px,
+    radial-gradient(ellipse 70% 60% at 50% 40%, rgba(56, 189, 248, 0.05), transparent 70%),
+    linear-gradient(180deg, #0e1521 0%, #080c13 100%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.65), 0 16px 40px rgba(0, 0, 0, 0.45);
+  overflow: auto;
+}
+.node-stage {
+  position: relative;
+  width: 100%;
+  min-width: 100%;
+  min-height: 100%;
+  height: 100%;
+}
+.node-cables {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.node-cable {
+  fill: none;
+  stroke: var(--edge, #5eead4);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--edge, #5eead4) 55%, transparent));
+}
+.node-cable.active {
+  stroke-dasharray: 7 7;
+  animation: nodeCableFlow 1.2s linear infinite;
+}
+.node-cable.idle { opacity: 0.32; stroke-dasharray: 3 5; animation: none; }
+.node-port-dot { opacity: 0.85; }
+
+@keyframes nodeCableFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+.node-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 204px;
+  height: 96px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px 7px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-left: 3px solid var(--node-accent, #5eead4);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.055), transparent 42%),
+    linear-gradient(180deg, #1a2230 0%, #0e141f 100%);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 20px rgba(0, 0, 0, 0.3);
+  color: #e2e8f0;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s, filter 0.15s;
+}
+.node-item:hover {
+  border-color: color-mix(in srgb, var(--node-accent, #5eead4) 70%, #fff 10%);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.55),
+    0 0 18px color-mix(in srgb, var(--node-accent, #5eead4) 20%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.node-item.is-dragging {
+  cursor: grabbing;
+  z-index: 10;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.65),
+    0 0 26px color-mix(in srgb, var(--node-accent, #5eead4) 35%, transparent);
+}
+.node-item.is-bypassed {
+  opacity: 0.6;
+  filter: saturate(0.55);
+}
+.node-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 18px;
+}
+.node-led {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--node-accent, #5eead4);
+  box-shadow: 0 0 8px var(--node-accent, #5eead4);
+}
+.node-item.is-bypassed .node-led {
+  background: #475569;
+  box-shadow: none;
+}
+.node-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 750 10.5px var(--font-sans);
+  letter-spacing: 0.075em;
+  color: #e8eef8;
+}
+.node-power {
+  flex: 0 0 auto;
+  margin-left: auto;
+  height: 18px;
+  min-width: 32px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: #0b1019;
+  color: #64748b;
+  font: 700 8.5px var(--font-mono);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+}
+.node-power.on {
+  color: #d1fae5;
+  border-color: color-mix(in srgb, var(--node-accent, #5eead4) 55%, transparent);
+  background: color-mix(in srgb, var(--node-accent, #5eead4) 16%, #0b1019);
+}
+.node-power:hover { color: #fff; border-color: #cbd5e1; }
+.node-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 12px;
+  min-width: 0;
+}
+.node-kind {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 650 8px var(--font-mono);
+  letter-spacing: 0.09em;
+  color: #64748b;
+}
+.node-state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 8.5px var(--font-mono);
+  letter-spacing: 0.04em;
+  color: #b6c6dc;
+  text-align: right;
+}
+.node-item.is-bypassed .node-state { color: #64748b; }
+.node-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  min-width: 0;
+}
+.node-move {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: #0b1019;
+  color: #aebbd0;
+  font: 700 13px/1 var(--font-mono);
+  cursor: pointer;
+}
+.node-move:hover:not(:disabled) { color: #fff; border-color: var(--node-accent, #5eead4); }
+.node-move:disabled { opacity: 0.26; cursor: default; }
+.node-pos {
+  font: 650 8.5px var(--font-mono);
+  letter-spacing: 0.06em;
+  color: #71829b;
+  white-space: nowrap;
+}
+.node-open {
+  margin-left: auto;
+  font: 650 8.5px var(--font-mono);
+  letter-spacing: 0.05em;
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+.node-source-select {
+  width: 100%;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #0b1019;
+  color: #dbe7f7;
+  font: 550 9px var(--font-sans);
+  outline: none;
+}
+.node-source-select:focus { border-color: #38bdf8; }
+.node-out {
+  margin-left: auto;
+  font: 650 8.5px var(--font-mono);
+  color: #9fb1cb;
+}
+
+.node-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 0 4px;
+  color: #6d7d95;
+  font: 550 9.5px var(--font-mono);
+  letter-spacing: 0.05em;
+}
+.node-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.node-legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.node-legend .on { background: #5eead4; box-shadow: 0 0 6px #5eead4; }
+.node-legend .off { background: #475569; }

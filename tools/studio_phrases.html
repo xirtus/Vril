@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moan · Room and width</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#10161b;color:#eeeee6;font:16px/1.6 system-ui}
+main{max-width:790px;margin:auto;padding:7vh 5vw}header{font-size:12px;letter-spacing:.16em;color:#78d3c6}
+h1{font:normal clamp(36px,7vw,64px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:.5em 0}
+p{color:#b3c6ce;margin:.6em 0}nav,section{display:flex;gap:8px;margin-top:28px;flex-wrap:wrap}
+button{background:#1e2a32;color:inherit;font:inherit;border:1px solid #3e4d54;cursor:pointer;padding:10px 15px;border-radius:10px}
+button:hover{border-color:#f5d8b2}nav button[aria-pressed=true]{background:#efd49d;color:#181e21}
+section button{flex:1;min-width:72px;padding:14px 8px}section button[aria-pressed=true]{background:#78d3c6;color:#12232a}
+article{padding:0 18px 18px;border:1px solid #39474b;border-radius:18px;background:#162027;margin-top:16px}
+output{display:block;padding:20px 2px;min-height:90px}audio{display:block;width:100%}footer{font-size:14px;margin-top:18px;color:#aab9c0}
+</style>
+<main>
+<header>MOAN &nbsp; / &nbsp; PMS + VRIL</header>
+<h1>Room and width</h1>
+<p>Hear the same performance through two different insert racks. Switch during playback to follow the attack and the space between notes.</p>
+<nav aria-label="Phrase"><button aria-pressed="true">Classical guitar</button><button aria-pressed="false">Tenor sax</button></nav>
+<article>
+<section aria-label="Processing"><button aria-pressed="true">Dry</button><button aria-pressed="false">Room</button><button aria-pressed="false">Wide</button></section>
+<output aria-live="polite">PMS instrument alone</output>
+<audio src="classical_guitar-dry.wav" controls preload="auto"></audio>
+</article>
+<footer>48 kHz stereo · RMS matched over each phrase · 3 seconds of extra time for the effects to decay</footer>
+</main>
+<script>
+const player=document.querySelector('audio'), info=document.querySelector('output');
+let phrase=0, mode=0;
+for(const [group,selector] of ['nav','section'].entries()){
+ const buttons=document.querySelectorAll(selector+' button');
+ buttons.forEach((btn,i)=>btn.onclick=()=>{
+  const t=group ? player.currentTime : 0;
+  if(group) mode=i;else phrase=i;
+  buttons.forEach(b=>b.setAttribute('aria-pressed',b===btn));
+  info.textContent=['PMS instrument alone','Iron input → RMS compressor with soft knee → plate reverb','Dual ensemble → fast FET compressor → ping pong delay → plate reverb'][mode];
+  player.src=['classical_guitar','tenor_sax'][phrase]+'-'+['dry','room','wide'][mode]+'.wav';
+  player.currentTime=t;
+  player.play().catch(e=>{if(e.name!=='AbortError')info.textContent=e.message;});
+ });
+}
+</script>
+</html>

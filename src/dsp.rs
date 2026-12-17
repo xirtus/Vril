@@ -301,6 +301,11 @@ impl Smoother {
     }
 
     #[inline(always)]
+    pub(crate) fn settle(&mut self) {
+        self.current = self.target;
+    }
+
+    #[inline(always)]
     pub fn snap(&mut self, val: f32) {
         self.current = val;
         self.target = val;
@@ -345,6 +350,50 @@ impl DelayLine {
     pub fn push(&mut self, x: f32) {
         self.buf[self.write] = x;
         self.write = (self.write + 1) & self.mask;
+    }
+
+    /// Mask only taps older than reset while a new delay fills. A hard
+    /// readiness gate would discard the first four samples of the attack.
+    #[inline]
+    pub fn read_since_reset(&self, delay: f32, valid: usize) -> f32 {
+        let k = delay as usize;
+        if valid >= k + 5 { return self.read_lagrange(delay); }
+        if valid <= k.saturating_sub(3) { return 0.; }
+        let t = delay - k as f32;
+        let mut y = 0.;
+        for j in -3isize..=4 {
+            let index = k as isize + j;
+            if index < 0 || index as usize >= valid { continue; }
+            let mut weight = 1.;
+            for tap in -3isize..=4 {
+                if tap != j { weight *= (t - tap as f32) / (j - tap) as f32; }
+            }
+            y += weight * self.buf[self.write.wrapping_sub(index as usize + 1) & self.mask];
+        }
+        y
+    }
+
+    /// Eight-point Lagrange for moving tape, bucket and room taps. The paired
+    /// basis uses the same causal delay origin as read_cubic. Fall back at the
+    /// two boundaries where an outer point would wrap into unrelated audio.
+    #[inline]
+    pub fn read_lagrange(&self, delay_samples: f32) -> f32 {
+        let k = delay_samples as usize;
+        if k < 3 || k > self.buf.len() - 5 {
+            return self.read_cubic(delay_samples);
+        }
+        let read = |j: usize| self.buf[self.write.wrapping_sub(j + 1) & self.mask];
+        let t = delay_samples - k as f32;
+        let d = t * (1.0 - t);
+        let (c, b, a) = (d + 2.0, d + 6.0, d + 12.0);
+        let pair = |j: usize| {
+            let x = j as f32;
+            (x + 1.0 - t) * read(k - j) + (x + t) * read(k + j + 1)
+        };
+        a * b * c * (1.0 / 144.0) * pair(0)
+            + d * (b * c * (1.0 / 5040.0) * -pair(3)
+                + a * c * (1.0 / 720.0) * pair(2)
+                - a * b * (1.0 / 240.0) * pair(1))
     }
 
     #[inline(always)]

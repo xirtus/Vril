@@ -130,17 +130,23 @@
   background: linear-gradient(135deg, #5eead4, #60a5fa);
 }
 
-/* Bottom floating telemetry + mini keyboard */
+/* Bottom floating telemetry */
 .stage3d-hud-bottom {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.stage3d-stage-col {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  pointer-events: none;
-  z-index: 4;
+  min-width: 0;
+  min-height: 0;
 }
 
 .stage3d-metrics-bar {
@@ -149,6 +155,9 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
   padding: 6px 12px;
   border-radius: 10px;
   background: rgba(8, 12, 24, 0.76);
@@ -180,49 +189,6 @@
 .stage3d-hint {
   font-size: 10px;
   color: #94a3b8;
-}
-
-.stage3d-kbd {
-  display: flex;
-  align-items: stretch;
-  height: 44px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: rgba(6, 10, 20, 0.88);
-  border: 1px solid rgba(94, 234, 212, 0.25);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  pointer-events: auto;
-  user-select: none;
-}
-
-.stage3d-key {
-  flex: 1;
-  position: relative;
-  border: none;
-  border-right: 1px solid rgba(148, 163, 184, 0.16);
-  background: linear-gradient(180deg, rgba(226, 232, 240, 0.92), rgba(148, 163, 184, 0.78));
-  color: #0f172a;
-  font-size: 9px;
-  font-weight: 700;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 4px;
-  cursor: pointer;
-  transition: background 0.06s ease, transform 0.06s ease;
-}
-
-.stage3d-key.black {
-  flex: 0.68;
-  background: linear-gradient(180deg, #1e293b, #090d16);
-  color: #94a3b8;
-  border-right-color: rgba(15, 23, 42, 0.8);
-}
-
-.stage3d-key.active,
-.stage3d-key:active {
-  background: linear-gradient(180deg, #5eead4, #38bdf8);
-  color: #041016;
 }
 
 /* Right Diegetic Control Dock */

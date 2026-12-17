@@ -108,7 +108,9 @@
   };
 
   function createDefaultParams() {
-    const p = Array.from({ length: 13 }, () => ({}));
+    const p = Array.from({ length: 15 }, () => ({}));
+    p[14] = {0:0,1:0.6,2:0,3:0.5,4:0.5,5:0.5,6:0,7:0.32,8:0.36,9:0.2,10:0.28,11:0.72,12:0.25};
+    p[13] = {0:0,1:0.45,2:0.4,3:0.5,4:0.35,5:0.65,6:0.5};
     p[12] = { ...RACK_DEFAULTS };
     // Slot 0: NoiseGate
     p[0] = { 0: 0.28, 1: 0.12, 2: 0.35, 3: 0.85 };
@@ -592,7 +594,7 @@
 
   function syncAllParamsToWorklet() {
     if (!workletNode) return;
-    for (let s = 0; s < 13; s++) {
+    for (let s = 0; s < 15; s++) {
       if (s < 11) sendWorklet({ type: 'bypass', slot: s, bypassed: !!STATE.bypass[s] });
       const slotParams = STATE.params[s] || {};
       for (const k of Object.keys(slotParams)) {
@@ -964,6 +966,25 @@
     createKnob(p7, { slot: 7, param: 7, label: 'MIX', fmt: fmtPct, color: '#e9d5ff', size: 'sm' });
     createKnob(p7, { slot: 7, param: 8, label: 'GRIT', fmt: fmtPct, color: '#fb923c', size: 'sm' });
 
+    const colour = document.getElementById('colourKnobs');
+    ['TIME', 'DEPTH', 'TONE', 'CHAR', 'WIDTH', 'MIX'].forEach((label, index) => {
+      createKnob(colour, {slot: 13, param: index + 1, label, fmt: fmtPct, color: '#8ee4df', size: 'sm'});
+    });
+
+    const stripKnobs = [
+      [1, 'THRESH', fmtDb(-60, 0)],
+      [2, 'RATIO', v => [4,8,12,20][Math.round(v*3)] + ':1'],
+      [3, 'ATK SPD', fmtPct], [4, 'REL SPD', fmtPct], [5, 'GAIN', fmtDb(-12, 12)],
+      [7, 'TIME', v => (1+2999*v*v).toFixed(1) + ' ms'],
+      [8, 'REGEN', v => fmtPct(0.88*v)], [9, 'DEPTH', fmtPct],
+      [10, 'RATE', v => (0.05 + 4.95*v*v).toFixed(2) + ' Hz'],
+      [11, 'BAND', fmtHzLog(900,18000)], [12, 'MIX', fmtPct]
+    ];
+    stripKnobs.forEach(([param,label,fmt]) => {
+      const gain = param < 6;
+      createKnob(document.getElementById(gain ? 'stripGainKnobs' : 'stripDelayKnobs'),
+        {slot:14, param, label, fmt, color:gain ? '#f7c578' : '#8ee4df', size:'sm'});
+    });
     const p8 = document.getElementById('pedalKnobs-8');
     createKnob(p8, { slot: 8, param: 1, label: 'RATE', fmt: fmtHzLog(0.08, 10), color: '#2dd4bf', size: 'sm' });
     createKnob(p8, { slot: 8, param: 2, label: 'DEPTH', fmt: fmtPct, color: '#5eead4', size: 'sm' });
@@ -1420,7 +1441,7 @@
     STATE.bypass = [...preset.bypass];
     for (const sStr of Object.keys(preset.patch)) {
       const s = Number(sStr);
-      if (s >= 0 && s < 13 && preset.patch[s]) {
+      if (s >= 0 && s < 15 && preset.patch[s]) {
         Object.assign(STATE.params[s], preset.patch[s]);
       }
     }
@@ -1500,7 +1521,7 @@
   }
 
   function refreshAllUiFromState() {
-    for (let s = 0; s < 13; s++) {
+    for (let s = 0; s < 15; s++) {
       for (const k of Object.keys(STATE.params[s] || {})) {
         const fns = KNOB_BINDINGS.get(`${s}:${k}`);
         if (fns) fns.forEach((fn) => fn(STATE.params[s][k]));
@@ -1538,6 +1559,8 @@
       ['cabSelect', 4, 0],
       ['driveModeSelect', 1, 0],
       ['modModeSelect', 8, 0],
+      ['colourModeSelect', 13, 0],
+      ['stripDynamics', 14, 0], ['stripDelay', 14, 6],
       ['tapeHeadSelect', 9, 0],
       ['reverbModeSelect', 10, 0],
     ];
@@ -1801,6 +1824,9 @@
     });
     wireSel('driveModeSelect', 1, 0);
     wireSel('modModeSelect', 8, 0);
+    wireSel('colourModeSelect', 13, 0);
+    wireSel('stripDynamics', 14, 0);
+    wireSel('stripDelay', 14, 6);
     wireSel('tapeHeadSelect', 9, 0);
     wireSel('reverbModeSelect', 10, 0);
 
@@ -2607,7 +2633,7 @@
     const name = (customName && customName.trim()) ? customName.trim() : `${baseName} (Tuned)`;
     const target = getActiveTargetCurve();
     const patch = {};
-    for (let s = 0; s < 13; s++) {
+    for (let s = 0; s < 15; s++) {
       const slotObj = {};
       for (const k of Object.keys(STATE.params[s])) {
         const val = STATE.params[s][k];

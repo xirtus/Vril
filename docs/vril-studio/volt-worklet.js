@@ -900,6 +900,9 @@ class VoltProcessor extends AudioWorkletProcessor {
       case 'bypass':
         exp.volt_set_bypass(msg.slot >>> 0, msg.bypassed ? 1 : 0);
         break;
+      case 'moveSlot':
+        if (exp.volt_move_slot) exp.volt_move_slot(msg.from >>> 0, msg.to >>> 0);
+        break;
       case 'preset':
         exp.volt_load_preset(msg.index >>> 0);
         break;

@@ -74,6 +74,34 @@ impl SlotId {
 
 // PRESET_NAMES is re-exported from `crate::presets_bank` (227 native presets).
 
+// Linear-phase EQ (127 samples) plus limiter lookahead (at most 255).
+// Store both bypass paths together so their taps cannot drift apart.
+const ALIGN_CAP: usize = 512;
+
+struct ParallelHistory {
+    frames: Box<[[f32; 4]]>,
+    pos: usize,
+    delay: usize,
+}
+
+impl ParallelHistory {
+    fn clear(&mut self) {
+        self.frames.fill([0.0; 4]);
+        self.pos = 0;
+    }
+
+    #[inline]
+    fn tick(&mut self, frame: [f32; 4]) -> [f32; 4] {
+        if self.delay == 0 {
+            return frame;
+        }
+        let read = (self.pos + ALIGN_CAP - self.delay) % ALIGN_CAP;
+        self.frames[self.pos] = frame;
+        self.pos = (self.pos + 1) % ALIGN_CAP;
+        self.frames[read]
+    }
+}
+
 pub struct VolkerChain {
     pub gate: NoiseGate,
     pub drive: PedalDrive,
@@ -86,6 +114,8 @@ pub struct VolkerChain {
     pub mod_rack: ModRack,
     pub tape_echo: TapeEcho,
     pub reverb: StudioReverb,
+    pub strip: crate::studio_strip::StudioStrip,
+    pub colour: crate::colour::Colour,
     pub wear: AnalogWear,
     pub telemetry: VoltTelemetry,
 
@@ -93,6 +123,7 @@ pub struct VolkerChain {
     pub order: [SlotId; NUM_SLOTS],
     pub master_gain_norm: f32,
     parallel_dry_mix: f32,
+    alignment: ParallelHistory,
     dual_amp_blend: f32,
     split_low_hz: f32,
     host_bpm: f32,
@@ -110,6 +141,7 @@ pub struct VolkerChain {
     sample_rate: f32,
     scratch_in_l: Vec<f32>,
     scratch_in_r: Vec<f32>,
+    scratch_dry: Vec<[f32; 2]>,
     scratch_low_l: Vec<f32>,
     scratch_low_r: Vec<f32>,
     scratch_amp_l: Vec<f32>,
@@ -137,6 +169,8 @@ impl VolkerChain {
             mod_rack: ModRack::new(sr),
             tape_echo: TapeEcho::new(sr),
             reverb: StudioReverb::new(sr),
+            strip: crate::studio_strip::StudioStrip::new(sr),
+            colour: crate::colour::Colour::new(sr),
             wear: AnalogWear::new(sr),
             telemetry: VoltTelemetry::new(),
             order: [
@@ -154,6 +188,11 @@ impl VolkerChain {
             ],
             master_gain_norm: 0.5,
             parallel_dry_mix: 0.0,
+            alignment: ParallelHistory {
+                frames: vec![[0.0; 4]; ALIGN_CAP].into_boxed_slice(),
+                pos: 0,
+                delay: 0,
+            },
             dual_amp_blend: 0.0,
             split_low_hz: 0.0,
             host_bpm: 120.0,
@@ -171,6 +210,7 @@ impl VolkerChain {
             sample_rate: sr,
             scratch_in_l: vec![0.0; 2048],
             scratch_in_r: vec![0.0; 2048],
+            scratch_dry: vec![[0.0; 2]; 2048],
             scratch_low_l: vec![0.0; 2048],
             scratch_low_r: vec![0.0; 2048],
             scratch_amp_l: vec![0.0; 2048],
@@ -184,6 +224,7 @@ impl VolkerChain {
     pub fn set_sample_rate(&mut self, sr: f32) {
         let sr = sr.max(8000.0);
         self.sample_rate = sr;
+        self.alignment.clear();
         self.gate.set_sample_rate(sr);
         self.drive.set_sample_rate(sr);
         self.tube_amp.set_sample_rate(sr);
@@ -195,6 +236,8 @@ impl VolkerChain {
         self.mod_rack.set_sample_rate(sr);
         self.tape_echo.set_sample_rate(sr);
         self.reverb.set_sample_rate(sr);
+        self.colour.set_sample_rate(sr);
+        self.strip.set_sample_rate(sr);
         self.wear.set_sample_rate(sr);
         self.limiter.set_sample_rate(sr);
         if self.split_low_hz > 0.0 {
@@ -216,8 +259,11 @@ impl VolkerChain {
         self.mod_rack.reset();
         self.tape_echo.reset();
         self.reverb.reset();
+        self.colour.reset();
+        self.strip.reset();
         self.wear.reset();
         self.limiter.reset();
+        self.alignment.clear();
         self.reset_split_filters();
     }
 
@@ -445,6 +491,8 @@ impl VolkerChain {
                 };
                 self.reverb.set_control(id, v)
             }
+            13 => self.colour.set(param_idx, v),
+            14 => self.strip.set(param_idx, v),
             11 => match param_idx {
                 0 => {
                     self.wear.set_global(v);
@@ -505,6 +553,7 @@ impl VolkerChain {
         self.cab_ir.ir_blend()
     }
 
+    /// The dry branch follows chain latency and any active LR4 crossover phase.
     /// Set parallel dry/wet mix (`0.0` = 100% wet serial chain, `1.0` = 100% dry input).
     #[inline]
     pub fn set_parallel_dry_mix(&mut self, mix: f32) {
@@ -919,6 +968,12 @@ impl VolkerChain {
             }
         }
         self.wear.process(left, right);
+        self.process_insert(left, right);
+    }
+
+    pub fn process_insert(&mut self, left: &mut [f32], right: &mut [f32]) {
+        self.colour.process(left, right);
+        self.strip.process(left, right);
     }
 
     /// Zero-allocation real-time stereo block processing.
@@ -955,7 +1010,20 @@ impl VolkerChain {
         let split_active = self.split_low_hz > 0.0;
         let parallel_active = self.parallel_dry_mix > 0.0;
 
+        let delay = self.latency_samples();
+        debug_assert!(delay < ALIGN_CAP);
+        if delay != self.alignment.delay {
+            self.alignment.clear();
+            self.alignment.delay = delay.min(ALIGN_CAP - 1);
+        }
+
         if !split_active && !parallel_active {
+            // A dry send can open mid-note. Remember input still in flight.
+            if delay > 0 {
+                for i in n.saturating_sub(delay)..n {
+                    self.alignment.tick([left[i], right[i], 0.0, 0.0]);
+                }
+            }
             // Fast serial path (bit-identical to pure serial processing)
             let copy_n = n.min(self.scratch_in_l.len());
             self.scratch_in_l[..copy_n].copy_from_slice(&left[..copy_n]);
@@ -1000,6 +1068,7 @@ impl VolkerChain {
         while offset < n {
             let len = (n - offset).min(chunk_cap);
             let end = offset + len;
+            // Preserve undelayed input for the meters.
             self.scratch_in_l[..len].copy_from_slice(&left[offset..end]);
             self.scratch_in_r[..len].copy_from_slice(&right[offset..end]);
 
@@ -1012,6 +1081,23 @@ impl VolkerChain {
                     left[offset + i] = self.split_hp2_l.tick(self.split_hp1_l.tick(in_l));
                     right[offset + i] = self.split_hp2_r.tick(self.split_hp1_r.tick(in_r));
                 }
+            }
+
+            // The LR4 sum is flat in amplitude but rotates phase by 180°
+            // at crossover. Reconstruct the clean bus from the same filters,
+            // then delay it and the bypassed bass by the wet path latency.
+            for i in 0..len {
+                let (lo_l, lo_r) = if split_active {
+                    (self.scratch_low_l[i], self.scratch_low_r[i])
+                } else {
+                    (0.0, 0.0)
+                };
+                let [dl, dr, bl, br] = self.alignment.tick([
+                    left[offset + i] + lo_l, right[offset + i] + lo_r, lo_l, lo_r,
+                ]);
+                self.scratch_dry[i] = [dl, dr];
+                self.scratch_low_l[i] = bl;
+                self.scratch_low_r[i] = br;
             }
 
             let sc_slice = ext_sc.map(|(sl, sr)| {
@@ -1029,8 +1115,8 @@ impl VolkerChain {
                     r += self.scratch_low_r[i];
                 }
                 if parallel_active {
-                    l = l * wet_mix + self.scratch_in_l[i] * dry_mix;
-                    r = r * wet_mix + self.scratch_in_r[i] * dry_mix;
+                    l = l * wet_mix + self.scratch_dry[i][0] * dry_mix;
+                    r = r * wet_mix + self.scratch_dry[i][1] * dry_mix;
                 }
                 let (ol, or) = self.limiter.tick(l * master_lin, r * master_lin);
                 left[offset + i] = ol;
@@ -1147,7 +1233,9 @@ impl VolkerChain {
         self.tape_echo
             .tail_samples()
             .saturating_add(self.reverb.tail_samples())
-            .min(i32::MAX as usize - 1)
+            .saturating_add(self.colour.tail_samples())
+            .saturating_add(self.strip.tail_samples())
+            .min(i32::MAX as usize)
     }
 }
 
@@ -1393,6 +1481,58 @@ mod tests {
         chain.set_mod_sync(SyncDivision::Free);
         assert!((chain.flanger.active_rate_hz() - 0.05).abs() < 1e-5);
         assert!((chain.mod_rack.active_rate_hz() - 0.08).abs() < 1e-5);
+    }
+
+    fn isolated_chain() -> VolkerChain {
+        let mut c = VolkerChain::new(48_000.0);
+        for slot in 0..NUM_SLOTS {
+            c.set_slot_bypass(slot, true);
+        }
+        c.master_gain_norm = 0.5;
+        c.reset();
+        c
+    }
+
+    #[test]
+    fn parallel_dry_tracks_eq_and_limiter_across_blocks_and_reset() {
+        let mut c = isolated_chain();
+        c.set_slot_bypass(SlotId::DynamicEq as usize, false);
+        c.set_eq_linear_phase(true);
+        c.set_slot_bypass(SlotId::Compressor as usize, false);
+        c.comp.set_control("mode", 1.0);
+        let delay = c.latency_samples();
+        assert_eq!(delay, 199);
+        let mut l = vec![0.0; 4096];
+        let mut r = l.clone();
+        l[0] = 0.25;
+        r[2030] = -0.125;
+        // Turn up dry while the first hit is still in flight.
+        c.process(&mut l[..64], &mut r[..64]);
+        c.set_parallel_dry_mix(1.0);
+        c.process(&mut l[64..], &mut r[64..]);
+        assert_eq!(l[delay], 0.25);
+        assert_eq!(r[2030 + delay], -0.125);
+        assert_eq!(r[2030], 0.0);
+        c.process(&mut [0.25; 100], &mut [0.25; 100]);
+        c.reset();
+        let mut silent = [0.0; 256];
+        c.process(&mut silent, &mut [0.0; 256]);
+        assert!(silent.iter().all(|x| *x == 0.0));
+    }
+
+    #[test]
+    fn split_parallel_keeps_the_crossover_fundamental() {
+        let mut c = isolated_chain();
+        c.set_split_low_hz(200.0);
+        c.set_parallel_dry_mix(0.5);
+        let mut l: Vec<f32> = (0..9600)
+            .map(|i| 0.25 * (std::f32::consts::TAU * i as f32 / 240.0).sin())
+            .collect();
+        let mut r = l.clone();
+        c.process(&mut l, &mut r);
+        let power = l[4800..].iter().map(|x| x * x).sum::<f32>() / 4800.0;
+        let gain_db = 10.0 * (power / (0.25 * 0.25 / 2.0)).log10();
+        assert!(gain_db.abs() < 0.1, "200 Hz gain {gain_db} dB");
     }
 
     #[test]

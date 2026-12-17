@@ -48,6 +48,7 @@ pub struct NoiseGate {
 
     // Runtime state
     env: f32,
+    previous_peak: f32,
     gain: f32,
     hold_counter: u32,
     state: GateState,
@@ -78,6 +79,7 @@ impl NoiseGate {
             det_attack: 0.1,
             det_release: 0.005,
             env: 0.0,
+            previous_peak: 0.0,
             gain: 0.0001,
             hold_counter: 0,
             state: GateState::Closed,
@@ -174,6 +176,7 @@ impl VoltEffect for NoiseGate {
 
     fn reset(&mut self) {
         self.env = 0.0;
+        self.previous_peak = 0.0;
         self.gain = self.range_lin;
         self.hold_counter = 0;
         self.state = GateState::Closed;
@@ -200,6 +203,11 @@ impl VoltEffect for NoiseGate {
                 self.det_release
             };
             self.env = flush_denormal(self.env + (peak - self.env) * det_c);
+            // Give a sharp pick a second path around detector lag. Require
+            // two adjacent peaks and 6 dB of margin so a lone spike cannot
+            // trigger this branch. The user-set gain attack still applies.
+            self.env = self.env.max(0.5 * peak.min(self.previous_peak));
+            self.previous_peak = peak;
             let env_db = lin_to_db(self.env);
 
             match self.state {
@@ -574,6 +582,7 @@ struct PedalChannel {
     out_lp: OnePole,
     dc: DcBlocker,
     os: Oversampler8x,
+    dry_os: Oversampler8x,
     // Filters that run inside the oversampled clipping stage
     g_hp1: OnePole,
     g_hp2: OnePole,
@@ -584,6 +593,7 @@ struct PedalChannel {
     /// ADAA memory (previous clipper input / its antiderivative) and op-amp slew state
     prev_u: f32,
     prev_f: f64,
+    prev_rf: f32,
     slew: f32,
     rail_x: f32,
     rail_f: f64,
@@ -599,6 +609,7 @@ impl PedalChannel {
             out_lp: OnePole::new(),
             dc: DcBlocker::new(sr),
             os: Oversampler8x::new(),
+            dry_os: Oversampler8x::new(),
             g_hp1: OnePole::new(),
             g_hp2: OnePole::new(),
             g_lp: OnePole::new(),
@@ -607,6 +618,7 @@ impl PedalChannel {
             fuzz_bias_env: 0.0,
             prev_u: 0.0,
             prev_f: 0.0,
+            prev_rf: 0.0,
             slew: 0.0,
             rail_x: 0.0,
             rail_f: 0.0,
@@ -621,6 +633,7 @@ impl PedalChannel {
         self.out_lp.reset();
         self.dc.reset();
         self.os.reset();
+        self.dry_os.reset();
         self.g_hp1.reset();
         self.g_hp2.reset();
         self.g_lp.reset();
@@ -629,6 +642,7 @@ impl PedalChannel {
         self.fuzz_bias_env = 0.0;
         self.prev_u = 0.0;
         self.prev_f = 0.0;
+        self.prev_rf = 0.0;
         self.slew = 0.0;
         self.rail_x = 0.0;
         self.rail_f = 0.0;
@@ -903,29 +917,33 @@ impl VoltEffect for PedalDrive {
         }
         let wdf = WdfRcDiodeCoeffs::new(&dp, self.sr * 8.0);
         let bias_coeff = 1.0 - (-1.0 / (0.015 * self.sr * 8.0).max(1.0)).exp();
-        let d_now = self.drive_sm.next();
-        self.update_gain_filters(d_now);
+        let mut last_drive = -1.0;
+        let mut rat_g = 0.0;
         let trim = PEDAL_OUT_TRIM[mode.min(5)];
         let slew_step = 0.3e6 / (self.sr * 8.0);
         // TS treble blend above 723 Hz: -21 dB (dark) .. 0 dB (flat, the real pot's maximum)
         let ts_treble = 10.0_f32.powf((-21.0 + 21.0 * self.tone_norm) / 20.0);
         // Klon active treble shelf above 2.0 kHz: -12 dB .. +12 dB (0 dB flat at 0.5)
         let klon_treble = db_to_lin((self.tone_norm - 0.5) * 24.0);
-        // LM308 as a GBW-limited integrator whose drive current saturates at the slew rate:
-        // small signals see a one-pole at GBW / A, big ones are rate-limited, and the move
-        // between the two is smooth (no corners for the oversampler to alias).
-        let rat_g = {
-            let rd = 100_000.0 * audio_taper(d_now);
-            let a_mid = 1.0 + rd / 560.0 + 0.5 * rd / 47.0;
-            let fc = (0.7e6 / a_mid).clamp(350.0, 40_000.0);
-            1.0 - (-2.0 * core::f32::consts::PI * fc / (self.sr * 8.0)).exp()
-        };
-
         for i in 0..n {
             let drv = self.drive_sm.next();
             let lvl = self.level_sm.next() * 1.8 * trim;
             let mix = self.mix_sm.next();
             let dt = audio_taper(drv);
+
+            // The op-amp bandwidth and drive must use the same instantaneous
+            // resistance. Advance the control exactly once per audio sample.
+            if drv != last_drive {
+                self.update_gain_filters(drv);
+                last_drive = drv;
+                if mode == 2 {
+                    // LM308 gain-bandwidth-limited, slew-limited integrator.
+                    let rd = 100_000.0 * dt;
+                    let a_mid = 1.0 + rd / 560.0 + 0.5 * rd / 47.0;
+                    let fc = (0.7e6 / a_mid).clamp(350.0, 40_000.0);
+                    rat_g = 1.0 - (-2.0 * core::f32::consts::PI * fc / (self.sr * 8.0)).exp();
+                }
+            }
 
             let dry_l = left[i];
             let dry_r = right[i];
@@ -938,6 +956,17 @@ impl VoltEffect for PedalDrive {
                 let mut bias_env = c.fuzz_bias_env;
                 let mut prev_u = c.prev_u;
                 let mut prev_f = c.prev_f;
+                if mode == 1 {
+                    let rf = 51_000.0 + 500_000.0 * dt;
+                    if rf != c.prev_rf {
+                        // Both endpoints of the divided difference must use
+                        // the same diode curve, or automation adds spurious
+                        // spikes whenever the input derivative approaches zero.
+                        let v = ts_feedback_clip(prev_u, rf, prev_v);
+                        prev_f = ts_clip_antiderivative(prev_u, v, rf);
+                        c.prev_rf = rf;
+                    }
+                }
                 let mut slew = c.slew;
                 let (mut rail_x, mut rail_f) = (c.rail_x, c.rail_f);
                 let (g_hp1, g_hp2, g_lp) = (&mut c.g_hp1, &mut c.g_hp2, &mut c.g_lp);
@@ -1038,7 +1067,10 @@ impl VoltEffect for PedalDrive {
                     _ => c.tone.lp(d),
                 };
                 let wet = c.out_lp.lp(toned) * lvl;
-                let out = *sample * (1.0 - mix) + wet * mix;
+                // Phase-match the dry feed to the polyphase cascade. A fixed sample
+                // delay misses its frequency-dependent phase. Keep it warm at full wet.
+                let aligned = c.dry_os.process_sample(*sample, |x| x);
+                let out = aligned * (1.0 - mix) + wet * mix;
                 if idx == 0 {
                     left[i] = out;
                 } else {
@@ -1213,10 +1245,44 @@ fn triode_transfer(v: f32) -> f32 {
     }
 }
 
+// Trapezoidal state-variable form of the interstage 2-pole high-pass.
+// A direct-form biquad loses precision around 24 Hz at 4x 192 kHz,
+// where rounding the poles can shift the low corner or prevent DC decay.
+#[derive(Clone, Default)]
+struct InterstageHp {
+    g: f32,
+    scale: f32,
+    band: f32,
+    low: f32,
+}
+
+impl InterstageHp {
+    const K: f32 = 1.0 / 0.707;
+
+    fn set(&mut self, hz: f32, sr: f32) {
+        self.g = (core::f32::consts::PI * hz / sr).tan();
+        self.scale = 1.0 / (1.0 + self.g * (self.g + Self::K));
+    }
+
+    fn reset(&mut self) {
+        self.band = 0.0;
+        self.low = 0.0;
+    }
+
+    #[inline(always)]
+    fn tick(&mut self, x: f32) -> f32 {
+        let high = (x - self.low - (Self::K + self.g) * self.band) * self.scale;
+        let band = self.band + self.g * high;
+        self.band = flush_denormal(band + self.g * high);
+        self.low = flush_denormal(self.low + 2.0 * self.g * band);
+        high
+    }
+}
+
 #[derive(Clone)]
 struct TriodeStage {
     cathode_env: f32,
-    hp: Biquad,
+    hp: InterstageHp,
     lp: Biquad,
 }
 
@@ -1224,7 +1290,7 @@ impl TriodeStage {
     fn new() -> Self {
         Self {
             cathode_env: 0.0,
-            hp: Biquad::bypass(),
+            hp: InterstageHp { scale: 1.0, ..InterstageHp::default() },
             lp: Biquad::bypass(),
         }
     }
@@ -1354,6 +1420,7 @@ struct AmpChannel {
     /// 4x oversampling around the whole cascaded 12AX7 preamp (the main aliasing source
     /// on high-gain voicings, which made them sound fizzy / "digital").
     pre_os: Oversampler4x,
+    pre_extra: Oversampler2x,
     ot_os: Oversampler2x,
     ot_dc: DcBlocker,
     spk_imp: SpeakerImpedance,
@@ -1375,6 +1442,7 @@ impl AmpChannel {
             ts_treble: Biquad::bypass(),
             presence: Biquad::bypass(),
             pre_os: Oversampler4x::new(),
+            pre_extra: Oversampler2x::new(),
             ot_os: Oversampler2x::new(),
             ot_dc: DcBlocker::new(sr),
             spk_imp: SpeakerImpedance::new(sr, 0.35),
@@ -1393,6 +1461,7 @@ impl AmpChannel {
         self.presence.reset();
         self.ot_os.reset();
         self.pre_os.reset();
+        self.pre_extra.reset();
         self.ot_dc.reset();
         self.spk_imp.reset();
         self.ot_flux = 0.0;
@@ -1453,6 +1522,12 @@ impl TubeAmp {
         amp
     }
 
+    // The three most strongly driven stacks fold upper harmonics down at
+    // 44.1/48 kHz. Keep the extra halfband stage out of the clean path.
+    fn preamp_rate(&self) -> f32 {
+        self.sr * if self.sr <= 48000. && matches!(self.voicing, 3..=5) { 8. } else { 4. }
+    }
+
     /// Set reactive speaker cabinet impedance interaction depth (`0.0..=1.0`, default `0.35`).
     pub fn set_speaker_impedance_depth(&mut self, depth: f32) {
         self.speaker_impedance_depth = depth.clamp(0.0, 1.0);
@@ -1469,6 +1544,7 @@ impl TubeAmp {
         let sr = self.sr.max(8000.0);
         let prof = VoicingProfile::for_voicing(self.voicing);
 
+        let pre_rate = self.preamp_rate();
         // Passive 3-band tone stack gains
         // Passive TMB stacks swing roughly +/-10 dB (bass, treble) and up to -15 dB of mid
         // scoop; presence (power-amp NFB shelf) about +/-8 dB. Centre (0.5) stays flat so
@@ -1483,9 +1559,8 @@ impl TubeAmp {
             for (idx, st) in c.stages.iter_mut().enumerate() {
                 let hp = prof.interstage_hp * (1.0 + 0.18 * idx as f32);
                 let lp = prof.miller_lp * (1.0 - 0.06 * idx as f32);
-                // Preamp stages run inside the 4x oversampler
-                st.hp.set_params(BiquadKind::HighPass, hp, 0.707, 0.0, sr * 4.0);
-                st.lp.set_params(BiquadKind::LowPass, lp, 0.707, 0.0, sr * 4.0);
+                st.hp.set(hp, pre_rate);
+                st.lp.set_params(BiquadKind::LowPass, lp, 0.707, 0.0, pre_rate);
             }
             // Shelf corners sit where a guitar actually has energy (bass ~2x the old corner,
             // treble ~0.6x), like the broad curves of a Fender/Marshall stack.
@@ -1524,7 +1599,11 @@ impl VoltEffect for TubeAmp {
         match id {
             "voicing" => {
                 self.voicing_norm = v;
+                let old_rate = self.preamp_rate();
                 self.voicing = (v * 7.0).round() as usize;
+                if old_rate != self.preamp_rate() {
+                    for channel in &mut self.ch { channel.pre_extra.reset(); }
+                }
                 self.update_filters();
             }
             "gain" => {
@@ -1614,7 +1693,8 @@ impl VoltEffect for TubeAmp {
         let n = left.len().min(right.len());
         let prof = VoicingProfile::for_voicing(self.voicing);
 
-        let os_sr = self.sr * 4.0;
+        let os_sr = self.preamp_rate();
+        let extra = os_sr > self.sr * 4.;
         let cat_atk = 1.0 - (-1.0 / (0.002 * os_sr).max(1.0)).exp();
         let cat_rel = 1.0 - (-1.0 / (0.045 * os_sr).max(1.0)).exp();
         let sag_atk = 1.0 - (-1.0 / (0.014 * self.sr).max(1.0)).exp();
@@ -1637,9 +1717,9 @@ impl VoltEffect for TubeAmp {
                 let c = &mut self.ch[ch_idx];
                 let x_in = if ch_idx == 0 { left[i] } else { right[i] } * input_drive;
 
-                // Cascaded 12AX7 triode preamp stages, 4x oversampled
+                // Cascaded 12AX7 stages, 4x or 8x oversampled
                 let stages = &mut c.stages;
-                let mut x = c.pre_os.process_sample(x_in, |mut v| {
+                let mut triodes = |mut v| {
                     for s in 0..prof.stages {
                         v = stages[s].tick(
                             v,
@@ -1651,7 +1731,12 @@ impl VoltEffect for TubeAmp {
                         );
                     }
                     v
-                });
+                };
+                let mut x = if extra {
+                    c.pre_os.process_sample(x_in, |u| c.pre_extra.process_sample(u, &mut triodes))
+                } else {
+                    c.pre_os.process_sample(x_in, triodes)
+                };
 
                 // Passive 3-band tone stack + power-amp presence
                 x = c.ts_bass.tick(x);

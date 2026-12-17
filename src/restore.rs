@@ -385,10 +385,7 @@ impl Repairer {
     }
 
     fn reset(&mut self) {
-        self.buf = [0.0; RP_LEN];
-        self.run_start = None;
-        self.clean_after = 0;
-        self.hang = 0;
+        *self = Self::new();
     }
 
     #[inline]
@@ -636,6 +633,23 @@ impl LoudnessMeter {
         self.integrated = -70.0;
         self.lra = 0.0;
         self.tp_hold = -70.0;
+    }
+
+    #[inline]
+    fn reset_stream(&mut self) {
+        self.reset();
+        self.kw.s1 = [[0.0; 2]; 2];
+        self.kw.s2 = [[0.0; 2]; 2];
+        self.sub_pos = 0;
+        self.sub_acc = 0.0;
+        self.subs.fill(0.0);
+        self.sub_count = 0;
+        self.sub_idx = 0;
+        self.momentary = -70.0;
+        self.short_term = -70.0;
+        self.tp_now = -70.0;
+        self.tp.hist = [[0.0; 12]; 2];
+        self.tp.pos = 0;
     }
 
     #[inline]
@@ -1110,8 +1124,45 @@ impl VoiceRack {
                 b.reset();
             }
             self.repair[ch].reset();
-            self.nr[ch].reset();
+            self.plo_lp[ch].reset();
+            self.plo_mid[ch].reset();
+            self.ess_hp[ch].reset();
+            for b in self.clarity[ch].iter_mut().chain(&mut self.vfx[ch]) {
+                b.reset();
+            }
+            let d = &mut self.nr[ch];
+            d.reset();
+            d.frames = 0;
+            d.smooth_pow.fill(0.0);
+            d.last_pow.fill(0.0);
+            d.reduction_db = 0.0;
+            // A learned profile is user data. Only discard adaptive history.
+            if self.nr_mode == NoiseMode::Adaptive {
+                d.noise.fill(1e-9);
+            }
         }
+        self.nr_was_on = false;
+        self.plo_env_lo = 0.0;
+        self.plo_env_mid = 0.0;
+        self.plo_gain = 1.0;
+        self.ess_env_hi = 0.0;
+        self.ess_env_full = 0.0;
+        self.ess_gain = 1.0;
+        self.rider_env = 0.0;
+        self.vad_env = 0.0;
+        self.rider_floor = 1e-4;
+        self.rider_gain_db = 0.0;
+        self.vad = 0.0;
+        self.vfx_noise = 0x1234_5678;
+        self.vfx_env = 0.0;
+        self.loud_in.reset_stream();
+        self.meter.reset_stream();
+        self.loud_gain_db = 0.0;
+        self.limiter = LookaheadLimiter::new(self.sr);
+        self.nr_reduction_db = 0.0;
+        self.ess_gr_db = 0.0;
+        self.plo_gr_db = 0.0;
+        self.telemetry.fill(0.0);
     }
 
     /// Total latency added by the rack (pre + post stages) in samples (for host delay compensation).

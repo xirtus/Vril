@@ -7,17 +7,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..900&display=swap" />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="workstation.css" />
-  <link rel="stylesheet" href="diegetic.css" />
-  <link rel="stylesheet" href="stage3d.css" />
-  <script src="presets_bank.js" defer></script>
-  <script src="voice_presets.js" defer></script>
-  <script src="studio.js" defer></script>
-  <script src="workstation.js" defer></script>
-  <script src="diegetic.js" defer></script>
-  <script src="laser.js" defer></script>
-  <script src="stage3d.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261215c" />
+  <link rel="stylesheet" href="workstation.css?v=20261215c" />
+  <link rel="stylesheet" href="diegetic.css?v=20261215c" />
+  <link rel="stylesheet" href="stage3d.css?v=20261215c" />
+  <link rel="stylesheet" href="node-workflow.css?v=20261215c" />
+  <link rel="stylesheet" href="layout-fix.css?v=20261215c" />
+  <script src="presets_bank.js?v=20261215c" defer></script>
+  <script src="voice_presets.js?v=20261215c" defer></script>
+  <script src="studio.js?v=20261215c" defer></script>
+  <script src="workstation.js?v=20261215c" defer></script>
+  <script src="diegetic.js?v=20261215c" defer></script>
+  <script src="laser.js?v=20261215c" defer></script>
+  <script src="stage3d.js?v=20261215c" defer></script>
+  <script src="node-workflow.js?v=20261215c" defer></script>
 </head>
 <body>
   <div class="volt-chassis">
@@ -213,6 +216,9 @@
       </button>
       <button class="view-tab" data-view="stage3d" role="tab" aria-selected="false">
         <span class="tab-dot" style="--c:#5eead4"></span>3D ACOUSTIC STAGE
+      </button>
+      <button class="view-tab" data-view="nodes" role="tab" aria-selected="false">
+        <span class="tab-dot" style="--c:#f472b6"></span>NODE WORKFLOW
       </button>
     </div>
 
@@ -592,6 +598,58 @@
       <!-- ==================== VIEW 4: PEDALBOARD & SPACE ==================== -->
       <section class="studio-view" id="view-pedals" data-title="BOUTIQUE PEDALBOARD">
         <div class="pedalboard-deck">
+          <article class="colour-insert">
+            <div class="pedal-head">
+              <span class="pedal-name">COLOUR · POST RACK</span>
+              <select class="pedal-select" id="colourModeSelect" aria-label="Colour processor">
+                <option value="0.0">Bypass</option>
+                <option value="0.0625">Drift grains</option>
+                <option value="0.125">Worn transport</option>
+                <option value="0.1875">Twin cascade</option>
+                <option value="0.25">Four pole</option>
+                <option value="0.3125">Variable state</option>
+                <option value="0.375">Dual ensemble</option>
+                <option value="0.4375">Mirror chorus</option>
+                <option value="0.5">Double phase</option>
+                <option value="0.5625">Bucket echo</option>
+                <option value="0.625">Cross echo</option>
+                <option value="0.6875">Bridge compressor</option>
+                <option value="0.75">Parallel bus</option>
+                <option value="0.8125">Iron input</option>
+                <option value="0.875">Console input</option>
+                <option value="0.9375">Valve input</option>
+                <option value="1.0">Biased drive</option>
+              </select>
+            </div>
+            <div class="pedal-knobs compact" id="colourKnobs"></div>
+          </article>
+          <article class="colour-insert studio-strip">
+            <div class="strip-bank">
+              <div class="pedal-head">
+                <span class="pedal-name">DYNAMICS · LINKED</span>
+                <select class="pedal-select" id="stripDynamics" aria-label="Strip dynamics">
+                  <option value="0">Off</option>
+                  <option value="0.33333333">Fast FET</option>
+                  <option value="0.66666667">RMS hard</option>
+                  <option value="1">RMS soft</option>
+                </select>
+              </div>
+              <div class="pedal-knobs compact" id="stripGainKnobs"></div>
+            </div>
+            <div class="strip-bank">
+              <div class="pedal-head">
+                <span class="pedal-name">DIGITAL DELAY</span>
+                <select class="pedal-select" id="stripDelay" aria-label="Strip delay routing">
+                  <option value="0">Off</option>
+                  <option value="0.25">Stereo</option>
+                  <option value="0.5">Inverted loop</option>
+                  <option value="0.75">Ping pong</option>
+                  <option value="1">Inverted wet</option>
+                </select>
+              </div>
+              <div class="pedal-knobs compact" id="stripDelayKnobs"></div>
+            </div>
+          </article>
           <!-- Pedal 1: Noise Gate (Slot 0) -->
           <article class="stompbox pedal-gate" data-slot="0">
             <div class="pedal-head">
@@ -787,7 +845,8 @@
       <!-- ==================== VIEW 7: 3D PHYSICAL MODELING STAGE ==================== -->
       <section class="studio-view" id="view-stage3d" data-title="3D ACOUSTIC STAGE">
         <div class="stage3d-shell">
-          <div class="stage3d-viewport-card">
+          <div class="stage3d-stage-col">
+            <div class="stage3d-viewport-card">
             <canvas id="stage3dCanvas"></canvas>
 
             <div class="stage3d-hud-top">
@@ -809,6 +868,7 @@
                 <button class="stage3d-cam-btn" data-cam="mic">MIC POV</button>
               </div>
             </div>
+            </div>
 
             <div class="stage3d-hud-bottom">
               <div class="stage3d-metrics-bar">
@@ -819,7 +879,6 @@
                 <div class="stage3d-metric"><span>ROOM PRESSURE</span><b id="stage3dPressDb">-42.0 dB</b></div>
                 <div class="s3-fx-strip" id="s3FxStrip" aria-label="Effect stack"></div>
               </div>
-              <div class="stage3d-kbd" id="stage3dKeyboard" aria-label="PMS Instrument Mini Keyboard"></div>
             </div>
           </div>
 
@@ -934,6 +993,35 @@
               </label>
             </div>
           </aside>
+        </div>
+      </section>
+
+      <!-- ==================== NODE WORKFLOW (optional graph view) ==================== -->
+      <section class="studio-view" id="view-nodes" data-title="NODE WORKFLOW">
+        <div class="node-workspace">
+          <div class="node-toolbar">
+            <div class="node-toolbar-title">
+              <span class="node-badge">NODE WORKFLOW</span>
+              <span class="node-sub">Drag to arrange &middot; click a node to open its module &middot; ON/OFF bypasses &middot; &#8249; &#8250; reorders the live signal chain</span>
+            </div>
+            <div class="node-toolbar-actions">
+              <span class="node-flow">NODE GRAPH</span>
+              <button type="button" class="node-tool-btn" id="nodeAutoLayoutBtn" title="Arrange nodes in a clean signal-flow snake">AUTO-LAYOUT</button>
+              <button type="button" class="node-tool-btn" id="nodeResetOrderBtn" title="Restore the default processor order">RESET CHAIN</button>
+            </div>
+          </div>
+          <div class="node-stage-wrap" id="nodeStageWrap">
+            <div class="node-stage" id="nodeStage">
+              <svg class="node-cables" id="nodeCables" aria-hidden="true"></svg>
+            </div>
+          </div>
+          <div class="node-footer">
+            <span id="nodeStatusLine">SIGNAL PATH</span>
+            <span class="node-legend">
+              <span><i class="on"></i>ACTIVE</span>
+              <span><i class="off"></i>BYPASSED</span>
+            </span>
+          </div>
         </div>
       </section>
     </main>

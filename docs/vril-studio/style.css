@@ -2170,3 +2170,21 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+.colour-insert {
+  grid-column: 1/-1;
+  padding: 12px;
+  background: linear-gradient(160deg,#163942,#101c24);
+  border: 1px solid #45666d;
+  border-radius: 10px;
+}
+.colour-insert .pedal-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+#colourKnobs { display:flex; flex-wrap:wrap; justify-content:space-evenly; gap:6px; margin-top:10px; }
+
+.colour-insert.studio-strip {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));
+  gap:18px;
+}
+.strip-bank { min-width:0; }
+.strip-bank .pedal-knobs { display:flex; flex-wrap:wrap; justify-content:space-evenly; }

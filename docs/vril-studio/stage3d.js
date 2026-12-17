@@ -4230,35 +4230,6 @@
       sendWear(v);
     });
 
-    // Build 2-octave interactive mini keyboard (C3..C5)
-    const kbd = document.getElementById('stage3dKeyboard');
-    if (kbd) {
-      kbd.innerHTML = '';
-      const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-      for (let midi = 48; midi <= 72; midi++) {
-        const nm = names[midi % 12];
-        const isBlack = nm.includes('#');
-        const btn = document.createElement('button');
-        btn.className = 'stage3d-key' + (isBlack ? ' black' : '');
-        btn.textContent = nm === 'C' ? `C${Math.floor(midi / 12) - 1}` : '';
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          btn.classList.add('active');
-          triggerNote(midi, 108);
-        });
-        const up = () => {
-          if (btn.classList.contains('active')) {
-            btn.classList.remove('active');
-            releaseNote(midi);
-          }
-        };
-        btn.addEventListener('pointerup', up);
-        btn.addEventListener('pointerleave', up);
-        btn.addEventListener('pointercancel', up);
-        kbd.appendChild(btn);
-      }
-    }
-
     // Start 60 fps loop
     if (!rafId) rafId = requestAnimationFrame(renderFrame);
   }

@@ -164,6 +164,7 @@ struct FlangerChannel {
 }
 
 impl FlangerChannel {
+    const NOISE_SEED: u32 = 0x2545_F491;
     const EMPH_FZ: f32 = 2200.0;
     const EMPH_FP: f32 = 6600.0;
 
@@ -183,7 +184,7 @@ impl FlangerChannel {
             fb_damp: 0.0,
             comp_in_sq: 0.0,
             comp_out_sq: 0.0,
-            rng: 0x2545_F491,
+            rng: Self::NOISE_SEED,
             sr,
         };
         ch.set_sample_rate(sr);
@@ -221,6 +222,7 @@ impl FlangerChannel {
     }
 
     fn reset(&mut self) {
+        self.rng = Self::NOISE_SEED;
         self.bbd_delay.reset();
         self.ref_delay.reset();
         self.aa_filter.reset();
@@ -255,7 +257,8 @@ pub struct BbdFlanger {
     mix_sm: Smoother,
     grit_sm: Smoother,
 
-    lfo_phase: f32,
+    // At 192 kHz the slowest sweep advances by only a few f32 ULPs.
+    lfo_phase: f64,
     synced_rate_hz: Option<f32>,
     env: f32,
     ch: [FlangerChannel; 2],
@@ -425,13 +428,8 @@ impl VoltEffect for BbdFlanger {
         let sr = self.sr;
         // 0.05 .. 8.0 Hz exponential LFO rate (or host-BPM synced override)
         let rate_hz = self.active_rate_hz();
-        let phase_inc = rate_hz / sr;
+        let phase_inc = f64::from(rate_hz) / f64::from(sr);
         let tzf_mode = self.tzf_norm >= 0.5;
-
-        // Grit block snapshot for stereo lock-step & feedback-loop damping.
-        let grit_blk = self.grit_sm.value().clamp(0.0, 1.0);
-        // Gritty units sweep more in lock-step (narrower stereo image, more "in your face").
-        let phase_offset = 0.5 * self.stereo_width_norm * (1.0 - 0.55 * grit_blk);
 
         let env_atk = 1.0 - (-1.0 / (0.005 * sr).max(1.0)).exp();
         let env_rel = 1.0 - (-1.0 / (0.120 * sr).max(1.0)).exp();
@@ -439,8 +437,9 @@ impl VoltEffect for BbdFlanger {
         // Fixed reference tape delay for Through-Zero Flanging (exact 2.2 ms midpoint)
         let ref_delay_samps = (0.0022 * sr).max(2.0);
         // Feedback-loop damping: shimmering 14 kHz (clean) down to a throaty 3.4 kHz (gritty)
-        let damp_hz = (14000.0 * (0.243_f32).powf(grit_blk)).min(sr * 0.45);
-        let damp_c = 1.0 - (-TAU * damp_hz / sr).exp();
+        // Reuse the coefficient while grit is stationary, independent of block boundaries.
+        let mut last_grit = -1.0;
+        let mut damp_c = 0.0;
         // NE570-style fast RMS compander smoothing (~6 ms time constant)
         let comp_c = 1.0 - (-1.0 / (0.006 * sr).max(1.0)).exp();
         const COMP_NOM: f32 = 0.30;
@@ -453,7 +452,14 @@ impl VoltEffect for BbdFlanger {
             let manual = self.manual_sm.next();
             let fb = (self.fb_sm.next() * 0.94).clamp(-0.94, 0.94);
             let mix = self.mix_sm.next();
-            let grit = self.grit_sm.next();
+            let grit = self.grit_sm.next().clamp(0.0, 1.0);
+            if grit != last_grit {
+                let damp_hz = (14000.0 * 0.243_f32.powf(grit)).min(sr * 0.45);
+                damp_c = 1.0 - (-TAU * damp_hz / sr).exp();
+                last_grit = grit;
+            }
+            // Use the same smoothed grit for stereo phase and the bucket path.
+            let phase_offset = 0.5 * self.stereo_width_norm * (1.0 - 0.55 * grit);
 
             // Hotter input buffer + harder, asymmetric BBD / loop saturation as grit rises
             let in_drive = 1.0 + 0.9 * grit;
@@ -482,8 +488,9 @@ impl VoltEffect for BbdFlanger {
                 self.lfo_phase -= 1.0;
             }
 
-            let lfo_l = analog_tri(self.lfo_phase);
-            let lfo_r = analog_tri(self.lfo_phase + phase_offset);
+            let phase = self.lfo_phase as f32;
+            let lfo_l = analog_tri(phase);
+            let lfo_r = analog_tri(phase + phase_offset);
 
             // Snapshot previous feedback states for symmetrical stereo cross-feedback
             let prev_fb_l = self.ch[0].fb_state;
@@ -505,7 +512,9 @@ impl VoltEffect for BbdFlanger {
                 // Delay in samples
                 let delay_samps = if tzf_mode {
                     // Symmetric exponential-around-zero sweep from 0.15 ms right through 2.2 ms to 4.25 ms
-                    let u = ((mod_val - 0.5) * 2.0 + (manual - 0.5) * 0.4).clamp(-1.0, 1.0);
+                    // Close the sweep at zero depth while keeping manual offset active.
+                    let sweep = (depth * 8.0).min(1.0);
+                    let u = ((mod_val - 0.5) * 2.0 * sweep + (manual - 0.5) * 0.4).clamp(-1.0, 1.0);
                     let exp_curve = ((12.0_f32).powf(u.abs()) - 1.0) / 11.0;
                     let sweep_span_ms = 0.35 + depth * 1.70;
                     let delay_ms = (2.2 + u.signum() * exp_curve * sweep_span_ms).clamp(0.15, 4.25);
@@ -515,16 +524,17 @@ impl VoltEffect for BbdFlanger {
                     // "jet" zone; gritty voicing parks the notches lower (longer delays) for the
                     // throaty, metallic A/DA / Electric Mistress grind instead of a glassy whoosh.
                     let min_ms = 0.12 + manual * 1.45 + grit * 0.55;
-                    let max_ms = min_ms + (0.45 + depth * 4.2) * (1.0 + 0.5 * grit);
+                    let max_ms = min_ms + (0.45 * (depth * 8.0).min(1.0) + depth * 4.2) * (1.0 + 0.5 * grit);
                     let delay_ms = (min_ms * (max_ms / min_ms).powf(mod_val)).min(30.0);
                     (delay_ms * 0.001 * sr).max(1.0)
                 };
 
                 let wet = if tzf_mode {
                     // True phase-aligned TZF path: bypass heavy phase-shifting filters so wet matches dry_ref at 2.2 ms
-                    let fb_in = fast_tanh((dry + fb_sig * fb) * (0.4 + 0.3 * grit)) * 2.5 / (1.0 + 0.75 * grit);
+                    let drive = 0.4 + 0.3 * grit;
+                    let fb_in = fast_tanh((dry + fb_sig * fb) * drive) / drive;
                     c.bbd_delay.push(fb_in);
-                    let delayed_raw = c.bbd_delay.read_cubic(delay_samps);
+                    let delayed_raw = c.bbd_delay.read_lagrange(delay_samps);
                     let fb_dc = c.dc.tick(delayed_raw);
                     c.fb_damp = flush_denormal(c.fb_damp + (fb_dc - c.fb_damp) * damp_c);
                     c.fb_state = flush_denormal(fast_tanh(c.fb_damp));
@@ -546,7 +556,7 @@ impl VoltEffect for BbdFlanger {
                     let bbd_in = 2.0 * bbd_sat(aa * comp_g * 0.5, bbd_drive, bbd_bias);
 
                     c.bbd_delay.push(bbd_in);
-                    let delayed_raw = c.bbd_delay.read_cubic(delay_samps);
+                    let delayed_raw = c.bbd_delay.read_lagrange(delay_samps);
                     // BBD bucket hiss rides in the compressed, pre-emphasized domain, so both
                     // the expander and the complementary de-emphasis suppress hiss cleanly.
                     let hiss = c.noise() * hiss_amt;
@@ -569,8 +579,13 @@ impl VoltEffect for BbdFlanger {
 
                 let out = if tzf_mode {
                     // Reference tape deck delay at exact 2.2 ms midpoint for dramatic phase-cancellation whoosh
-                    c.ref_delay.push(dry);
-                    let dry_ref = c.ref_delay.read_cubic(ref_delay_samps);
+                    // Both decks must see the same tape transfer at equal mix.
+                    // Fade the reference coloration away at the dry endpoint.
+                    let drive = 0.4 + 0.3 * grit;
+                    let tape = fast_tanh(dry * drive) / drive;
+                    let color = 4.0 * mix * (1.0 - mix);
+                    c.ref_delay.push(dry + color * (tape - dry));
+                    let dry_ref = c.ref_delay.read_lagrange(ref_delay_samps);
                     dry_ref * dry_g - wet * wet_g
                 } else {
                     dry * dry_g + wet * wet_g
@@ -769,7 +784,7 @@ pub struct ModRack {
     fb_sm: Smoother,
     mix_sm: Smoother,
 
-    lfo_phase: f32,
+    lfo_phase: f64,
     synced_rate_hz: Option<f32>,
     wah_env: f32,
     ch: [ModChannel; 2],
@@ -933,7 +948,7 @@ impl VoltEffect for ModRack {
 
         // Exponential LFO rate: 0.08 .. 10.0 Hz (or host-BPM synced override)
         let rate_hz = self.active_rate_hz();
-        let phase_inc = rate_hz / sr;
+        let phase_inc = f64::from(rate_hz) / f64::from(sr);
         let phase_offset = 0.5 * self.stereo_norm;
 
         // Envelope follower coeffs for Auto-Wah
@@ -958,11 +973,12 @@ impl VoltEffect for ModRack {
             let dry_l = left[i];
             let dry_r = right[i];
 
+            let phase = self.lfo_phase as f32;
             match self.mode {
                 // 0: JUN-6 BBD Stereo Chorus
                 0 => {
-                    let lfo_l = analog_tri(self.lfo_phase);
-                    let lfo_r = analog_tri(self.lfo_phase + phase_offset);
+                    let lfo_l = analog_tri(phase);
+                    let lfo_r = analog_tri(phase + phase_offset);
                     // Feedback walks from lush chorus into metallic, flanger-ish regen
                     let fb_amt = fb * 0.68;
 
@@ -977,7 +993,7 @@ impl VoltEffect for ModRack {
 
                         let bbd_in = fast_tanh(dry + c.chorus_fb * fb_amt);
                         c.chorus_delay.push(bbd_in);
-                        let tapped = c.chorus_delay.read_cubic(delay_samps);
+                        let tapped = c.chorus_delay.read_lagrange(delay_samps);
                         let wet = c.dc.tick(c.chorus_lp.tick(tapped));
                         c.chorus_fb = flush_denormal(wet);
 
@@ -992,8 +1008,8 @@ impl VoltEffect for ModRack {
 
                 // 1: BI-TRON 24-Stage Analog Phaser
                 1 => {
-                    let lfo_l = analog_tri(self.lfo_phase);
-                    let lfo_r = analog_tri(self.lfo_phase + phase_offset);
+                    let lfo_l = analog_tri(phase);
+                    let lfo_r = analog_tri(phase + phase_offset);
                     // Resonance taper even in dB (peak ~ -20log(1-g)) instead of only waking up
                     // in the last third of the knob
                     let fb_amt = 0.82 * (1.0 - (10.0_f32).powf(-1.4 * fb)) / (1.0 - (10.0_f32).powf(-1.4));
@@ -1064,8 +1080,8 @@ impl VoltEffect for ModRack {
 
                 // 3: Optical Harmonic Tremolo
                 _ => {
-                    let ph_l = self.lfo_phase * TAU;
-                    let ph_r = (self.lfo_phase + phase_offset * 0.5) * TAU;
+                    let ph_l = phase * TAU;
+                    let ph_r = (phase + phase_offset * 0.5) * TAU;
 
                     for ch_idx in 0..2 {
                         let c = &mut self.ch[ch_idx];
@@ -1104,7 +1120,9 @@ impl VoltEffect for ModRack {
                         let gain_hi = 1.0 - depth * (1.0 - c.trem_opt_hi);
                         let wet = lo_band * gain_lo + hi_band * gain_hi;
 
-                        let out = dry * (1.0 - mix) + wet * mix;
+                        // The LR4 sum has a half-cycle rotation at crossover.
+                        // Use this same phase for both sides of the blend.
+                        let out = (lo_band + hi_band) * (1.0 - mix) + wet * mix;
                         if ch_idx == 0 {
                             left[i] = out;
                         } else {
@@ -1134,6 +1152,73 @@ mod tests {
             r[i] = 0.35 * (TAU * 329.63 * t).sin();
         }
         (l, r)
+    }
+
+    #[test]
+    fn bbd_flanger_grit_sweep_is_block_independent() {
+        for tzf in [0.0, 1.0] {
+            let render = |block| {
+                let mut fx = BbdFlanger::new(48000.0);
+                fx.set_control("tzf", tzf);
+                fx.set_control("grit", 1.0);
+                let (mut l, mut r) = test_signal(8192);
+                for (a, b) in l.chunks_mut(block).zip(r.chunks_mut(block)) {
+                    fx.process(a, b);
+                }
+                l.extend(r);
+                l
+            };
+            let fine = render(32);
+            let coarse = render(1024);
+            let peak = fine
+                .iter()
+                .zip(&coarse)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0_f32, f32::max);
+            eprintln!("tzf={tzf} peak block error={peak:.8}");
+            assert!(
+                fine == coarse,
+                "block size changed flanger output, peak error={peak}"
+            );
+        }
+    }
+
+    #[test]
+    fn bbd_flanger_slow_sync_tracks_phase_at_high_sample_rates() {
+        // Exercise the upper half of a slow sweep, where f32 spacing is largest.
+        for sr in [192000.0, 96000.0, 48000.0, 44100.0] {
+            let mut fx = BbdFlanger::new(sr);
+            fx.set_synced_rate_hz(Some(0.05));
+            fx.lfo_phase = 0.5;
+            let mut l = vec![0.0; sr as usize];
+            let mut r = l.clone();
+            fx.process(&mut l, &mut r);
+            let error_ms = (fx.lfo_phase - 0.55).abs() / 0.05 * 1000.0;
+            eprintln!("sr={sr} sync error={error_ms:.7} ms");
+            assert!(
+                error_ms < 0.001,
+                "slow sweep drifted by {error_ms} ms at {sr} Hz"
+            );
+        }
+    }
+
+    #[test]
+    fn bbd_flanger_reset_replays_the_same_bucket_noise() {
+        let mut fx = BbdFlanger::new(48000.0);
+        let (mut l, mut r) = test_signal(4096);
+        let (mut a, mut b) = (l.clone(), r.clone());
+        fx.process(&mut l, &mut r);
+        fx.reset();
+        fx.process(&mut a, &mut b);
+        let peak = l
+            .iter()
+            .zip(&a)
+            .map(|(u, v)| (u - v).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            a == l && b == r,
+            "reset changed the render, left peak error={peak}"
+        );
     }
 
     #[test]

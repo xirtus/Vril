@@ -8,7 +8,7 @@
 
 use core::ffi::{c_char, c_void, CStr};
 use core::ptr;
-use vril::chain::VolkerChain;
+use vril::{chain::VolkerChain, space::StudioReverb, VoltEffect};
 use vril::moan::VoicePreset;
 use vril::restore::VoiceRack;
 
@@ -192,7 +192,7 @@ pub struct ClapPluginAudioPorts {
 unsafe impl Sync for ClapPluginAudioPorts {}
 
 // Params extension
-const CLAP_PARAM_IS_AUTOMATABLE: u32 = 1 << 1;
+const CLAP_PARAM_IS_AUTOMATABLE: u32 = 1 << 5;
 const CLAP_PARAM_IS_STEPPED: u32 = 1 << 0;
 
 #[repr(C)]
@@ -253,7 +253,7 @@ pub struct ClapPluginTail {
 unsafe impl Sync for ClapPluginTail {}
 
 // ============================================================================
-// Parameter Table (24 key DAW-automatable macros)
+// Parameter Table (append only, retain IDs for host automation)
 // ============================================================================
 
 struct ParamDef {
@@ -266,7 +266,16 @@ struct ParamDef {
     max: f64,
 }
 
-const PARAM_COUNT: usize = 26;
+const TANKS: [&str; 5] = ["Off", "Hall", "Plate", "Spring", "Gated"];
+const PARAM_COUNT: usize = 48;
+fn strip_names(id: u32) -> Option<&'static [&'static str]> {
+    match id {
+        35 => Some(&vril::studio_strip::DYNAMICS),
+        37 => Some(&["4:1", "8:1", "12:1", "20:1"]),
+        41 => Some(&vril::studio_strip::ECHO),
+        _ => None,
+    }
+}
 const PARAMS: [ParamDef; PARAM_COUNT] = [
     ParamDef {
         name: "Preset",
@@ -310,6 +319,28 @@ const PARAMS: [ParamDef; PARAM_COUNT] = [
         stepped: true,
         max: (VoicePreset::COUNT - 1) as f64,
     },
+    ParamDef { name: "Processor", module: "Colour", slot: 13, param_idx: 0, default: 0.0, stepped: true, max: 16.0 },
+    ParamDef { name: "Time / Rate", module: "Colour", slot: 13, param_idx: 1, default: 0.45, stepped: false, max: 1.0 },
+    ParamDef { name: "Depth / Drive", module: "Colour", slot: 13, param_idx: 2, default: 0.4, stepped: false, max: 1.0 },
+    ParamDef { name: "Tone / Pitch", module: "Colour", slot: 13, param_idx: 3, default: 0.5, stepped: false, max: 1.0 },
+    ParamDef { name: "Feedback / Character", module: "Colour", slot: 13, param_idx: 4, default: 0.35, stepped: false, max: 1.0 },
+    ParamDef { name: "Width / Link", module: "Colour", slot: 13, param_idx: 5, default: 0.65, stepped: false, max: 1.0 },
+    ParamDef { name: "Wet Mix", module: "Colour", slot: 13, param_idx: 6, default: 0.5, stepped: false, max: 1.0 },
+    ParamDef { name: "Insert Only", module: "Colour", slot: 13, param_idx: 7, default: 0.0, stepped: true, max: 1.0 },
+    ParamDef { name: "Insert Only Tank", module: "Colour", slot: 13, param_idx: 8, default: 0.0, stepped: true, max: 4.0 },
+    ParamDef { name: "Dynamics", module: "Studio strip", slot: 14, param_idx: 0, default: 0.0, stepped: true, max: 3.0 },
+    ParamDef { name: "Threshold", module: "Studio strip", slot: 14, param_idx: 1, default: 0.6, stepped: false, max: 1.0 },
+    ParamDef { name: "Ratio", module: "Studio strip", slot: 14, param_idx: 2, default: 0.0, stepped: true, max: 3.0 },
+    ParamDef { name: "Attack speed", module: "Studio strip", slot: 14, param_idx: 3, default: 0.5, stepped: false, max: 1.0 },
+    ParamDef { name: "Release speed", module: "Studio strip", slot: 14, param_idx: 4, default: 0.5, stepped: false, max: 1.0 },
+    ParamDef { name: "Makeup", module: "Studio strip", slot: 14, param_idx: 5, default: 0.5, stepped: false, max: 1.0 },
+    ParamDef { name: "Delay routing", module: "Studio strip", slot: 14, param_idx: 6, default: 0.0, stepped: true, max: 4.0 },
+    ParamDef { name: "Time", module: "Studio strip", slot: 14, param_idx: 7, default: 0.32, stepped: false, max: 1.0 },
+    ParamDef { name: "Regeneration", module: "Studio strip", slot: 14, param_idx: 8, default: 0.36, stepped: false, max: 1.0 },
+    ParamDef { name: "Modulation", module: "Studio strip", slot: 14, param_idx: 9, default: 0.2, stepped: false, max: 1.0 },
+    ParamDef { name: "Rate", module: "Studio strip", slot: 14, param_idx: 10, default: 0.28, stepped: false, max: 1.0 },
+    ParamDef { name: "Bandwidth", module: "Studio strip", slot: 14, param_idx: 11, default: 0.72, stepped: false, max: 1.0 },
+    ParamDef { name: "Delay mix", module: "Studio strip", slot: 14, param_idx: 12, default: 0.25, stepped: false, max: 1.0 },
 ];
 
 // ============================================================================
@@ -318,6 +349,7 @@ const PARAMS: [ParamDef; PARAM_COUNT] = [
 
 struct VolkerInstance {
     chain: VolkerChain,
+    insert_tank: StudioReverb,
     voice_rack: VoiceRack,
     voice_rack_enabled: bool,
     voice_preset: VoicePreset,
@@ -337,6 +369,7 @@ impl VolkerInstance {
         voice_preset.apply_to(&mut voice_rack);
         Self {
             chain: VolkerChain::new(48000.0),
+            insert_tank: StudioReverb::new(48000.0),
             voice_rack,
             voice_rack_enabled: false,
             voice_preset,
@@ -352,9 +385,24 @@ impl VolkerInstance {
             return;
         }
         let def = &PARAMS[idx];
+        if !val.is_finite() { return; }
         let clamped = val.clamp(0.0, def.max);
+        let clamped = if def.stepped { clamped.round() } else { clamped };
         self.params[idx] = clamped;
-        if def.slot == 99 {
+        if def.slot == 14 {
+            self.chain.strip.set(def.param_idx, (clamped/def.max) as f32);
+        } else if def.slot == 13 {
+            if def.param_idx == 8 {
+                if clamped == 0.0 {
+                    self.insert_tank.reset();
+                } else {
+                    self.insert_tank.set_control("mode", ((clamped - 1.0) / 3.0) as f32);
+                    self.insert_tank.set_control("mix", self.params[23] as f32);
+                }
+            } else if def.param_idx != 7 {
+                self.chain.colour.set(def.param_idx, (clamped/def.max) as f32);
+            }
+        } else if def.slot == 99 {
             self.chain.load_preset(clamped.round() as usize);
         } else if def.slot == 98 {
             match def.param_idx {
@@ -367,13 +415,40 @@ impl VolkerInstance {
             }
         } else {
             self.chain.set_slot_param(def.slot, def.param_idx, clamped as f32);
+            if idx == 23 { self.insert_tank.set_control("mix", clamped as f32); }
         }
     }
 
-    fn handle_events(&mut self, in_events: *const ClapInputEvents) {
-        if in_events.is_null() {
-            return;
+    fn process_segment(&mut self, start: usize, n: usize) {
+        if start >= n { return; }
+        if self.voice_rack_enabled {
+            self.voice_rack
+                .process_pre(&mut self.buf_l[start..n], &mut self.buf_r[start..n]);
         }
+        if self.params[33] >= 0.5 {
+            self.chain.process_insert(&mut self.buf_l[start..n], &mut self.buf_r[start..n]);
+            if self.params[34] > 0. {
+                self.insert_tank.process(&mut self.buf_l[start..n], &mut self.buf_r[start..n]);
+            }
+        } else {
+            self.chain.process(&mut self.buf_l[start..n], &mut self.buf_r[start..n]);
+        }
+        if self.voice_rack_enabled {
+            self.voice_rack
+                .process_post(&mut self.buf_l[start..n], &mut self.buf_r[start..n]);
+        }
+
+    }
+
+    fn handle_events(&mut self, in_events: *const ClapInputEvents) {
+        self.render_events(in_events, 0);
+    }
+
+    fn render_events(&mut self, in_events: *const ClapInputEvents, n: usize) {
+        if in_events.is_null() {
+            return self.process_segment(0, n);
+        }
+        let mut cursor = 0;
         unsafe {
             let evs = &*in_events;
             let count = (evs.size)(in_events);
@@ -383,12 +458,17 @@ impl VolkerInstance {
                     continue;
                 }
                 let h = &*hdr;
-                if h.space_id == CLAP_CORE_EVENT_SPACE_ID && h.event_type == CLAP_EVENT_PARAM_VALUE {
+                if h.space_id == CLAP_CORE_EVENT_SPACE_ID && h.event_type == CLAP_EVENT_PARAM_VALUE
+                    && h.size as usize >= std::mem::size_of::<ClapEventParamValue>() {
+                    let end = (h.time as usize).clamp(cursor, n);
+                    self.process_segment(cursor, end);
+                    cursor = end;
                     let pv = &*(hdr as *const ClapEventParamValue);
                     self.apply_param(pv.param_id, pv.value);
                 }
             }
         }
+        self.process_segment(cursor, n);
     }
 }
 
@@ -431,6 +511,7 @@ extern "C" fn plugin_activate(
     unsafe {
         let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
         inst.chain.set_sample_rate(sample_rate as f32);
+        inst.insert_tank.set_sample_rate(sample_rate as f32);
         inst.voice_rack = VoiceRack::new(sample_rate as f32);
         inst.voice_preset.apply_to(&mut inst.voice_rack);
         let cap = (max_frames as usize).max(256);
@@ -451,6 +532,7 @@ extern "C" fn plugin_reset(plugin: *const ClapPlugin) {
     unsafe {
         let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
         inst.chain.reset();
+        inst.insert_tank.reset();
         inst.voice_rack.reset();
     }
 }
@@ -469,10 +551,11 @@ extern "C" fn plugin_process(plugin: *const ClapPlugin, process: *const ClapProc
                 inst.chain.set_host_bpm(transport.tempo as f32);
             }
         }
-        inst.handle_events(proc.in_events);
+
 
         let frames = proc.frames_count as usize;
         if frames == 0 || proc.audio_outputs_count == 0 || proc.audio_outputs.is_null() {
+            inst.handle_events(proc.in_events);
             return CLAP_PROCESS_CONTINUE;
         }
         let n = frames.min(inst.buf_l.len());
@@ -506,15 +589,7 @@ extern "C" fn plugin_process(plugin: *const ClapPlugin, process: *const ClapProc
             inst.buf_r[..n].fill(0.0);
         }
 
-        if inst.voice_rack_enabled {
-            inst.voice_rack
-                .process_pre(&mut inst.buf_l[..n], &mut inst.buf_r[..n]);
-        }
-        inst.chain.process(&mut inst.buf_l[..n], &mut inst.buf_r[..n]);
-        if inst.voice_rack_enabled {
-            inst.voice_rack
-                .process_post(&mut inst.buf_l[..n], &mut inst.buf_r[..n]);
-        }
+        inst.render_events(proc.in_events, n);
 
         let out_bus = &*proc.audio_outputs;
         if !out_bus.data32.is_null() && out_bus.channel_count >= 1 {
@@ -616,18 +691,32 @@ extern "C" fn params_value_to_text(
     out_buf: *mut c_char,
     out_cap: u32,
 ) -> bool {
-    if out_buf.is_null() || out_cap == 0 {
+    if out_buf.is_null() || out_cap == 0 || !value.is_finite() || param_id as usize >= PARAM_COUNT {
         return false;
     }
-    let text = if param_id == 0 {
+    let text = if let Some(labels) = strip_names(param_id) {
+        labels.get(value.round() as usize).unwrap_or(&"").to_string()
+    } else if param_id == 0 {
         let p = (value.round() as usize).min(VolkerChain::preset_count() - 1);
         VolkerChain::preset_name(p).to_string()
-    } else if param_id == 24 {
+    } else if param_id == 34 {
+        TANKS.get(value.round() as usize).unwrap_or(&"Off").to_string()
+    } else if param_id == 26 {
+        vril::colour::NAMES.get(value.round() as usize).unwrap_or(&"Bypass").to_string()
+    } else if param_id == 24 || param_id == 33 {
         if value >= 0.5 { "On".to_string() } else { "Off".to_string() }
     } else if param_id == 25 {
         VoicePreset::from_index(value.round() as usize).name().to_string()
     } else {
-        format!("{:.1}%", value * 100.0)
+        match param_id {
+            36 => format!("{:.2} dB", 60.0 * (value - 1.0)),
+            40 => format!("{:+.2} dB", 24.0 * (value - 0.5)),
+            42 => format!("{:.3} ms", 1.0 + 2999.0 * value * value),
+            43 => format!("{:.2}%", 88.0 * value),
+            45 => format!("{:.4} Hz", 0.05 + 4.95 * value * value),
+            46 => format!("{:.1} Hz", 900.0 * 20f64.powf(value)),
+            _ => format!("{:.1}%", value * 100.0),
+        }
     };
     let slice = unsafe { core::slice::from_raw_parts_mut(out_buf, out_cap as usize) };
     copy_cstr(slice, &text);
@@ -645,14 +734,45 @@ extern "C" fn params_text_to_value(
     }
     let s = unsafe { CStr::from_ptr(text) }.to_string_lossy();
     let trimmed = s.trim().trim_end_matches('%');
-    if let Ok(v) = trimmed.parse::<f64>() {
-        unsafe {
-            *out_value = if param_id == 0 { v } else { v / 100.0 };
+    if let Some(labels) = strip_names(param_id) {
+        if let Some(index) = labels.iter().position(|s| s.eq_ignore_ascii_case(trimmed)) {
+            unsafe { *out_value = index as f64; }
+            return true;
         }
-        true
-    } else {
-        false
     }
+    if matches!(param_id, 26 | 34) {
+        let names: &[&str] = if param_id == 26 { &vril::colour::NAMES } else { &TANKS };
+        if let Some(index) = names.iter().position(|s| s.eq_ignore_ascii_case(trimmed)) {
+            unsafe { *out_value = index as f64; }
+            return true;
+        }
+    }
+    if matches!(param_id, 24 | 33) && matches!(trimmed, "On" | "Off") {
+        unsafe { *out_value = if trimmed == "On" { 1.0 } else { 0.0 }; }
+        return true;
+    }
+    let Some(def) = PARAMS.get(param_id as usize) else { return false };
+    let suffix = match param_id {
+        36 | 40 => "dB",
+        42 => "ms",
+        45 | 46 => "Hz",
+        _ => "",
+    };
+    let Ok(v) = trimmed.trim_end_matches(suffix).trim().parse::<f64>() else { return false };
+    if !v.is_finite() { return false; }
+    let param = match param_id {
+        36 => 1. + v / 60.,
+        40 => 0.5 + v / 24.,
+        42 => ((v - 1.) / 2999.).sqrt(),
+        43 => v / 88.,
+        45 => ((v - 0.05) / 4.95).sqrt(),
+        46 => (v / 900.).log(20.),
+        _ if def.stepped => v.round(),
+        _ => v / 100.,
+    };
+    if !param.is_finite() || param < -1e-8 || param > def.max + 1e-8 { return false; }
+    unsafe { *out_value = param.clamp(0., def.max); }
+    true
 }
 
 extern "C" fn params_flush(
@@ -676,7 +796,7 @@ static PARAMS_EXT: ClapPluginParams = ClapPluginParams {
 };
 
 // State callbacks
-const STATE_MAGIC: [u8; 4] = *b"VLK1";
+const STATE_MAGIC: [u8; 4] = *b"VLK4";
 
 extern "C" fn state_save(plugin: *const ClapPlugin, stream: *const ClapOStream) -> bool {
     if stream.is_null() {
@@ -690,8 +810,13 @@ extern "C" fn state_save(plugin: *const ClapPlugin, stream: *const ClapOStream) 
             bytes.extend_from_slice(&v.to_le_bytes());
         }
         let s = &*stream;
-        let written = (s.write)(stream, bytes.as_ptr() as *const c_void, bytes.len() as u64);
-        written == bytes.len() as i64
+        let mut buf = bytes.as_slice();
+        while !buf.is_empty() {
+            let n = (s.write)(stream, buf.as_ptr().cast(), buf.len() as u64);
+            if n <= 0 || n as usize > buf.len() { return false; }
+            buf = &buf[n as usize..];
+        }
+        true
     }
 }
 
@@ -699,20 +824,36 @@ extern "C" fn state_load(plugin: *const ClapPlugin, stream: *const ClapIStream) 
     if stream.is_null() {
         return false;
     }
-    let need = 4 + PARAM_COUNT * 8;
-    let mut bytes = vec![0u8; need];
     unsafe {
         let s = &*stream;
-        let read = (s.read)(stream, bytes.as_mut_ptr() as *mut c_void, need as u64);
-        if read != need as i64 || bytes[..4] != STATE_MAGIC {
-            return false;
+        let read_all = |mut buf: &mut [u8]| {
+            while !buf.is_empty() {
+                let n = (s.read)(stream, buf.as_mut_ptr().cast(), buf.len() as u64);
+                if n <= 0 || n as usize > buf.len() { return false; }
+                buf = &mut buf[n as usize..];
+            }
+            true
+        };
+        let mut magic = [0; 4];
+        if !read_all(&mut magic) { return false; }
+        let count = match magic {
+            STATE_MAGIC => PARAM_COUNT,
+            [b'V', b'L', b'K', b'1'] => 26,
+            [b'V', b'L', b'K', b'2'] => 34,
+            [b'V', b'L', b'K', b'3'] => 35,
+            _ => return false,
+        };
+        let mut values = PARAMS.map(|p| p.default);
+        for value in &mut values[..count] {
+            let mut bytes = [0; 8];
+            if !read_all(&mut bytes) { return false; }
+            *value = f64::from_le_bytes(bytes);
+            if !value.is_finite() { return false; }
         }
         let inst = &mut *((*plugin).plugin_data as *mut VolkerInstance);
-        for i in 0..PARAM_COUNT {
-            let off = 4 + i * 8;
-            let v = f64::from_le_bytes(bytes[off..off + 8].try_into().unwrap());
-            inst.apply_param(i as u32, v);
-        }
+        for (i,v) in values.into_iter().enumerate() { inst.apply_param(i as u32, v); }
+        inst.chain.colour.reset();
+        inst.chain.strip.reset();
     }
     true
 }
@@ -733,7 +874,7 @@ extern "C" fn latency_get(plugin: *const ClapPlugin) -> u32 {
             return 0;
         }
         let inst = &*(data as *const VolkerInstance);
-        let mut lat = inst.chain.latency_samples();
+        let mut lat = if inst.params[33] >= 0.5 { 0 } else { inst.chain.latency_samples() };
         if inst.voice_rack_enabled {
             lat += inst.voice_rack.latency_samples();
         }
@@ -754,7 +895,12 @@ extern "C" fn tail_get(plugin: *const ClapPlugin) -> u32 {
             return 0;
         }
         let inst = &*(data as *const VolkerInstance);
-        inst.chain.tail_samples() as u32
+        if inst.params[33] >= 0.5 {
+            let tail = if inst.params[34] > 0. { inst.insert_tank.tail_samples() } else { 0 };
+            (inst.chain.colour.tail_samples() + inst.chain.strip.tail_samples() + tail).min(i32::MAX as usize) as u32
+        } else {
+            inst.chain.tail_samples() as u32
+        }
     }
 }
 
@@ -884,6 +1030,110 @@ pub static clap_entry: ClapPluginEntry = ClapPluginEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strip_readouts_roundtrip() {
+        for id in 35..48 {
+            for normalized in [0., 0.35, 1.] {
+                let def = &PARAMS[id as usize];
+                let val = if def.stepped { (def.max * normalized).round() } else { normalized };
+                let mut text = [0; 64];
+                let mut restored = -1.;
+                assert!(params_value_to_text(ptr::null(),id,val,text.as_mut_ptr(),64));
+                assert!(params_text_to_value(ptr::null(),id,text.as_ptr(),&mut restored));
+                assert!((restored - val).abs() < 0.0005, "{id}: {restored} vs {val}");
+            }
+        }
+    }
+
+    #[test]
+    fn timed_strip_automation_preserves_audio_before_event() {
+        extern "C" fn size(_: *const ClapInputEvents) -> u32 { 1 }
+        extern "C" fn get(events: *const ClapInputEvents, _: u32) -> *const ClapEventHeader {
+            unsafe { (*events).ctx.cast() }
+        }
+        let mut inst = VolkerInstance::new();
+        inst.apply_param(33, 1.);
+        inst.buf_l.fill(0.5);
+        inst.buf_r.fill(0.5);
+        let mut event: ClapEventParamValue = unsafe { std::mem::zeroed() };
+        event.header.size = std::mem::size_of::<ClapEventParamValue>() as u32;
+        event.header.event_type = CLAP_EVENT_PARAM_VALUE;
+        event.header.time = 256;
+        event.param_id = 35;
+        event.value = 1.;
+        let events = ClapInputEvents { ctx: (&mut event as *mut ClapEventParamValue).cast(), size, get };
+        inst.render_events(&events, 1024);
+        assert!(inst.buf_l[..256].iter().all(|v| *v==0.5));
+        assert!(inst.buf_l[1023]<0.2);
+        assert_eq!(CLAP_PARAM_IS_AUTOMATABLE, 32);
+    }
+
+    #[test]
+    fn colour_state_roundtrips_short_reads_and_loads_legacy() {
+        extern "C" fn write(stream:*const ClapOStream, p:*const c_void, n:u64)->i64 {
+            unsafe {
+                let buf=&mut *((*stream).ctx as *mut Vec<u8>);
+                let n=n.min(7);
+                buf.extend_from_slice(std::slice::from_raw_parts(p.cast(),n as usize));
+                n as i64
+            }
+        }
+        extern "C" fn read(stream:*const ClapIStream, p:*mut c_void, n:u64)->i64 {
+            unsafe {
+                let buf=&mut *((*stream).ctx as *mut Vec<u8>);
+                let n=(n.min(3) as usize).min(buf.len());
+                ptr::copy_nonoverlapping(buf.as_ptr(),p.cast(),n);
+                buf.drain(..n);
+                n as i64
+            }
+        }
+        unsafe {
+            let f=&PLUGIN_FACTORY;
+            let plugin=(f.create_plugin)(f,ptr::null(),(*(f.get_plugin_descriptor)(f,0)).id);
+            let p=&*plugin;
+            let inst=p.plugin_data as *mut VolkerInstance;
+            (*inst).apply_param(26,9.);
+            (*inst).apply_param(33,1.);
+            (*inst).apply_param(34,3.);
+            (*inst).apply_param(41,3.);
+            let mut bytes=Vec::<u8>::new();
+            let ctx=(&mut bytes as *mut Vec<u8>).cast();
+            let out=ClapOStream{ctx,write};
+            let input=ClapIStream{ctx,read};
+            assert!(state_save(plugin,&out));
+            let mut legacy3=bytes[..4+35*8].to_vec();
+            legacy3[..4].copy_from_slice(b"VLK3");
+            let mut legacy2=bytes[..4+34*8].to_vec();
+            legacy2[..4].copy_from_slice(b"VLK2");
+            let mut legacy=bytes[..4+26*8].to_vec();
+            legacy[..4].copy_from_slice(b"VLK1");
+            (*inst).apply_param(26,0.);
+            assert!(state_load(plugin,&input));
+            assert_eq!((*inst).params[26],9.);
+            assert_eq!((*inst).params[33],1.);
+            assert_eq!((*inst).params[34],3.);
+            assert_eq!((*inst).params[41],3.);
+            assert!(tail_get(plugin)>0);
+            bytes.extend_from_slice(&legacy3);
+            assert!(state_load(plugin,&input));
+            assert_eq!((*inst).params[34],3.);
+            assert_eq!((*inst).params[41],0.);
+            bytes.extend_from_slice(&legacy2);
+            assert!(state_load(plugin,&input));
+            assert_eq!((*inst).params[33],1.);
+            assert_eq!((*inst).params[34],0.);
+            bytes.extend_from_slice(&legacy);
+            assert!(state_load(plugin,&input));
+            assert_eq!((*inst).params[26],0.);
+            assert_eq!((*inst).params[33],0.);
+            assert_eq!((*inst).params[34],0.);
+            assert_eq!((*inst).params[41],0.);
+            bytes.extend_from_slice(&legacy[..40]);
+            assert!(!state_load(plugin,&input));
+            (p.destroy)(plugin);
+        }
+    }
 
     #[test]
     fn clap_host_lifecycle_and_audio_process() {

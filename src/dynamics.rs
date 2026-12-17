@@ -247,6 +247,8 @@ pub struct StudioCompressor {
     hold: [usize; 2],
     /// 1-sample post-GR feedback state for true feedback topologies (Fet1176, OptoLa2a, VariMu).
     fb_out: [f32; 2],
+    /// FET or optical control voltage averaged over the detector release.
+    feedback_bias_db: [f32; 2],
     dc_r: DcBlocker,
     out_dc_r: DcBlocker,
 
@@ -257,6 +259,7 @@ pub struct StudioCompressor {
     // Limiter lookahead buffers (L & R)
     la_l: LookaheadBuf,
     la_r: LookaheadBuf,
+    la_drive: LookaheadBuf,
     lookahead_samples: usize,
 
     // Telemetry
@@ -311,12 +314,14 @@ impl StudioCompressor {
             lvl_neg: [0.0; 2],
             hold: [0; 2],
             fb_out: [0.0; 2],
+            feedback_bias_db: [0.0; 2],
             dc_r: DcBlocker::new(sr),
             out_dc_r: DcBlocker::new(sr),
             det_l: DetectorState::default(),
             det_r: DetectorState::default(),
             la_l: LookaheadBuf::new(),
             la_r: LookaheadBuf::new(),
+            la_drive: LookaheadBuf::new(),
             lookahead_samples: ((0.0015 * sr) as usize).clamp(1, MAX_LOOKAHEAD_SAMPLES - 1),
             last_gr_db_l: 0.0,
             last_gr_db_r: 0.0,
@@ -672,7 +677,11 @@ impl StudioCompressor {
                 det.opto_mem = flush_denormal(mem_c * det.opto_mem + (1.0 - mem_c) * illum_target);
 
                 let rel_scale = 0.35 + 0.65 * self.release_norm;
-                let slow_rel_ms = (500.0 + 2500.0 * det.opto_mem.clamp(0.0, 1.0) * rel_scale)
+                // Deep traps fill progressively. Keep the full multi-second
+                // tail for sustained illumination without making a half-second
+                // accent duck the following quiet phrase.
+                let deep = det.opto_mem * det.opto_mem * det.opto_mem;
+                let slow_rel_ms = (500.0 + 2500.0 * deep * rel_scale)
                     .clamp(500.0, 3000.0);
 
                 let a_fast = ms_to_coeff(att_ms, sr);
@@ -695,7 +704,7 @@ impl StudioCompressor {
                 det.slow_gr_db = flush_denormal(cs * det.slow_gr_db + (1.0 - cs) * target_gr_db);
 
                 // T4B cell clears 55..85% of GR via fast ~60 ms stage, holding 15..45% in the slow tail
-                let slow_w = 0.15 + 0.30 * det.opto_mem;
+                let slow_w = 0.15 + 0.30 * deep;
                 let blended = (1.0 - slow_w) * det.gr_db + slow_w * det.slow_gr_db;
                 blended.min(det.gr_db)
             }
@@ -740,7 +749,16 @@ impl VoltEffect for StudioCompressor {
         match id {
             "mode" => {
                 self.mode_norm = v;
-                self.topology = CompTopology::from_norm(v);
+                let next = CompTopology::from_norm(v);
+                if self.topology != next {
+                    self.feedback_bias_db = [0.0; 2];
+                    if next == CompTopology::Limiter {
+                        self.la_l.reset();
+                        self.la_r.reset();
+                        self.la_drive.reset();
+                    }
+                    self.topology = next;
+                }
                 true
             }
             "threshold" => {
@@ -859,12 +877,14 @@ impl VoltEffect for StudioCompressor {
         self.lvl_neg = [0.0; 2];
         self.hold = [0; 2];
         self.fb_out = [0.0; 2];
+        self.feedback_bias_db = [0.0; 2];
         self.dc_r.reset();
         self.out_dc_r.reset();
         self.det_l.reset();
         self.det_r.reset();
         self.la_l.reset();
         self.la_r.reset();
+        self.la_drive.reset();
         self.last_gr_db_l = 0.0;
         self.last_gr_db_r = 0.0;
         self.sync_smoothers(true);
@@ -932,17 +952,26 @@ impl StudioCompressor {
         let pk_rel = ms_to_coeff(if hi_ratio { 9.0 } else { 14.0 }, sr);
         let vm_rel = ms_to_coeff(18.0, sr);
         let topo = self.topology;
+        let compensate_feedback = matches!(topo, CompTopology::Fet1176 | CompTopology::OptoLa2a)
+            && ext_sc.is_none();
+        let bias_c = if topo == CompTopology::OptoLa2a { lamp_fall } else { pk_rel };
+        if !compensate_feedback {
+            self.feedback_bias_db = [0.0; 2];
+        }
         // Limiter: peak-hold across the 1.5 ms lookahead so the gain is already down when the
         // delayed peak arrives (no waveform clipping), then a smooth release.
         let la = self.lookahead_samples;
+        // Full-wave peaks of the lowest audible tones are up to 25 ms apart.
+        // Let the detector bridge one half-cycle before recovery.
+        let limiter_hold = la.max((sr * 0.025) as usize);
         let lim_rel = ms_to_coeff(self.release_ms.clamp(25.0, 800.0) * 0.25, sr);
 
         let mut peak_gr_l = 0.0_f32;
         let mut peak_gr_r = 0.0_f32;
 
         for i in 0..n {
-            let dry_l = left[i];
-            let dry_r = right[i];
+            let mut dry_l = left[i];
+            let mut dry_r = right[i];
 
             let in_gain = self.input_gain_sm.next();
             let mk_gain = self.makeup_gain_sm.next();
@@ -971,6 +1000,17 @@ impl StudioCompressor {
             };
             let sc_l = self.sc_mid_l.tick(self.sc_hpf_l.tick(det_in_l));
             let sc_r = self.sc_mid_r.tick(self.sc_hpf_r.tick(det_in_r));
+
+            // Keep sub-bass peaks in the limiter detector. The 20 Hz minimum
+            // sidechain high-pass otherwise drives the safety knee every cycle.
+            // Preserve external keys, deliberate EQ and the analog compressor paths.
+            let (sc_l, sc_r) = if is_limiter && ext_sc.is_none()
+                && self.sc_hpf_norm == 0.0 && self.sc_mid_gain_norm == 0.5
+            {
+                (det_in_l, det_in_r)
+            } else {
+                (sc_l, sc_r)
+            };
 
             // 3-5. Topology detection, ballistics & audio gain stage
             let (mut wet_l, mut wet_r) = if is_varimu {
@@ -1031,7 +1071,7 @@ impl StudioCompressor {
                             let a = x.abs();
                             if a >= *st {
                                 *st = a;
-                                self.hold[k] = la + 1;
+                                self.hold[k] = limiter_hold + 1;
                             } else if self.hold[k] > 0 {
                                 self.hold[k] -= 1;
                             } else {
@@ -1042,8 +1082,17 @@ impl StudioCompressor {
                         _ => x.abs(),
                     }
                 };
-                let abs_l = det(0, sc_l);
-                let abs_r = det(1, sc_r);
+                let mut abs_l = det(0, sc_l);
+                let mut abs_r = det(1, sc_r);
+                if compensate_feedback {
+                    // The gain computer expects input level. Applying its 1 - 1/R
+                    // slope to post-gain level alone gives a ratio of 2 - 1/R.
+                    // Refer the held peaks back to input using the slow component
+                    // of the applied gain. Fast changes stay in the feedback loop
+                    // so a transient cannot instantly cancel its own attenuation.
+                    abs_l *= db_to_lin(-self.feedback_bias_db[0]);
+                    abs_r *= db_to_lin(-self.feedback_bias_db[1]);
+                }
                 let linked = abs_l.max(abs_r);
                 let det_l_lin = abs_l * (1.0 - link) + linked * link;
                 let det_r_lin = abs_r * (1.0 - link) + linked * link;
@@ -1062,6 +1111,13 @@ impl StudioCompressor {
                 self.det_l = state_l;
                 self.det_r = state_r;
 
+                if compensate_feedback {
+                    // Use the actual applied reduction, including both optical
+                    // recovery stages. This value biases the next sample.
+                    for (bias, gr) in self.feedback_bias_db.iter_mut().zip([gr_db_l, gr_db_r]) {
+                        *bias = flush_denormal(bias_c * *bias + (1.0 - bias_c) * gr);
+                    }
+                }
                 peak_gr_l = peak_gr_l.min(gr_db_l);
                 peak_gr_r = peak_gr_r.min(gr_db_r);
 
@@ -1070,15 +1126,20 @@ impl StudioCompressor {
 
                 // Audio path (with lookahead & soft-clip ceiling for Limiter)
                 if is_limiter {
-                    let d_l = self.la_l.push_and_read(sat_l, self.lookahead_samples);
-                    let d_r = self.la_r.push_and_read(sat_r, self.lookahead_samples);
-                    let lim_l = d_l * gr_lin_l;
-                    let lim_r = d_r * gr_lin_r;
+                    // Delay the dry path too. The limiter input stage is linear,
+                    // so a shared delayed drive keeps automation sample-aligned.
+                    dry_l = self.la_l.push_and_read(dry_l, la);
+                    dry_r = self.la_r.push_and_read(dry_r, la);
+                    let drive = self.la_drive.push_and_read(in_gain, la);
+                    let lim_l = dry_l * drive * gr_lin_l;
+                    let lim_r = dry_r * drive * gr_lin_r;
                     // Brickwall safety that only touches what slips past the ceiling
                     // (the old full-range tanh added ~7% THD to everything at the ceiling)
                     let safe = |y: f32| -> f32 {
                         let a = y.abs();
-                        let k = 0.94 * ceil_lin;
+                        // Reserve the safety knee for actual near-overshoots.
+                        // A broad knee reshapes every cycle of a sustained tone.
+                        let k = 0.998 * ceil_lin;
                         if a <= k {
                             y
                         } else {
@@ -1123,6 +1184,66 @@ impl StudioCompressor {
 mod tests {
     use super::*;
     use core::f32::consts::PI;
+
+    #[test]
+    fn parallel_limiter_has_one_aligned_impulse_with_drive() {
+        for mix in [0.0, 0.5, 1.0] {
+            let mut comp = StudioCompressor::new(48000.0);
+            comp.set_control("mode", CompTopology::Limiter.to_norm());
+            comp.set_control("threshold", 1.0);
+            comp.set_control("input_drive", 0.6); // +6 dB
+            comp.set_control("mix", mix);
+            comp.reset();
+            let mut l = [0.0; 160];
+            let mut r = [0.0; 160];
+            l[0] = 0.1;
+            r[0] = -0.05;
+            for (a, b) in l.chunks_mut(31).zip(r.chunks_mut(31)) {
+                comp.process(a, b);
+            }
+            let gain = 1.0 + mix * (db_to_lin(6.0) - 1.0);
+            for i in 0..l.len() {
+                let expected = if i == comp.latency_samples() { 0.1 * gain } else { 0.0 };
+                assert!((l[i] - expected).abs() < 1e-6);
+                assert!((r[i] + 0.5 * expected).abs() < 1e-6);
+            }
+        }
+    }
+
+    #[test]
+    fn fet_ratio_preserves_attack_and_controls_sustain() {
+        // Compare the first millisecond of a 1 kHz burst with its settled body.
+        // Both levels are well above the knee and below input saturation.
+        for sr in [44100.0_f32, 48000.0, 96000.0] {
+            for ratio in [4.0_f32, 8.0, 20.0] {
+                let burst = |db: f32| {
+                    let mut comp = StudioCompressor::new(sr);
+                    comp.set_control("mode", CompTopology::Fet1176.to_norm());
+                    comp.set_control("threshold", 0.375); // -30 dBFS
+                    comp.set_control("ratio", (ratio / 1.5).ln() / (20.0_f32 / 1.5).ln());
+                    comp.set_control("attack", 0.60);
+                    comp.set_control("release", 0.35);
+                    comp.reset();
+                    let n = (sr * 0.5) as usize;
+                    let mut l: Vec<_> = (0..n)
+                        .map(|i| db_to_lin(db) * (2.0 * PI * 1000.0 * i as f32 / sr).sin())
+                        .collect();
+                    let mut r = l.clone();
+                    comp.process(&mut l, &mut r);
+                    let rms_db = |x: &[f32]| {
+                        lin_to_db((x.iter().map(|s| s * s).sum::<f32>() / x.len() as f32).sqrt())
+                    };
+                    (rms_db(&l[..(sr * 0.001) as usize]), rms_db(&l[n - (sr * 0.1) as usize..]))
+                };
+                let (_, quiet_body) = burst(-20.0);
+                let (onset, body) = burst(-8.0);
+                let rise = body - quiet_body;
+                let contrast = onset - body;
+                assert!((rise - 12.0 / ratio).abs() < 0.25, "{sr} Hz, {ratio}:1, rise {rise} dB");
+                assert!(contrast > 11.0, "{sr} Hz, {ratio}:1, contrast {contrast} dB");
+            }
+        }
+    }
 
     #[test]
     fn compressor_applies_gain_reduction_across_all_topologies() {

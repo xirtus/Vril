@@ -6,6 +6,7 @@
 pub mod acoustic_stage;
 pub mod analog;
 pub mod chain;
+pub mod colour;
 pub mod dsp;
 pub mod dynamics;
 pub mod effect;
@@ -21,6 +22,7 @@ pub mod restore;
 pub mod sexos;
 pub mod simd;
 pub mod space;
+pub mod studio_strip;
 pub mod telemetry;
 pub mod wear;
 

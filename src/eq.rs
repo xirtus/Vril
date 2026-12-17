@@ -763,15 +763,18 @@ impl DynamicEq {
     #[inline(always)]
     fn apply_voicing(&self, x: f32, dc: &mut DcBlocker) -> f32 {
         match self.voicing {
-            EqVoicing::Clean => x,
+            // Leave a clean channel linear through +6 dBFS. Keep the
+            // 8x safety bound for pathological stacked boosts.
+            EqVoicing::Clean if x.abs() <= 2.0 => x,
+            EqVoicing::Clean => x.signum() * (2.0 + 6.0 * fast_tanh((x.abs() - 2.0) / 6.0)),
             EqVoicing::PultecTube => {
                 // Warm tube makeup stage with gentle 2nd-harmonic asymmetry
                 let asym = x * 0.9 + 0.035 * x * x;
-                dc.tick(fast_tanh(asym) / 0.9)
+                8.0 * fast_tanh(dc.tick(fast_tanh(asym) / 0.9) * 0.125)
             }
             EqVoicing::IronInductor => {
                 // Subtle iron-core transformer odd-harmonic sheen
-                fast_tanh(x * 1.15) / 1.15
+                8.0 * fast_tanh((fast_tanh(x * 1.15) / 1.15) * 0.125)
             }
         }
     }
@@ -944,8 +947,8 @@ impl VoltEffect for DynamicEq {
                 self.dc_l = dc_l;
                 self.dc_r = dc_r;
 
-                left[i] = 8.0 * fast_tanh(l * 0.125);
-                right[i] = 8.0 * fast_tanh(r * 0.125);
+                left[i] = l;
+                right[i] = r;
             }
             return;
         }
@@ -1074,8 +1077,8 @@ impl VoltEffect for DynamicEq {
             self.dc_l = dc_l;
             self.dc_r = dc_r;
 
-            left[i] = 8.0 * fast_tanh(l * 0.125);
-            right[i] = 8.0 * fast_tanh(r * 0.125);
+            left[i] = l;
+            right[i] = r;
         }
     }
 }

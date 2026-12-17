@@ -833,6 +833,11 @@ impl VoltEffect for NeuralAmpProcessor {
     }
 
     fn reset(&mut self) {
+        // Reset must start the bounce at the loaded patch gain, regardless
+        // of whether a previous render completed the automation ramp.
+        self.in_gain_sm.settle();
+        self.out_gain_sm.settle();
+        self.mix_sm.settle();
         for slot in &mut self.builtins {
             slot.left.reset();
             slot.right.reset();

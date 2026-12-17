@@ -954,7 +954,7 @@
       const wasmModule = await WebAssembly.compile(wasmBytes);
       await off.audioWorklet.addModule('volt-worklet.js');
       const msgs = [];
-      for (let s = 0; s < 13; s++) {
+      for (let s = 0; s < 15; s++) {
         if (s < 11) msgs.push({ type: 'bypass', slot: s, bypassed: !!API.STATE.bypass[s] });
         const ps = API.STATE.params[s] || {};
         for (const k of Object.keys(ps)) {

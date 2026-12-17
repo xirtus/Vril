@@ -107,8 +107,8 @@ pub struct TapeEcho {
     fb_sm: Smoother,
     mix_sm: Smoother,
 
-    wow_phase: f32,
-    flutter_phase: f32,
+    wow_phase: f64,
+    flutter_phase: f64,
     ch: [TapeChannel; 2],
 }
 
@@ -305,8 +305,8 @@ impl VoltEffect for TapeEcho {
         let head_norm = 1.0 / (head_gains[0] + head_gains[1] + head_gains[2]).max(1.0);
 
         // Capstan wow (~0.65 Hz) + pinch-roller flutter (~5.8 Hz)
-        let wow_inc = TAU * 0.65 / sr;
-        let flut_inc = TAU * 5.80 / sr;
+        let wow_inc = std::f64::consts::TAU * 0.65 / f64::from(sr);
+        let flut_inc = std::f64::consts::TAU * 5.80 / f64::from(sr);
         let wf_amt = self.wow_flutter_norm;
         // Record-head saturation with unity small-signal gain: Sat adds harmonic grit and
         // compresses peaks, it must not add loop gain (that made the default patch run away).
@@ -322,19 +322,19 @@ impl VoltEffect for TapeEcho {
             let mix = self.mix_sm.next();
 
             self.wow_phase += wow_inc;
-            if self.wow_phase >= TAU {
-                self.wow_phase -= TAU;
+            if self.wow_phase >= std::f64::consts::TAU {
+                self.wow_phase -= std::f64::consts::TAU;
             }
             self.flutter_phase += flut_inc;
-            if self.flutter_phase >= TAU {
-                self.flutter_phase -= TAU;
+            if self.flutter_phase >= std::f64::consts::TAU {
+                self.flutter_phase -= std::f64::consts::TAU;
             }
 
             // Slightly decorrelated wow/flutter between stereo tape tracks
             let mod_l_ms = wf_amt
-                * (2.8 * self.wow_phase.sin() + 0.55 * self.flutter_phase.sin());
+                * (2.8 * (self.wow_phase as f32).sin() + 0.55 * (self.flutter_phase as f32).sin());
             let mod_r_ms = wf_amt
-                * (2.8 * (self.wow_phase + 1.1).sin() + 0.55 * (self.flutter_phase + 2.1).sin());
+                * (2.8 * (self.wow_phase as f32 + 1.1).sin() + 0.55 * (self.flutter_phase as f32 + 2.1).sin());
 
             let base_samps = base_ms * 0.001 * sr;
             let mod_l = mod_l_ms * 0.001 * sr;
@@ -348,8 +348,8 @@ impl VoltEffect for TapeEcho {
                 if g > 0.0 {
                     let dl = (base_samps * HEAD_RATIOS[h] + mod_l).max(2.0);
                     let dr = (base_samps * HEAD_RATIOS[h] + mod_r).max(2.0);
-                    wet_l += self.ch[0].delay.read_cubic(dl) * g;
-                    wet_r += self.ch[1].delay.read_cubic(dr) * g;
+                    wet_l += self.ch[0].delay.read_lagrange(dl) * g;
+                    wet_r += self.ch[1].delay.read_lagrange(dr) * g;
                 }
             }
 
@@ -388,6 +388,8 @@ impl VoltEffect for TapeEcho {
 //    2 = Spring-636
 //    3 = Gated 80s Verb
 // ============================================================================
+
+const INITIAL_PHASES: [f64; 8] = [0.0, 0.78, 1.57, 2.35, 3.14, 3.92, 4.71, 5.49];
 
 const REVERB_CONTROLS: [ControlSpec; 8] = [
     ControlSpec::new("mode", "Algorithm", ControlGroup::Space, 0.0, false, ""),
@@ -513,7 +515,52 @@ impl AllpassDiffuser {
     }
 }
 
+// Lossless propagation stages placed *inside* the recirculating tank.
+// Flexural plate modes travel faster at higher frequencies. Spring modes
+// slow down near the helix cutoff. Spread those cutoffs across the lines.
+#[derive(Clone, Copy, Default)]
+struct Dispersion {
+    plate: f32,
+    spring: [f32; 2],
+    z: [[f32; 2]; 6],
+}
+
+impl Dispersion {
+    fn new(sr: f32, line: usize) -> Self {
+        let g = (std::f32::consts::PI * (730. + 51. * line as f32) / sr).tan();
+        let hz = (2020. + 238. * line as f32).min(0.41 * sr);
+        let w = TAU * hz / sr;
+        let alpha = w.sin() / (2. * (3.2 + line as f32 * 0.19));
+        Self {
+            plate: (g - 1.) / (g + 1.),
+            spring: [-2. * w.cos() / (1. + alpha), (1. - alpha) / (1. + alpha)],
+            z: [[0.; 2]; 6],
+        }
+    }
+
+    #[inline]
+    fn tick(&mut self, mode: usize, mut x: f32) -> f32 {
+        if mode == 1 {
+            for state in &mut self.z {
+                let y = self.plate * x + state[0];
+                state[0] = flush_denormal(x - self.plate * y);
+                x = y;
+            }
+        } else if mode == 2 {
+            let [a, b] = self.spring;
+            for state in &mut self.z {
+                let y = b * x + state[0];
+                state[0] = flush_denormal(a * (x - y) + state[1]);
+                state[1] = flush_denormal(x - b * y);
+                x = y;
+            }
+        }
+        x
+    }
+}
+
 pub struct StudioReverb {
+    propagation: [Dispersion; 8],
     sr: f32,
     mode_norm: f32,
     mode: usize,
@@ -542,7 +589,7 @@ pub struct StudioReverb {
     fdn_delays: [DelayLine; 8],
     fdn_damp_state: [f32; 8],
     fdn_dc_state: [f32; 8],
-    fdn_lfo_phase: [f32; 8],
+    fdn_lfo_phase: [f64; 8],
 
     // Spring-636 tank bandpass / tone shaping
     spring_hp_l: Biquad,
@@ -571,6 +618,7 @@ impl StudioReverb {
         let max_fdn = ((0.145 * sr) as usize).max(512);
 
         let mut rev = Self {
+            propagation: std::array::from_fn(|i| Dispersion::new(sr, i)),
             sr,
             mode_norm: 0.0,
             mode: 0,
@@ -613,7 +661,7 @@ impl StudioReverb {
             ],
             fdn_damp_state: [0.0; 8],
             fdn_dc_state: [0.0; 8],
-            fdn_lfo_phase: [0.0, 0.78, 1.57, 2.35, 3.14, 3.92, 4.71, 5.49],
+            fdn_lfo_phase: INITIAL_PHASES,
             spring_hp_l: Biquad::bypass(),
             spring_hp_r: Biquad::bypass(),
             spring_lp_l: Biquad::bypass(),
@@ -657,6 +705,7 @@ impl StudioReverb {
         for d in &mut self.fdn_delays {
             *d = DelayLine::new(max_fdn);
         }
+        self.propagation = std::array::from_fn(|i| Dispersion::new(self.sr, i));
         self.fdn_damp_state = [0.0; 8];
         self.fdn_dc_state = [0.0; 8];
         self.update_voicing_filters();
@@ -698,7 +747,11 @@ impl VoltEffect for StudioReverb {
         match id {
             "mode" => {
                 self.mode_norm = v;
-                self.mode = (v * 3.0).round() as usize;
+                let mode = (v * 3.0).round() as usize;
+                if self.mode != mode {
+                    for line in &mut self.propagation { line.z = [[0.; 2]; 6]; }
+                }
+                self.mode = mode;
             }
             "decay" => self.decay_norm = v,
             "predelay" => {
@@ -742,6 +795,7 @@ impl VoltEffect for StudioReverb {
     fn reset(&mut self) {
         self.mix_sm.snap(self.mix_norm);
         self.predelay_sm.snap(self.predelay_norm * 120.0);
+        self.fdn_lfo_phase = INITIAL_PHASES;
         self.predelay_l.reset();
         self.predelay_r.reset();
         self.er_delay_l.reset();
@@ -757,6 +811,7 @@ impl VoltEffect for StudioReverb {
         for d in &mut self.fdn_delays {
             d.reset();
         }
+        self.propagation = std::array::from_fn(|i| Dispersion::new(self.sr, i));
         self.fdn_damp_state = [0.0; 8];
         self.fdn_dc_state = [0.0; 8];
         self.spring_hp_l.reset();
@@ -832,6 +887,7 @@ impl VoltEffect for StudioReverb {
 
         // Per-line slight LFO rate spread for lush chorus tail
         const LFO_RATES: [f32; 8] = [0.41, 0.53, 0.67, 0.79, 0.91, 1.07, 1.19, 1.37];
+        let phase_steps = LFO_RATES.map(|hz| std::f64::consts::TAU * f64::from(hz) / f64::from(sr));
         let mod_samps = self.mod_depth_norm * 0.0014 * sr; // up to +/- 1.4 ms
 
         // Gated 80s Verb timing: hold controlled by decay (60 ms .. 520 ms), snappy 22 ms release
@@ -888,12 +944,13 @@ impl VoltEffect for StudioReverb {
             // Read 8 modulated FDN lines + apply HF damping and DC high-pass
             let mut tap = [0.0_f32; 8];
             for k in 0..8 {
-                self.fdn_lfo_phase[k] += TAU * LFO_RATES[k] / sr;
-                if self.fdn_lfo_phase[k] >= TAU {
-                    self.fdn_lfo_phase[k] -= TAU;
+                self.fdn_lfo_phase[k] += phase_steps[k];
+                if self.fdn_lfo_phase[k] >= std::f64::consts::TAU {
+                    self.fdn_lfo_phase[k] -= std::f64::consts::TAU;
                 }
-                let d_samps = (line_samps[k] + self.fdn_lfo_phase[k].sin() * mod_samps).max(2.0);
-                let raw = self.fdn_delays[k].read_cubic(d_samps);
+                let d_samps = (line_samps[k] + (self.fdn_lfo_phase[k] as f32).sin() * mod_samps).max(2.0);
+                let raw = self.fdn_delays[k].read_lagrange(d_samps);
+                let raw = self.propagation[k].tick(mode, raw);
 
                 // 1-pole HF damping low-pass
                 let damped = raw * (1.0 - damp_a) + self.fdn_damp_state[k] * damp_a;
@@ -1056,6 +1113,40 @@ mod tests {
                 er_l > 1e-5 && er_r > 1e-5,
                 "mode {m} missing 3D stereo early reflections: L={er_l}, R={er_r}"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod propagation_tests {
+    use super::*;
+    #[test]
+    fn plate_and_spring_are_lossless_with_opposite_dispersion() {
+        // Evaluate narrow-band packet centroids. An allpass conserves energy
+        // and changes arrival time differently for treble and bass.
+        for sr in [44100., 48000., 96000.] {
+            for mode in [1, 2] {
+                let delay = |hz: f32| {
+                    let mut path = Dispersion::new(sr, 2);
+                    let mut energy = [0_f64; 2];
+                    let mut moment = [0_f64; 2];
+                    for j in 0..(sr*0.12) as usize {
+                        let t = j as f32 / sr;
+                        let x = (-((t-0.025)/0.006).powi(2)).exp() * (TAU*hz*t).sin();
+                        for (i, v) in [x, path.tick(mode, x)].iter().enumerate() {
+                            let power = f64::from(*v).powi(2);
+                            energy[i] += power;
+                            moment[i] += power * f64::from(t);
+                        }
+                    }
+                    assert!((energy[1]/energy[0] - 1.).abs() < 0.0001);
+                    (moment[1]/energy[1] - moment[0]/energy[0])*1000.
+                };
+                let (low, high) = (delay(330.), delay(2500.));
+                eprintln!("mode {mode} rate {sr} delay {low:.3} / {high:.3} ms");
+                if mode == 1 { assert!(low - high > 1.); }
+                else { assert!(high - low > 4.); }
+            }
         }
     }
 }
